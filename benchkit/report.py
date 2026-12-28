@@ -126,7 +126,7 @@ def draft_summary(rows: dict[str, list[dict[str, Any]]]) -> str:
     board = rows["leaderboard"]
     first = board[0]
     name = lambda r: f"{r['skill']} with {r['model']} at {r['effort']} effort"
-    parts = [f"**{name(first)} leads with {first['overall']} of 100.**"]
+    parts = [f"**{name(first)} {'leads with' if len(board) > 1 else 'scored'} {first['overall']} of 100.**"]
     if len(board) > 1:
         gap = round(first["overall"] - board[1]["overall"], 1)
         overlap = board[1]["highest_run"] >= first["lowest_run"]
@@ -134,7 +134,7 @@ def draft_summary(rows: dict[str, list[dict[str, Any]]]) -> str:
     if any(r["status"] == "Provisional" for r in board):
         parts.append(f"Rows marked provisional have fewer than {EXPECTED_RUNS} runs or no repeatability score.")
     if n := sum(d["verdict"].startswith("Not") for d in rows["deviations"]):
-        parts.append(f"Reviewers found {n} deviations from explicit instructions that the agent did not report.")
+        parts.append(f"Reviewers found {n} deviation{'s' if n > 1 else ''} from explicit instructions that the agent did not report.")
     return "\n\n".join(parts)
 
 

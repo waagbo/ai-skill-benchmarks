@@ -1,0 +1,19 @@
+{
+  "benchmark": "csharp-task-board",
+  "version": "1.0.1",
+  "runs": 1,
+  "answer_bank_gaps": [],
+  "asked_in_most_runs": {},
+  "deliberate_gaps_never_asked": [
+    "description-format",
+    "tests",
+    "concurrency"
+  ],
+  "checks_that_always_fail": [],
+  "checks_that_always_pass": [],
+  "requirements_never_met": [],
+  "reviewers_disagree": [],
+  "pauses": {},
+  "stopped_runs": [],
+  "isolation_violations": []
+}
