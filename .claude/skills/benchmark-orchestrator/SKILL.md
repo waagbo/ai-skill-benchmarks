@@ -59,6 +59,16 @@ uv run bench evaluate -b <benchmark>
 
 Tell the user briefly how the runs went: status, agent time, developer time, interruptions, cost, and the acceptance checks that failed. If a run was served by another model or effort level than requested, say so. Do not draw conclusions about quality yet. Continue with benchmark-judge.
 
+### On several machines
+
+Two runs never share a machine. They use the same port, and each would slow the other down. To save time, give each machine its own skills:
+
+1. On each new machine, run `python3 tools/prepare_machine.py`. It fills the package caches and prints how fast the machine is. Leave out a machine that is more than a quarter slower than the others.
+2. Run, evaluate and judge there.
+3. Move the results with `uv run bench pack -b <benchmark> --folder transfer --names <file>` and, on the machine that makes the report, `uv run bench unpack` with the same options. Packed results name no model, so they can go through the repository. The file with the names cannot.
+
+A follow-up needs the finished application, so it runs on the machine that built it.
+
 ## 4. Give feedback on the test case
 
 ```bash

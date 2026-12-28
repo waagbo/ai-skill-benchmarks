@@ -260,6 +260,22 @@ def cmd_check(_args: argparse.Namespace) -> None:
     print("Configuration is consistent")
 
 
+def cmd_pack(args: argparse.Namespace) -> None:
+    from .transfer import pack
+    benchmark = Benchmark.load(args.benchmark)
+    if args.folder.exists():
+        raise BenchError(f"{args.folder} exists already")
+    write_json(args.names, pack(run_dirs(benchmark, args.run), args.folder / benchmark.id))
+    print(f"Packed into {args.folder}. The model names are in {args.names}. Keep that file out of the repository.")
+
+
+def cmd_unpack(args: argparse.Namespace) -> None:
+    from .transfer import unpack
+    benchmark = Benchmark.load(args.benchmark)
+    for folder in unpack(args.folder / benchmark.id, read_json(args.names), RESULTS / benchmark.id):
+        print(folder.name)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="bench", description="Benchmark AI coding skills")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -289,6 +305,11 @@ def main(argv: list[str] | None = None) -> int:
     add("repeatability", cmd_repeatability, "rate how similar repeated runs are")
     add("report", cmd_report, "create the leaderboard and the report page").add_argument("--summary", help="Markdown file with the executive summary")
     add("documents", cmd_documents, "prepare the documents of the data artifact").add_argument("url", nargs="+", help="addresses of the uploaded data files, in the order in which bench report lists them")
+    for name, handler, help in (("pack", cmd_pack, "copy results without the names of the models, to move them to another machine through the repository"),
+                                ("unpack", cmd_unpack, "add packed results from another machine")):
+        p = add(name, handler, help, runs=name == "pack")
+        p.add_argument("--folder", type=Path, required=True, help="where the packed results are")
+        p.add_argument("--names", type=Path, required=True, help="JSON file with the names of the models. It never goes into the repository")
     add("feedback", cmd_feedback, "find weaknesses in the test case itself")
     add("calibrate", cmd_calibrate, "measure what the analyzers detect", benchmark=False)
 
