@@ -133,5 +133,20 @@
   },
   "1236502bba199af38cfe": {
     "contradictions": []
+  },
+  "71c5a5ad35ef112efb0b": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Where should issues be tracked (local markdown, GitHub, GitLab, or other)?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      }
+    ]
+  },
+  "08ff4047cc49971c633d": {
+    "state": "finished",
+    "items": []
   }
 }
