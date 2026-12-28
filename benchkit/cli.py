@@ -294,7 +294,8 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parser.parse_args(argv)
     # Without this, a stopped harness would leave the application and its database running.
-    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+    signal.signal(signal.SIGINT, signal.default_int_handler)  # a shell ignores it for programs in the background
+    signal.signal(signal.SIGTERM, lambda *_: signal.raise_signal(signal.SIGINT))  # asyncio knows how to end a run on this one
     try:
         args.handler(args)
     except BenchError as e:

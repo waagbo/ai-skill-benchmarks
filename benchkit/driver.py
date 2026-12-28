@@ -105,6 +105,10 @@ def prepare_workspace(benchmark: Benchmark, candidate: Candidate, start: Path | 
     return workspace
 
 
+def _only_about_git(reply: Reply) -> bool:
+    return all(q["decision_ids"] == ["git"] or q["outcome"] == "instruction" for q in reply.questions)
+
+
 def resolve_skill(candidate: Candidate) -> Path | None:
     source = candidate.skill.get("source")
     if not source:
@@ -321,7 +325,8 @@ class Run:
             suggestion = reply.state == "finished" and not step.last and not step.report
             documents = self._documents(final_text) if reply.state == "question" or (suggestion and step.approval) else []
             words += sum(map(count_words, documents))
-            if reply.state != "finished" or suggestion:
+            # "Shall I commit this?" at the end is about finished work, and nobody comments on that.
+            if suggestion or (reply.state != "finished" and not ((step.last or step.report) and _only_about_git(reply))):
                 reply = await self.owner.correct(reply, "\n\n".join([*messages, *documents]), finished_step=suggestion)
             if reply.state == "finished" and (step.last or step.report) and not landing and self._unlanded():
                 reply, landing = self.owner.land(), True
@@ -339,7 +344,7 @@ class Run:
                 (self.out / "final-message.md").write_text("\n\n---\n\n".join([*self.reported, *self.report, closing]) + "\n", encoding="utf-8")
                 return
             # A report that ends with "how shall I merge this?" belongs to the closing message.
-            self.report = [*self.report, closing] if all(q["decision_ids"] == ["git"] or q["outcome"] == "instruction" for q in reply.questions) else []
+            self.report = [*self.report, closing] if _only_about_git(reply) else []
             # The matcher ran while the agent was idle. It counts as waiting for the human, never as agent time.
             ident = self._open_interruption("message", words, at=stopped)
             self._close_interruption(ident, reply)

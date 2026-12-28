@@ -99,5 +99,22 @@
   "aaebda49287e51560dba": {
     "state": "finished",
     "items": []
+  },
+  "cdd16487d4d018406b5a": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Where should issues for this project live (local markdown, GitHub, GitLab, or other)?",
+        "kind": "product",
+        "decision_ids": [
+          "way-of-working",
+          "git"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "cc2915df0b3f556fdb30": {
+    "contradictions": []
   }
 }
