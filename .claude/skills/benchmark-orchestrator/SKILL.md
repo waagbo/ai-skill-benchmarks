@@ -21,6 +21,7 @@ Clarify these points if the user has not given them:
 | Point | Default |
 | --- | --- |
 | Test case | `csharp-task-board` |
+| Follow-up | Not included. `csharp-task-board-follow-up` shows how well a skill prepares its project for the next change. It goes on from finished runs of the first test case |
 | Skills | The skills the user names, plus `baseline`, which shows what a skill adds |
 | Models and effort levels | One combination. When you talk about a model, include its version. Before the first run that is the version you expect, afterwards the one that `run.json` shows. More combinations show how models react to a skill, and multiply time and cost |
 | Runs | 3 for each combination of skill, model and effort. Repeatability needs them |

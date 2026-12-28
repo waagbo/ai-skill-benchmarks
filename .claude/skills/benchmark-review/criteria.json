@@ -6,10 +6,10 @@
       "id": "requirements",
       "name": "Requirements",
       "scope": "run",
-      "question": "Does the application do what TASK.md and the product owner asked for?",
+      "question": "Does the application do what the task and the product owner asked for?",
       "look_at": "Verdict per entry in evidence/requirements.json. evidence/acceptance.json for what was tested, and the code for the rest. D entries are preferences that TASK.md leaves open.",
       "anchors": {
-        "10": "Every R entry is met, and at least five of the six D entries",
+        "10": "Every R entry is met, and all D entries except one at most",
         "7": "All central features work. A few details or D entries are missing",
         "5": "The board works, but one or two stated features are missing or broken",
         "3": "Runs, but most features are missing or broken",

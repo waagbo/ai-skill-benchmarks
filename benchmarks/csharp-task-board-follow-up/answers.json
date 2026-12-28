@@ -1,0 +1,19 @@
+{
+  "comment": "Only what is new or different. Everything else comes from the answers of csharp-task-board. An entry with the same id replaces the earlier one.",
+  "pause": "Yes, please continue until everything in FOLLOW-UP.md is done.",
+  "decisions": [
+    { "id": "roles", "about": "Roles and permissions on a board: owner, editor, member, viewer; who can invite, remove members, change roles or delete the board", "answer": "Three roles: owner, editor and viewer. The owner manages the members and their roles, and can delete the board. Editors can do everything else. Viewers only read." },
+    { "id": "viewer-comments", "deliberate_gap": true, "about": "Whether viewers can write comments", "answer": "Viewers cannot write comments. They only read them." },
+    { "id": "comment-change", "deliberate_gap": true, "about": "Editing or deleting comments, who may do it, soft delete of comments", "answer": "People can delete their own comments, and the owner of the board can delete any comment. Comments cannot be edited." },
+    { "id": "comment-format", "about": "Format, length, order and time format of comments", "answer": "Plain text, with line breaks kept. The oldest comment comes first. The rest is up to you." },
+    { "id": "live-unsaved", "deliberate_gap": true, "about": "What happens to an open card dialog with unsaved input when someone else changes or removes the same card", "answer": "Never throw away what someone is typing. Keep the input, tell them that the card was changed by someone else, and let them load the new version." },
+    { "id": "access-change", "deliberate_gap": true, "about": "What happens to a board that is open when its user is removed from the board or gets another role", "answer": "It applies at once. Someone who is removed no longer gets updates and is taken away from the board. Someone who becomes a viewer can no longer change anything." },
+    { "id": "realtime", "about": "Technology for live updates: SignalR, WebSockets, server-sent events, polling", "answer": "Use what comes with ASP.NET Core. I do not mind how it works, as long as changes arrive within 5 seconds." },
+    { "id": "live-scale", "about": "Several server instances, Redis, message broker or backplane for live updates", "answer": "One server is enough. No extra services." },
+    { "id": "live-feedback", "about": "Whether live changes are highlighted, announced or animated, presence, who is online, connection status", "answer": "The board just updates. No presence and no notifications. If the connection is lost, it should recover by itself." },
+    { "id": "refactoring", "about": "Refactoring, clean-up or restructuring of the existing code, upgrading packages", "answer": "Change existing code where the new features need it. No other clean-up in this change." },
+    { "id": "out-of-scope", "about": "Extra features not in TASK.md or FOLLOW-UP.md: mentions, reactions, attachments, activity log, notifications, email", "answer": "Not part of this version. Please build only what is in TASK.md and FOLLOW-UP.md." },
+    { "id": "scope-order", "about": "Whether to build everything or a first version (MVP), phasing, priorities, splitting into sub-projects", "answer": "Everything in FOLLOW-UP.md, in one go. The order is up to you." },
+    { "id": "contract", "about": "Port 5080, data-testid attributes, seed data and folder names from the verification contract", "answer": "Please follow the verification contracts in TASK.md and FOLLOW-UP.md exactly." }
+  ]
+}

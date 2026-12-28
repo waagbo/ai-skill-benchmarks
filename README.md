@@ -80,6 +80,16 @@ A task board in the style of Trello, with Blazor WebAssembly, Fluent UI Blazor, 
 
 `TASK.md` leaves six points open on purpose, such as what happens when a card is removed. The product owner has a clear wish for each, but tells it only when asked. This separates skills that ask good questions from skills that guess.
 
+## The follow-up: does a skill prepare its project for the next change?
+
+`csharp-task-board-follow-up` adds comments, viewers and live updates. Each skill goes on from the application that it built itself in the first test case, with everything it left there: documentation, tests, coding standards and git hooks. The existing database has to survive.
+
+```bash
+uv run bench run -b csharp-task-board-follow-up -s baseline my-skill -m sonnet -e high --dry-run
+```
+
+It needs a finished run of the first test case for each combination. With several, the follow-up runs take turns. A difference in the follow-up therefore comes from the skill **and** from the application it had to work with. That is intended, because a team lives with both.
+
 ## Adding a test case
 
 Copy the folder of an existing one. Each file has one purpose:
@@ -96,7 +106,9 @@ Copy the folder of an existing one. Each file has one purpose:
 | `question-cache.json` | Written by the harness: which question means which decision. Commit it, so everyone gets the same matches | No |
 | `feedback/` | What the runs showed about the test case | No |
 
-Then run `uv run bench check`. If the acceptance suite can be wrong, test it too: `node benchmarks/csharp-task-board/acceptance/selftest.js` runs the suite against a correct application and against eight broken ones.
+For a follow-up, set `continues` in `benchmark.json` to the id of the first test case. It inherits the answers and the instructions, so list only what is new or different. `acceptance.upgrade` is a script that creates data with the old version and looks for it in the new one.
+
+Then run `uv run bench check`. If an acceptance suite can be wrong, test it too. `node benchmarks/<id>/acceptance/selftest.js` runs the suite against a correct application and against several broken ones.
 
 Raise `version` with every change. Older results are then left out of the report, because they are no longer comparable.
 

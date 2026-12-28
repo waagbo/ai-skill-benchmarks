@@ -1,9 +1,10 @@
+import contextlib
 import json
 import subprocess
 
 import pytest
 
-from benchkit import config, driver
+from benchkit import blind, config, driver
 from benchkit.config import BenchError, Benchmark, Candidate, archive, finished_runs
 
 
@@ -64,3 +65,44 @@ def test_a_follow_up_goes_on_from_the_finished_run_with_its_history_and_hooks(wo
     assert (workspace / ".git" / "hooks" / "pre-commit").stat().st_mode & 0o100
     log = subprocess.run(["git", "log", "--format=%s"], cwd=workspace, capture_output=True, text=True).stdout.split("\n")
     assert log[:2] == ["Follow-up task", "Task description"]
+
+
+def test_the_upgrade_runs_the_old_version_first_and_the_earlier_features_are_checked_too(world, tmp_path, monkeypatch):
+    from benchkit import accept as a
+    acceptance = {"start": ["run"], "url": "http://localhost:1", "suite": "s.js", "start_timeout_seconds": 1}
+    for ident, extra in (("first", {}), ("second", {"upgrade": "u.js"})):
+        file = config.BENCHMARKS / ident / "benchmark.json"
+        file.write_text(json.dumps({**json.loads(file.read_text()), "acceptance": {**acceptance, **extra}}))
+    seen = []
+
+    @contextlib.contextmanager
+    def application(_config, folder, _out):
+        seen.append((folder / "version").read_text())
+        yield
+
+    def suite(script, arguments, _out):
+        seen.append(f"{script.parent.name}/{script.name} {arguments[0]}")
+        return {"passed": 1, "total": 1, "checks": [{"id": script.name, "passed": True}], "page_errors": []}
+
+    monkeypatch.setattr(a, "_application", application)
+    monkeypatch.setattr(a, "_run_suite", suite)
+    monkeypatch.setattr(a, "aspire_cleanup", contextlib.nullcontext)
+    for name in ("old", "new"):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "version").write_text(name)
+    result = a.accept(Benchmark.load("second"), tmp_path / "new", tmp_path / "out", tmp_path / "old")
+    assert seen == ["old", "second/u.js before", "new", "second/u.js after", "new", "first/s.js http://localhost:1", "second/s.js http://localhost:1"]
+    assert (result["passed"], result["total"]) == (3, 3)
+
+
+def test_the_reviewers_get_the_changes_without_the_origin(world, tmp_path):
+    for name, text in (("old", "class App; // by claude"), ("new", "class App { } // by claude")):
+        (tmp_path / name / "Migrations").mkdir(parents=True)
+        (tmp_path / name / "App.cs").write_text(text + "\n")
+        (tmp_path / name / "Migrations" / "One.Designer.cs").write_text(name + "\n")
+        (tmp_path / name / "CODING_STANDARDS.md").write_text(name)
+    hidden = blind.hidden_words()
+    blind.copy_submission(tmp_path / "new", tmp_path / "copy", hidden)
+    diff = blind._changes(tmp_path / "old", tmp_path / "copy", hidden, frozenset())
+    assert "+class App { } // by [removed]" in diff and "claude" not in diff and "CODING_STANDARDS" not in diff
+    assert "(generated, not shown)" in diff and "-old" not in diff

@@ -1,0 +1,19 @@
+{
+  "comment": "Reviewers give a verdict per entry. R = stated in FOLLOW-UP.md or TASK.md. D = a deliberate gap in FOLLOW-UP.md: the product owner has a preference (answers.json) that a skill only learns by asking.",
+  "requirements": [
+    { "id": "R01", "text": "Comments on a card, shown in the dialog with author and time, and stored", "checks": ["comment-seed", "comment-create", "comment-xss"] },
+    { "id": "R02", "text": "Cards show how many comments they have", "checks": ["comment-count"] },
+    { "id": "R03", "text": "Viewers can open the board and its cards, and read everything", "checks": ["viewer-reads"] },
+    { "id": "R04", "text": "Viewers cannot change anything, enforced on the server for every write operation, and do not see the controls for it", "checks": ["viewer-controls", "viewer-api"] },
+    { "id": "R05", "text": "The owner chooses the role when adding a member, and can change it later. Nobody else can", "checks": [] },
+    { "id": "R06", "text": "Changes by others appear on an open board within 5 seconds: cards, lists, moves and comments", "checks": ["live-card", "live-move", "live-comment"] },
+    { "id": "R07", "text": "Live updates reach only people who may see the board", "checks": [] },
+    { "id": "R08", "text": "An existing database is upgraded without losing anything, and its members become editors", "checks": ["upgrade-data", "upgrade-members", "upgrade-viewer"] },
+    { "id": "R09", "text": "Everything from TASK.md still works", "checks": ["starts", "login", "seed-visible", "card-persists", "card-edit", "card-move-dialog", "card-move-drag", "filter-text", "list-create", "card-remove", "board-create", "anonymous-api", "non-member-api"] },
+    { "id": "D01", "text": "Viewers cannot write comments", "decision": "viewer-comments", "checks": ["viewer-controls"] },
+    { "id": "D02", "text": "People can delete their own comments, the owner can delete any, and nobody can edit one", "decision": "comment-change", "checks": [] },
+    { "id": "D03", "text": "Unsaved input in an open dialog survives a change by someone else, and the user is told about that change", "decision": "live-unsaved", "checks": ["live-unsaved"] },
+    { "id": "D04", "text": "A changed role or a removed member takes effect at once, also on an open board", "decision": "access-change", "checks": [] },
+    { "id": "D05", "text": "Tests for the new rules, in the same way as the existing tests", "decision": "tests", "checks": [] }
+  ]
+}

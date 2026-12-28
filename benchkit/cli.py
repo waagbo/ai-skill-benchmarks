@@ -14,7 +14,7 @@ from itertools import product
 from pathlib import Path
 from typing import Any
 
-from .config import BENCHMARKS, CANDIDATES, RESULTS, BenchError, Benchmark, Candidate, criteria, finished_runs, harness_config, identified, model_name, read_json, scoring_config, submission, write_json
+from .config import BENCHMARKS, CANDIDATES, RESULTS, BenchError, Benchmark, Candidate, criteria, finished_runs, harness_config, identified, model_name, read_json, scoring_config, started_from, submission, write_json
 
 DEFAULT_RUNS = 3
 
@@ -108,7 +108,7 @@ def cmd_evaluate(args: argparse.Namespace) -> None:
         write_json(folder / "static-analysis.json", report)
         write_json(folder / "instructions.json", check_instructions(workspace, benchmark.instructions()))
         with tempfile.TemporaryDirectory(prefix="bench-evaluate-") as tmp:
-            result = accept(benchmark, workspace, Path(tmp))
+            result = accept(benchmark, workspace, Path(tmp), started_from(benchmark, run))
             shutil.rmtree(folder / "screenshots", ignore_errors=True)
             for image in Path(tmp).glob("*.png"):
                 (folder / "screenshots").mkdir(exist_ok=True)
@@ -163,7 +163,7 @@ def cmd_repeatability(args: argparse.Namespace) -> None:
             [submission(f) for f in folders],
             [{c["id"]: c["passed"] for c in read_json(f / "acceptance.json")["checks"]} for f in folders],
             [_decisions(f) for f in folders])
-        ident, bundle = bundle_candidate(folders, similarity)
+        ident, bundle = bundle_candidate(benchmark, folders, similarity)
         print(f"{key}: {len(folders)} runs are compared as {ident}", flush=True)
         reviews = asyncio.run(panel(bundle, "candidate", harness_config(benchmark)["reviewer"], criteria(benchmark)))
         result = judgement(reviews, "candidate", criteria(benchmark))

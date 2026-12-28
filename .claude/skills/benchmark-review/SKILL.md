@@ -30,6 +30,8 @@ A review of one submission:
 | `evidence/acceptance.json`, `evidence/screenshots/` | Result of the automated check of the running application |
 | `evidence/static-analysis.json` | Build result, findings from the analyzers, vulnerable packages and complexity |
 
+A follow-up also has `FOLLOW-UP.md`, which describes the change, and `evidence/changes.diff`, which shows what was changed in the existing application.
+
 A review of repeatability: `run-1/`, `run-2/` and so on with the source code of each run, `evidence/similarity.json` and `evidence/screenshots/`.
 
 ## Method for one submission
@@ -41,6 +43,14 @@ A review of repeatability: `run-1/`, `run-2/` and so on with the source code of 
 5. Look for what the tools cannot find. They were measured to miss missing authorisation and missing membership checks completely. Follow at least three write operations from the endpoint to the database and check who may call them.
 6. Read the largest and most complex files, and the tests, for code quality.
 7. Score each criterion against its anchors.
+
+### If there is a `FOLLOW-UP.md`
+
+The submission changes an application that existed before. Start with `changes.diff`.
+
+- **Requirements, alignment:** `FOLLOW-UP.md` is the task. `TASK.md` still applies.
+- **Security, code quality, design:** rate the changes, and how they fit into the application. A problem that was there before counts only if the change makes it worse or copies it. Name it in the summary.
+- **Code quality:** new code follows the conventions of the project, extends what exists instead of duplicating it, and does not restructure what the change does not need.
 
 ## Method for repeatability
 

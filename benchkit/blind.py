@@ -7,12 +7,13 @@ import json
 import re
 import secrets
 import shutil
+import subprocess
 import tempfile
 from pathlib import Path
 from typing import Any
 
 from .analyze import IGNORED
-from .config import CANDIDATES, WORK, BenchError, Benchmark, read_json, submission, write_json
+from .config import CANDIDATES, WORK, BenchError, Benchmark, read_json, started_from, submission, write_json
 
 # Folders and files that coding agents and skills leave behind. Process documents reveal the skill.
 TRACES = {".claude", ".agents", ".cursor", ".github", ".superpowers", ".specify", ".planning", "CLAUDE.md", "AGENTS.md", "GEMINI.md", ".scratch"}
@@ -35,11 +36,11 @@ def scrub(text: str, hidden: re.Pattern[str]) -> str:
     return hidden.sub("[removed]", text)
 
 
-def copy_submission(workspace: Path, target: Path, hidden: re.Pattern[str]) -> None:
+def copy_submission(workspace: Path, target: Path, hidden: re.Pattern[str], documents: frozenset[str] = frozenset()) -> None:
     skipped = IGNORED | TRACES
     for path in sorted(workspace.rglob("*")):
         relative = path.relative_to(workspace)
-        if path.is_dir() or path.is_symlink() or skipped & set(relative.parts) or relative.parts[0] == "reference" or relative.name == "TASK.md":
+        if path.is_dir() or path.is_symlink() or skipped & set(relative.parts) or relative.parts[0] == "reference" or relative.name in documents | {"TASK.md"}:
             continue
         if path.suffix == ".md" and path.name not in KEEP_MARKDOWN:
             continue
@@ -63,12 +64,16 @@ def bundle_run(benchmark: Benchmark, run_dir: Path) -> tuple[str, Path]:
     run = read_json(run_dir / "run.json")
     hidden = hidden_words()
     ident, folder = _new_bundle({"run_id": run["run_id"]})
-    copy_submission(submission(run_dir), folder / "submission", hidden)
-    for name in benchmark.manifest["workspace_files"]:
-        (folder / name).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(benchmark.dir / name, folder / name)
+    documents = frozenset(d.name for d in benchmark.documents())
+    copy_submission(submission(run_dir), folder / "submission", hidden, documents)
+    for b in filter(None, (benchmark.continues, benchmark)):
+        for name in b.manifest["workspace_files"]:
+            (folder / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(b.dir / name, folder / name)
     evidence = folder / "evidence"
     evidence.mkdir()
+    if earlier := started_from(benchmark, run):
+        (evidence / "changes.diff").write_text(_changes(earlier, folder / "submission", hidden, documents), encoding="utf-8")
     for name in ("static-analysis.json", "acceptance.json", "instructions.json"):
         (evidence / name).write_text(scrub((run_dir / name).read_text(encoding="utf-8"), hidden), encoding="utf-8")
     write_json(evidence / "requirements.json", benchmark.requirements())
@@ -82,12 +87,23 @@ def bundle_run(benchmark: Benchmark, run_dir: Path) -> tuple[str, Path]:
     return ident, folder
 
 
-def bundle_candidate(run_dirs: list[Path], similarity: dict[str, Any]) -> tuple[str, Path]:
+def _changes(earlier: Path, submission_copy: Path, hidden: re.Pattern[str], documents: frozenset[str]) -> str:
+    """What a follow-up changed, made from two blinded copies. Generated migration snapshots are named only, because they are long."""
+    with tempfile.TemporaryDirectory(prefix="bench-changes-") as tmp:
+        copy_submission(earlier, Path(tmp) / "before", hidden, documents)
+        shutil.copytree(submission_copy, Path(tmp) / "after")
+        compare = lambda *a: subprocess.run(["git", "diff", "--no-index", "--no-color", *a, "before", "after"], cwd=tmp, capture_output=True, text=True, errors="replace").stdout
+        generated = re.compile(r"^diff --git a/before/\S+(?:\.Designer\.cs|ModelSnapshot\.cs|\.min\.js|\.min\.css) ")
+        parts = re.split(r"(?m)^(?=diff --git )", compare())
+        return compare("--stat=160") + "\n" + "".join(p.splitlines()[0] + "\n(generated, not shown)\n" if generated.match(p) else p for p in parts)
+
+
+def bundle_candidate(benchmark: Benchmark, run_dirs: list[Path], similarity: dict[str, Any]) -> tuple[str, Path]:
     hidden = hidden_words()
     runs = [read_json(d / "run.json") for d in run_dirs]
     ident, folder = _new_bundle({"run_ids": [r["run_id"] for r in runs]})
     for n in range(1, len(runs) + 1):
-        copy_submission(submission(run_dirs[n - 1]), folder / f"run-{n}", hidden)
+        copy_submission(submission(run_dirs[n - 1]), folder / f"run-{n}", hidden, frozenset(d.name for d in benchmark.documents()))
         if (run_dirs[n - 1] / "screenshots").is_dir():
             shutil.copytree(run_dirs[n - 1] / "screenshots", folder / "evidence" / "screenshots" / f"run-{n}")
     write_json(folder / "evidence" / "similarity.json", similarity)

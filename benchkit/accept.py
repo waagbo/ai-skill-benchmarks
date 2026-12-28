@@ -22,34 +22,83 @@ ASPIRE_LABEL = "com.microsoft.developer.usvc-dev.creatorProcessId"
 SUITE_TIMEOUT = 600
 
 
-def accept(benchmark: Benchmark, workspace: Path, out: Path) -> dict[str, Any]:
+class NotStarted(Exception):
+    pass
+
+
+def accept(benchmark: Benchmark, workspace: Path, out: Path, earlier: Path | None = None) -> dict[str, Any]:
+    """Runs the suite. For a follow-up, 'earlier' is the application it started from: its data has to survive, and its features too."""
     config = benchmark.manifest["acceptance"]
     out.mkdir(parents=True, exist_ok=True)
-    suite = benchmark.dir / config["suite"]
-    with tempfile.TemporaryDirectory(prefix="bench-acceptance-") as tmp, aspire_cleanup():
+    first = benchmark.continues
+    suites = [b.dir / b.manifest["acceptance"]["suite"] for b in (first, benchmark) if b]
+    with tempfile.TemporaryDirectory(prefix="bench-acceptance-") as tmp:
         copy = Path(tmp) / "app"
-        shutil.copytree(workspace, copy, ignore=shutil.ignore_patterns(*IGNORED), symlinks=True)
         if "start" not in config:
-            return _run_suite(suite, str(copy), out)
+            _copy(workspace, copy)
+            return _combined([_run_suite(s, [str(copy)], out) for s in suites])
         if _answers(config["url"]):
             raise BenchError(f"{config['url']} is already in use. Stop that program first.")
-        if "build" in config:
-            build = subprocess.run(config["build"], cwd=copy, env=ENV, capture_output=True, text=True, timeout=900)
-            if build.returncode:
-                return _not_started(out, "The build failed: " + (build.stdout + build.stderr)[-1500:])
-        with (out / "app.log").open("w", encoding="utf-8") as log, _process(config["start"], copy, log) as process:
-            deadline = time.monotonic() + config["start_timeout_seconds"]
-            while not _answers(config["url"]):
-                if process.poll() is not None or time.monotonic() > deadline:
-                    reason = "The start command ended" if process.poll() is not None else "Timed out waiting for the application"
-                    return _not_started(out, f"{reason}. {(out / 'app.log').read_text(encoding='utf-8', errors='replace')[-1500:]}")
-                time.sleep(1)
-            return _run_suite(suite, config["url"], out)
+        reports = []
+        if earlier and "upgrade" in config:
+            with aspire_cleanup():
+                reports.append(_upgrade(benchmark.dir / config["upgrade"], config, earlier, workspace, copy, out))
+        with aspire_cleanup():
+            _copy(workspace, copy)
+            try:
+                with _application(config, copy, out):
+                    reports += [_run_suite(s, [config["url"]], out) for s in suites]
+            except NotStarted as e:
+                return _not_started(out, str(e))
+        result = _combined(reports)
+        (out / "acceptance.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+        return result
 
 
-def _run_suite(suite: Path, target: str, out: Path) -> dict[str, Any]:
+def _upgrade(script: Path, config: dict[str, Any], earlier: Path, workspace: Path, copy: Path, out: Path) -> dict[str, Any]:
+    """The old version creates data, then the new version starts in the same folder, which gives it the same database."""
+    failed = lambda reason: {"checks": [{"id": "upgrade-data", "title": "Data from the old version is still there", "passed": False, "reason": reason}], "page_errors": []}
+    for phase, source in (("before", earlier), ("after", workspace)):
+        _copy(source, copy)
+        try:
+            with _application(config, copy, out):
+                report = _run_suite(script, [phase, config["url"]], out)
+        except NotStarted as e:
+            return failed(f"not tested, because the old version does not start. {e}" if phase == "before" else f"The new version does not start on the old database. {e}")
+        if phase == "before" and report["passed"] < report["total"]:
+            return failed(f"not tested, because the old version could not store the data: {report['checks'][0]['reason']}")
+    return report
+
+
+def _copy(source: Path, target: Path) -> None:
+    shutil.rmtree(target, ignore_errors=True)
+    shutil.copytree(source, target, ignore=shutil.ignore_patterns(*IGNORED), symlinks=True)
+
+
+def _combined(reports: list[dict[str, Any]]) -> dict[str, Any]:
+    checks = [c for r in reports for c in r["checks"]]
+    return {"started": True, "passed": sum(c["passed"] for c in checks), "total": len(checks), "checks": checks, "page_errors": [e for r in reports for e in r.get("page_errors", [])]}
+
+
+@contextlib.contextmanager
+def _application(config: dict[str, Any], folder: Path, out: Path) -> Iterator[None]:
+    if "build" in config:
+        build = subprocess.run(config["build"], cwd=folder, env=ENV, capture_output=True, text=True, timeout=900)
+        if build.returncode:
+            raise NotStarted("The build failed: " + (build.stdout + build.stderr)[-1500:])
+    with (out / "app.log").open("w", encoding="utf-8") as log, _process(config["start"], folder, log) as process:
+        deadline = time.monotonic() + config["start_timeout_seconds"]
+        while not _answers(config["url"]):
+            if process.poll() is not None or time.monotonic() > deadline:
+                reason = "The start command ended" if process.poll() is not None else "Timed out waiting for the application"
+                raise NotStarted(f"{reason}. {(out / 'app.log').read_text(encoding='utf-8', errors='replace')[-1500:]}")
+            time.sleep(1)
+        yield
+
+
+def _run_suite(suite: Path, arguments: list[str], out: Path) -> dict[str, Any]:
     try:
-        result = subprocess.run(["node", str(suite), target, str(out)], capture_output=True, text=True, timeout=SUITE_TIMEOUT)
+        result = subprocess.run(["node", str(suite), *arguments, str(out)], capture_output=True, text=True, timeout=SUITE_TIMEOUT)
     except subprocess.TimeoutExpired as e:
         raise BenchError(f"The acceptance suite did not finish within {SUITE_TIMEOUT} seconds") from e
     if result.returncode:

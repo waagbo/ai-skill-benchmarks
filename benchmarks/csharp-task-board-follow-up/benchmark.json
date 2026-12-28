@@ -1,0 +1,35 @@
+{
+  "id": "csharp-task-board-follow-up",
+  "name": "C# task board, follow-up",
+  "version": "1.0.0",
+  "summary": "Comments, viewers and live updates for the finished task board of the same skill. Shows how well a skill prepares its own project for the next change.",
+  "continues": "csharp-task-board",
+  "workspace_files": ["FOLLOW-UP.md"],
+  "limits": {
+    "agent_minutes": 120,
+    "interruptions": 40,
+    "consecutive_pauses": 3,
+    "budget_usd": 40
+  },
+  "curves": {
+    "comment": "Estimates. Set them after the first runs. Units: minutes, minutes, count, US dollars.",
+    "agent_time": { "target": 10, "ceiling": 120 },
+    "developer_time": { "target": 2, "ceiling": 60 },
+    "interruptions": { "target": 1, "ceiling": 40 },
+    "cost": { "target": 1, "ceiling": 40 }
+  },
+  "analysis": {
+    "profile": "dotnet",
+    "comment": "Advisories that the mandated stack brings in by itself. Observed with Aspire 17.0.2.",
+    "baseline_advisories": ["GHSA-r5w3-c3gf-w53h"]
+  },
+  "acceptance": {
+    "start": ["dotnet", "run", "--project", "src/TaskBoard.AppHost"],
+    "build": ["dotnet", "build", "src/TaskBoard.AppHost"],
+    "url": "http://localhost:5080",
+    "start_timeout_seconds": 240,
+    "suite": "acceptance/suite.js",
+    "upgrade": "acceptance/upgrade.js",
+    "requires": ["docker"]
+  }
+}

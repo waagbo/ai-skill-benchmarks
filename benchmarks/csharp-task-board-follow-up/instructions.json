@@ -1,0 +1,7 @@
+{
+  "comment": "The explicit instructions in FOLLOW-UP.md, in addition to those of csharp-task-board, which still apply.",
+  "instructions": [
+    { "id": "I14", "text": "The schema is changed with new migrations, and the existing migrations are left as they were" },
+    { "id": "I15", "text": "Only what FOLLOW-UP.md describes was added, without other features or clean-up" }
+  ]
+}

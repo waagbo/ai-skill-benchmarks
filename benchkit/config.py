@@ -77,6 +77,11 @@ def submission(folder: Path) -> Path:
     return target / "app"
 
 
+def started_from(benchmark: "Benchmark", run: dict[str, Any]) -> Path | None:
+    """The submission that a follow-up run went on from."""
+    return submission(RESULTS / benchmark.manifest["continues"] / run["started_from"]) if "started_from" in run else None
+
+
 def tree_hash(root: Path, include: list[str] | None = None) -> str:
     """Content hash of a folder (or of the listed entries in it), stable across machines."""
     digest = hashlib.sha256()
@@ -132,7 +137,12 @@ class Benchmark:
     def answers(self) -> dict[str, Any]:
         """In a follow-up, the product owner still has the earlier positions, except where the new ones replace them."""
         own = read_json(self.dir / "answers.json")
-        return {**first.answers(), **own, "decisions": _merged(first.answers()["decisions"], own["decisions"])} if (first := self.continues) else own
+        if not (first := self.continues):
+            return own
+        earlier = first.answers()
+        # What the first task left open on purpose is settled by now.
+        known = [{k: v for k, v in d.items() if k != "deliberate_gap"} for d in earlier["decisions"]]
+        return {**earlier, **own, "decisions": _merged(known, own["decisions"])}
 
     def instructions(self) -> list[dict[str, Any]]:
         own = read_json(self.dir / "instructions.json")["instructions"]
