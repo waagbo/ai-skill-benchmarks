@@ -1,0 +1,15 @@
+{
+  "b6e00b5636ee261c4581": {
+    "state": "question",
+    "items": [
+      {
+        "question": "What language should the greeting be in?",
+        "kind": "product",
+        "decision_ids": [
+          "language"
+        ],
+        "agreement": "other_option"
+      }
+    ]
+  }
+}

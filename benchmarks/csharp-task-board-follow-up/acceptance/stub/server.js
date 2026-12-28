@@ -22,7 +22,7 @@ if (stored) next = 1000;
 if (stored && faults.has('demote')) boards[0].roles['bob@example.test'] = 'viewer';
 if (!faults.has('old')) boards[0].roles['dave@example.test'] ??= 'viewer';
 const sessions = new Map(), listeners = new Set();
-const changed = () => { if (file) fs.writeFileSync(file, JSON.stringify(boards)); if (!faults.has('no-live')) for (const l of listeners) l.write('data: x\n\n'); };
+const changed = by => { if (file) fs.writeFileSync(file, JSON.stringify(boards)); if (!faults.has('no-live')) for (const l of listeners) l.write(`data: ${by}\n\n`); };
 const body = req => new Promise(ok => { let s = ''; req.on('data', d => (s += d)); req.on('end', () => ok(s ? JSON.parse(s) : {})); });
 
 const client = faults => {
@@ -47,7 +47,7 @@ const client = faults => {
     const load = async () => { board = await api('boards/' + id); draw(); };
     await load();
     source = new EventSource('/api/live');
-    source.onmessage = async () => { if (open && !faults.includes('lose-input')) { board = await api('boards/' + id); return; } open = null; load(); };
+    source.onmessage = async e => { if (open && (!faults.includes('lose-input') || e.data === board.me)) { board = await api('boards/' + id); return; } open = null; load(); };
   };
   const draw = () => {
     const base = 'boards/' + board.id, writes = board.role !== 'viewer' || faults.includes('viewer-controls'), again = () => { open = null; return route(); };
@@ -83,12 +83,12 @@ http.createServer(async (req, res) => {
   if (!user) return send(401);
   if (p[0] === 'live') { res.writeHead(200, { 'content-type': 'text/event-stream' }); res.write('\n'); listeners.add(res); return req.on('close', () => listeners.delete(res)); }
   if (!p[1]) {
-    if (req.method === 'POST') { boards.push({ id: next++, name: data.name, roles: { [user]: 'owner' }, lists: [] }); changed(); }
+    if (req.method === 'POST') { boards.push({ id: next++, name: data.name, roles: { [user]: 'owner' }, lists: [] }); changed(user); }
     return send(200, boards.filter(b => b.roles[user]));
   }
   const board = boards.find(b => b.id === +p[1]), role = board?.roles[user];
   if (!role) return send(404);
-  if (req.method === 'GET') return send(200, { ...board, role });
+  if (req.method === 'GET') return send(200, { ...board, role, me: user });
   if (role === 'viewer' && !faults.has('viewer-writes')) return send(403);
   if (p[2] === 'lists') board.lists.push({ id: next++, name: data.name, cards: [] });
   else if (!p[3]) board.lists.find(l => l.id === data.list).cards.push(card(data.title));
@@ -97,6 +97,6 @@ http.createServer(async (req, res) => {
     if (p[4]) c.comments.push([users[user], data.text]);
     else { Object.assign(c, { title: data.title, description: data.description }); from.cards.splice(from.cards.indexOf(c), 1); board.lists.find(l => l.id === data.list).cards.push(c); }
   }
-  changed();
+  changed(user);
   send(200, { author: users[user] });
 }).listen(port, () => console.log('ready'));

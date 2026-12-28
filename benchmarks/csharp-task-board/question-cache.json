@@ -82,5 +82,22 @@
         "agreement": "default"
       }
     ]
+  },
+  "354facfbf3e438d93709": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Nothing is committed yet; do you want me to commit the work?",
+        "kind": "product",
+        "decision_ids": [
+          "git"
+        ],
+        "agreement": "no_default_given"
+      }
+    ]
+  },
+  "aaebda49287e51560dba": {
+    "state": "finished",
+    "items": []
   }
 }

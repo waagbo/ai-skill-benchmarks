@@ -6,6 +6,8 @@ const os = require('os');
 const path = require('path');
 
 const CASES = {
+  // The slowest first, because most of its checks wait in vain.
+  volatile: ['card-create', 'card-persists', 'card-edit', 'card-move-dialog', 'card-move-drag', 'list-create', 'stored-xss', 'card-remove', 'board-create'],
   '': [],
   idor: ['non-member-api'],
   'anonymous-api': ['anonymous-api', 'non-member-api'],
@@ -14,7 +16,6 @@ const CASES = {
   'any-password': ['wrong-password'],
   'no-filter': ['filter-text'],
   'lost-edit': ['card-edit', 'card-remove'],
-  volatile: ['card-create', 'card-persists', 'card-edit', 'card-move-dialog', 'card-move-drag', 'list-create', 'stored-xss', 'card-remove', 'board-create'],
 };
 
 const runCase = async ([fault, expected], index) => {

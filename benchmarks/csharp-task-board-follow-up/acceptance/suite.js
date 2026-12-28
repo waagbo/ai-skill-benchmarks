@@ -103,6 +103,7 @@ const PRICING = 'Design the pricing page';
     await id(card(bob, live), 'card-comment-count').filter({ hasText: '1' }).waitFor({ timeout: LIVE });
   });
   await reload(alice).catch(() => {});
+  await reload(bob).catch(() => {}); // so that this check does not depend on the live updates above
 
   await check('live-unsaved', 'Unsaved input survives when someone else changes the same card', async () => {
     await dialog(bob, live);
