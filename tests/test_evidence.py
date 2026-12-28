@@ -65,6 +65,12 @@ def test_blinding_removes_traces_and_names(tmp_path, monkeypatch):
         blind._verify(tmp_path / "out", hidden)
 
 
+def test_a_short_name_is_not_cut_out_of_other_words(tmp_path, monkeypatch):
+    (tmp_path / "s.json").write_text(json.dumps({"id": "nob", "name": "Nob", "source": {"type": "skill", "path": "x"}}))
+    monkeypatch.setattr(blind, "CANDIDATES", tmp_path)
+    assert blind.scrub("The knobs of /nob:plan and nob_x", blind.hidden_words()) == "The knobs of /[removed]:plan and [removed]_x"
+
+
 def review(score, verdict="met"):
     ids = review_schema("run", criteria())["properties"]["scores"]["required"]
     return {"scores": {i: {"score": score, "reason": "", "evidence": []} for i in ids}, "requirements": [{"id": "R01", "verdict": verdict, "note": ""}], "instructions": [], "findings": [],

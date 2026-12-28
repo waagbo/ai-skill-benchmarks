@@ -5,7 +5,7 @@ import shutil
 import pytest
 
 from benchkit.answers import ProductOwner
-from benchkit.config import BENCHMARKS, Benchmark
+from benchkit.config import BENCHMARKS, Benchmark, Candidate
 
 
 @pytest.fixture
@@ -42,11 +42,11 @@ def test_answer_is_verbatim_from_the_bank(benchmark):
 
 def test_order_of_decisions_does_not_change_the_text(benchmark):
     a, _ = owner(benchmark, {"state": "question", "items": [item(["roles", "remove-card"])]})
-    first = asyncio.run(a.answer_message("x")).text
+    first = asyncio.run(a.answer_message(["x"])).text
     a.cache.clear()
     b, _ = owner(benchmark, {"state": "question", "items": [item(["remove-card", "roles"])]})
     b.cache.clear()
-    assert asyncio.run(b.answer_message("x")).text == first
+    assert asyncio.run(b.answer_message(["x"])).text == first
 
 
 def test_the_same_question_is_classified_once(benchmark):
@@ -65,15 +65,32 @@ def test_unknown_question_gets_the_fallback_and_is_not_scored(benchmark):
 
 def test_approval_finished_and_pause(benchmark):
     po, _ = owner(benchmark, {"state": "question", "items": [item([], kind="approval")]}, {"state": "finished", "items": []}, {"state": "paused", "items": []}, {"state": "question", "items": []})
-    approval = asyncio.run(po.answer_message("Does the design look right?"))
+    approval = asyncio.run(po.answer_message(["Does the design look right?"]))
     assert (approval.text, approval.questions[0]["outcome"]) == (po.decisions["approval"]["answer"], "approval")
-    assert asyncio.run(po.answer_message("All done.")).state == "finished"
-    assert asyncio.run(po.answer_message("Phase 1 done.")).text == po.bank["pause"]
-    assert asyncio.run(po.answer_message("Hm?")).state == "paused"  # a question without content must not end the run
+    assert asyncio.run(po.answer_message(["All done."])).state == "finished"
+    assert asyncio.run(po.answer_message(["Phase 1 done."])).text == po.bank["pause"]
+    assert asyncio.run(po.answer_message(["Hm?"])).state == "paused"  # a question without content must not end the run
 
 
 def test_several_questions_are_answered_in_order(benchmark):
     po, _ = owner(benchmark, {"state": "question", "items": [item(["theme"]), item(["tests"], "no_default_given")]})
-    reply = asyncio.run(po.answer_message("1. Theme? 2. Tests?"))
+    reply = asyncio.run(po.answer_message(["1. Theme? 2. Tests?"]))
     assert reply.text == f"1. {po.decisions['theme']['answer']}\n2. {po.decisions['tests']['answer']}"
     assert [q["outcome"] for q in reply.questions] == ["default_accepted", "open_question"]
+
+
+STEPS = [{"prompt": "/x:setup"}, {"prompt": "/x:plan {task}", "done": "the plan is saved"}, {"prompt": "/x:build", "fresh_session": True}]
+
+
+def test_steps_are_grouped_by_session():
+    (setup, plan), (build,) = Candidate({"id": "x", "steps": STEPS}, "m", None).sessions("Do it")
+    assert (plan.prompt, plan.command, setup.next_command, plan.next_command, build.last) == ("/x:plan Do it", "/x:plan", "/x:plan", "/x:build", True)
+    ((only,),) = Candidate({"id": "y", "prompt_prefix": "/y "}, "m", None).sessions("Do it")
+    assert only.prompt == "/y Do it" and only.last
+
+
+def test_a_pause_between_steps_does_not_ask_for_the_whole_application(benchmark):
+    (_, plan), (build,) = Candidate({"id": "x", "steps": STEPS}, "m", None).sessions("Do it")
+    po, calls = owner(benchmark, {"state": "paused", "items": []}, {"state": "paused", "items": []})
+    assert "TASK.md" not in asyncio.run(po.answer_message(["Half done."], plan)).text and "the plan is saved" in calls[0]
+    assert asyncio.run(po.answer_message(["Half done."], build)).text == po.bank["pause"]

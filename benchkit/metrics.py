@@ -122,7 +122,7 @@ def interaction(events: list[dict[str, Any]], model: dict[str, Any]) -> dict[str
     scored = sum(outcomes[o] for o in SCORED_OUTCOMES)
 
     words_read = sum(e.get("words_read", 0) for e in events)
-    words_typed = sum(count_words(q["answer"]) for q in questions if q["outcome"] in ("corrected", "open_question"))
+    words_typed = sum(count_words(q["answer"]) for q in questions if q["outcome"] in ("corrected", "open_question", "instruction"))
     decide = model["decision_seconds"]
     deciding = sum(decide[q["outcome"]] for q in questions)
     reading = words_read / model["reading_wpm"] * 60
@@ -143,13 +143,21 @@ def interaction(events: list[dict[str, Any]], model: dict[str, Any]) -> dict[str
 
 
 def cost(events: list[dict[str, Any]]) -> dict[str, Any]:
-    """The Agent SDK reports a running total per session, so the last value is the total."""
-    ends = [e for e in events if e["type"] == "turn_end" and e.get("cost_usd") is not None]
-    last = ends[-1] if ends else {}
-    usage = last.get("model_usage") or {}
+    """The Agent SDK reports a running total per session, so the last value of each session counts."""
+    sessions: list[dict[str, Any]] = [{}]
+    for e in events:
+        if e["type"] == "session_start":
+            sessions.append({})
+        elif e["type"] == "turn_end" and e.get("cost_usd") is not None:
+            sessions[-1] = e
+    ends = [e for e in sessions if e]
+    usage: dict[str, Counter[str]] = defaultdict(Counter)
+    for e in ends:
+        for name, m in (e.get("model_usage") or {}).items():
+            usage[name].update({k: v for k, v in m.items() if isinstance(v, (int, float))})
     keys = ("inputTokens", "outputTokens", "cacheReadInputTokens", "cacheCreationInputTokens")
     return {
-        "cost_usd": round(last["cost_usd"], 4) if last else None,
+        "cost_usd": round(sum(e["cost_usd"] for e in ends), 4) if ends else None,
         "tokens": {k: sum(m.get(k, 0) for m in usage.values()) for k in keys},
         "by_model": {name: round(m.get("costUSD", 0), 4) for name, m in usage.items()},
         "model_turns": sum(e.get("num_turns") or 0 for e in events if e["type"] == "turn_end"),

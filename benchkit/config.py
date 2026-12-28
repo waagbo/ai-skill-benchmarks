@@ -117,6 +117,20 @@ class Benchmark:
 
 
 @dataclass(frozen=True)
+class Step:
+    """One command that the human types. Most skills have one. A workflow has several, some of them in a fresh session."""
+
+    prompt: str
+    command: str  # the prompt without the task, which is what the human has to type
+    done: str  # tells the matcher when the step is over
+    next_command: str | None
+
+    @property
+    def last(self) -> bool:
+        return self.next_command is None
+
+
+@dataclass(frozen=True)
 class Candidate:
     """What is being compared: a skill, driven by a model, at an effort level."""
 
@@ -131,7 +145,20 @@ class Candidate:
         skill = read_json(CANDIDATES / f"{skill_id}.json")
         if skill.get("id") != skill_id:
             raise BenchError(f"candidates/{skill_id}.json has id {skill.get('id')!r}")
+        if "steps" in skill and (skill.get("prompt_prefix") or sum("{task}" in s["prompt"] for s in skill["steps"]) != 1):
+            raise BenchError(f"candidates/{skill_id}.json: exactly one step contains {{task}}, and there is no prompt_prefix")
         return cls(skill, model, effort)
+
+    def sessions(self, task: str) -> list[list[Step]]:
+        """The steps, grouped by the session they run in."""
+        steps = self.skill.get("steps") or [{"prompt": self.skill.get("prompt_prefix", "") + "{task}"}]
+        commands = [s["prompt"].replace("{task}", "").strip() for s in steps]
+        sessions: list[list[Step]] = []
+        for n, s in enumerate(steps):
+            if n == 0 or s.get("fresh_session"):
+                sessions.append([])
+            sessions[-1].append(Step(s["prompt"].replace("{task}", task), commands[n], s.get("done", "the agent reports that this step is complete"), commands[n + 1] if n + 1 < len(steps) else None))
+        return sessions
 
     @property
     def key(self) -> str:

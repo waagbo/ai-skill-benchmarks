@@ -221,6 +221,8 @@ def cmd_check(_args: argparse.Namespace) -> None:
         problems.append(f"Criteria without a weight: {sorted(missing)}")
     if harness_config()["reviewer"]["count"] < 3:
         problems.append("Olympic scoring needs at least three reviewers")
+    for file in sorted(CANDIDATES.glob("*.json")):
+        Candidate.load(file.stem, "any", None)
     for file in sorted(BENCHMARKS.glob("*/benchmark.json")):
         b = Benchmark.load(file.parent.name)
         b.fingerprint()

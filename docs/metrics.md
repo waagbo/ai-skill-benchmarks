@@ -30,7 +30,7 @@ The total of a row is the average of its runs. The repeatability score counts in
 | --- | --- |
 | Agent time | From the prompt to the final message, without the time in which the agent waited for the human |
 | Time by activity | Every second of agent time belongs to exactly one activity, so the parts add up to the total. Tools that run in parallel share the time. When no tool runs, the model is thinking or writing |
-| Interruptions | How often the agent stopped and needed the human: a form with questions, a plan to approve, or a message that ends its turn before the work is done. One form with four questions is one interruption |
+| Interruptions | How often the agent stopped and needed the human: a form with questions, a plan to approve, a message that ends its turn before the work is done, or the next command of a workflow. One form with four questions is one interruption |
 | Questions | Single questions, without approvals and pauses |
 | Question accuracy | Share of questions where the suggested default matched what the product owner wanted |
 | Cost | The estimate from the Agent SDK, in US dollars at list prices. The standardised human and the reviewers are not included |
@@ -44,6 +44,8 @@ Each question gets one outcome:
 | `corrected` | None of the options was right, so the human had to explain | Yes, as wrong |
 | `open_question` | The agent suggested nothing | No |
 | `delegated` | The product owner has no position | No |
+
+What the human says without being asked is logged as `instruction` and is not a question: the next command of a workflow, or the reminder to leave the finished work on the branch that is checked out.
 
 ### From value to score
 

@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "summary": "A one-file console application. Checks that the harness works. Says nothing about the quality of a skill.",
   "workspace_files": ["TASK.md"],
-  "limits": { "agent_minutes": 10, "interruptions": 8, "consecutive_pauses": 2, "budget_usd": 2 },
+  "limits": { "agent_minutes": 20, "interruptions": 25, "consecutive_pauses": 2, "budget_usd": 2 },
   "curves": {
     "agent_time": { "target": 1, "ceiling": 10 },
     "developer_time": { "target": 0.5, "ceiling": 10 },

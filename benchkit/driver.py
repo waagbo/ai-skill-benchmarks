@@ -21,15 +21,20 @@ from claude_agent_sdk import (
 
 from .accept import aspire_cleanup
 from .answers import ProductOwner, Reply
-from .config import MAX_MESSAGE_BYTES, RESULTS, ROOT, BenchError, Benchmark, Candidate, archive_submission, harness_config, tree_hash, write_json
-from .metrics import categorise_tool, compute, count_words
+from .config import MAX_MESSAGE_BYTES, RESULTS, ROOT, BenchError, Benchmark, Candidate, Step, archive_submission, harness_config, tree_hash, write_json
+from .metrics import categorise_tool, compute, cost, count_words
 
 HUMAN_TOOLS = {"AskUserQuestion", "ExitPlanMode"}
-BACKGROUND_WAIT_SECONDS = 600
+# How long the human waits for work in the background before saying something. A shell command can be a server that never ends.
+BACKGROUND_WAIT_SECONDS = {"local_bash": 600, "local_agent": 3600}
 MARKDOWN_PATH = re.compile(r"[\w./-]+\.md\b")
 
 
 class LimitReached(Exception):
+    pass
+
+
+class NoResult(RuntimeError):
     pass
 
 
@@ -99,8 +104,10 @@ def resolve_skill(candidate: Candidate) -> Path | None:
     else:
         checkout = ROOT / ".cache" / "skills" / f"{candidate.skill['id']}-{source['ref'][:12]}"
         if not checkout.exists():
-            subprocess.run(["git", "clone", "--quiet", source["git"], str(checkout)], check=True)
-            subprocess.run(["git", "checkout", "--quiet", source["ref"]], cwd=checkout, check=True)
+            # Only the one commit. Other branches could hold earlier results.
+            subprocess.run(["git", "init", "--quiet", str(checkout)], check=True)
+            subprocess.run(["git", "fetch", "--quiet", "--depth", "1", source["git"], source["ref"]], cwd=checkout, check=True)
+            subprocess.run(["git", "checkout", "--quiet", "FETCH_HEAD"], cwd=checkout, check=True)
         path = checkout / source.get("subdir", "")
     if not path.is_dir():
         raise BenchError(f"Skill folder not found: {path}")
@@ -126,7 +133,9 @@ class Run:
         self.interruptions = 0
         self.documents_read: set[str] = set()
         self.finished_at: float | None = None
-        self.background: set[str] = set()  # shell commands that still run in the background
+        self.background: dict[str, str] = {}  # shell commands and subagents that still run in the background, with their type
+        self.next_command: tuple[str, Reply] | None = None  # the open interruption between two steps
+        self.report: list[str] = []  # the closing messages of the agent
         self.owner = ProductOwner(benchmark, self._ask_matcher)
         self.workspace = prepare_workspace(benchmark, candidate)
 
@@ -146,7 +155,7 @@ class Run:
 
     def _close_interruption(self, ident: str, reply: Reply) -> None:
         outcomes = {q["outcome"] for q in reply.questions}
-        kind = outcomes.pop() if outcomes in ({"approval"}, {"pause"}) else "question"
+        kind = outcomes.pop() if outcomes in ({"approval"}, {"pause"}, {"instruction"}) else "question"
         self.log.add("interruption_answered", id=ident, kind=kind, questions=reply.questions)
 
     def _document_words(self, text: str) -> int:
@@ -200,7 +209,9 @@ class Run:
             setting_sources=["project"],  # no personal skills, memory or settings of the operator
             plugins=plugins, permission_mode="default", can_use_tool=self._gate,
             hooks={"PreToolUse": [HookMatcher(hooks=[self._guard])]},
-            strict_mcp_config=True, wait_for_background_agents=True, max_buffer_size=MAX_MESSAGE_BYTES, max_budget_usd=self.limits["budget_usd"])
+            strict_mcp_config=True, wait_for_background_agents=True, max_buffer_size=MAX_MESSAGE_BYTES,
+            env={"GH_TOKEN": "", "GITHUB_TOKEN": ""},  # the agent must not act on the operator's account
+            max_budget_usd=self.limits["budget_usd"] - (cost(self.log.events)["cost_usd"] or 0))
 
     async def execute(self) -> dict[str, Any]:
         started = datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -229,6 +240,7 @@ class Run:
                 "skill": self.candidate.skill["id"],
                 "skill_name": self.candidate.skill["name"],
                 "skill_hash": tree_hash(source) if source else None,
+                "steps": self.candidate.skill.get("steps"),
                 "requested_model": self.candidate.model,
                 "requested_effort": self.candidate.effort,
                 "observed": metrics["observed"],
@@ -242,52 +254,84 @@ class Run:
         return record
 
     async def _converse(self) -> None:
-        prompt = self.candidate.skill.get("prompt_prefix", "") + (self.benchmark.dir / "prompt.md").read_text(encoding="utf-8").strip()
-        pauses = 0
-        async with ClaudeSDKClient(self._options()) as client:
-            while True:
-                await client.query(prompt)
-                self.log.add("prompt_sent", words=count_words(prompt))
-                turn = await self._receive(client)
-                while turn:
-                    final_text, result = turn
-                    if result.is_error:
-                        raise (LimitReached if "max_budget" in result.subtype else RuntimeError)(result.subtype + ": " + str(result.result or result.errors or "")[:300])
-                    stopped = self.log.now()
-                    reply = await self.owner.answer_message(final_text)
-                    turn = await self._until_background_task(client) if reply.state == "paused" and self.background else None
-                if reply.state == "finished":
-                    self.finished_at = stopped
-                    self.log.add("final_message", at=stopped, words_read=count_words(final_text))
-                    (self.out / "final-message.md").write_text(final_text + "\n", encoding="utf-8")
-                    return
-                # The matcher ran while the agent was idle. It counts as waiting for the human, never as agent time.
-                ident = self._open_interruption("message", count_words(final_text) + self._document_words(final_text), at=stopped)
-                self._close_interruption(ident, reply)
-                pauses = pauses + 1 if reply.state == "paused" else 0
-                if pauses > self.limits["consecutive_pauses"]:
-                    raise LimitReached(f"paused {pauses} times in a row without a question")
-                if self.interruptions >= self.limits["interruptions"]:
-                    raise LimitReached(f"{self.interruptions} interruptions")
-                prompt = reply.text
+        task = (self.benchmark.dir / "prompt.md").read_text(encoding="utf-8").strip()
+        for session in self.candidate.sessions(task):
+            self.background.clear()
+            async with ClaudeSDKClient(self._options()) as client:
+                self.log.add("session_start")
+                for step in session:
+                    await self._take_step(client, step)
 
-    async def _until_background_task(self, client: ClaudeSDKClient) -> tuple[str, ResultMessage] | None:
-        """The agent says it waits for a shell command that runs in the background. The session resumes by
-        itself when the command ends, so a human would not have to do anything."""
+    async def _take_step(self, client: ClaudeSDKClient, step: Step) -> None:
+        if self.next_command:
+            self._close_interruption(*self.next_command)
+        prompt, pauses, landing = step.prompt, 0, False
+        while True:
+            await client.query(prompt)
+            self.log.add("prompt_sent", words=count_words(prompt), command=step.command if prompt is step.prompt else None)
+            turn = await self._receive(client)
+            while turn:
+                messages, result = turn
+                if result.is_error:
+                    raise (LimitReached if "max_budget" in result.subtype else RuntimeError)(result.subtype + ": " + str(result.result or result.errors or "")[:300])
+                stopped = self.log.now()
+                reply = await self.owner.answer_message(messages, step)
+                turn = await self._until_background_task(client) if reply.state == "paused" and self.background else None
+                if turn:
+                    turn = (messages + turn[0], turn[1])
+            final_text = "\n\n".join(messages)
+            # The human reads the message that matters, not every "still waiting" around it.
+            words = max(map(count_words, messages))
+            if reply.state == "finished" and not step.last:
+                # The human reads the result and types the next command. Answered when that command is sent.
+                self.next_command = (self._open_interruption("command", words, at=stopped), self.owner.instruct(step.next_command))
+                return
+            if reply.state == "finished" and not landing and self._unlanded():
+                reply, landing = self.owner.land(), True
+            if reply.state == "finished":
+                self.finished_at = stopped
+                self.log.add("final_message", at=stopped, words_read=words)
+                (self.out / "final-message.md").write_text("\n\n---\n\n".join([*self.report, final_text]) + "\n", encoding="utf-8")
+                return
+            # A report that ends with "how shall I merge this?" belongs to the closing message.
+            self.report = [*self.report, final_text] if all(q["decision_ids"] == ["git"] or q["outcome"] == "instruction" for q in reply.questions) else []
+            # The matcher ran while the agent was idle. It counts as waiting for the human, never as agent time.
+            ident = self._open_interruption("message", words + self._document_words(final_text), at=stopped)
+            self._close_interruption(ident, reply)
+            pauses = pauses + 1 if reply.state == "paused" else 0
+            if pauses > self.limits["consecutive_pauses"]:
+                raise LimitReached(f"paused {pauses} times in a row without a question")
+            if self.interruptions >= self.limits["interruptions"]:
+                raise LimitReached(f"{self.interruptions} interruptions")
+            prompt = reply.text
+
+    def _unlanded(self) -> bool:
+        """Is there a branch with everything that is checked out, and more?"""
+        git = lambda *a: subprocess.run(["git", *a], cwd=self.workspace, capture_output=True, text=True)
+        return any(git("merge-base", "--is-ancestor", "HEAD", b).returncode == 0
+                   for b in git("branch", "--format=%(refname:short)", "--no-merged", "HEAD").stdout.split())
+
+    async def _until_background_task(self, client: ClaudeSDKClient) -> tuple[list[str], ResultMessage] | None:
+        """The agent says it waits for a command or a subagent that runs in the background. The session resumes
+        by itself when that ends, so a human would not have to do anything."""
+        kinds = set(self.background.values())
         ident = f"background-{self.log.now()}"
-        self.log.add("tool_start", id=ident, name="(background command)", parent=None, category="waiting_on_background", detail="")
+        self.log.add("background_wait", kinds=sorted(kinds))
+        if "local_agent" not in kinds:  # the work of a subagent is in the log already
+            self.log.add("tool_start", id=ident, name="(background command)", parent=None, category="waiting_on_background", detail="")
         try:
-            async with asyncio.timeout(BACKGROUND_WAIT_SECONDS):
+            async with asyncio.timeout(max(BACKGROUND_WAIT_SECONDS[k] for k in kinds)):
                 return await self._receive(client)
-        except TimeoutError:
+        except (TimeoutError, NoResult):
             return None
         finally:
             self.log.add("tool_end", id=ident, is_error=False)
 
-    async def _receive(self, client: ClaudeSDKClient) -> tuple[str, ResultMessage]:
+    async def _receive(self, client: ClaudeSDKClient) -> tuple[list[str], ResultMessage]:
         """Reads until the session is idle. That can be several turns, because the agent takes a turn of its
-        own when a background subagent reports back."""
-        text, final_text, result = "", "", None
+        own when a background subagent reports back. Returns the closing message of each turn, because the
+        questions can be in the first one and a remark about the subagent in the last."""
+        text, messages, result = "", [], None
         async for message in client.receive_response():
             self.transcript.write(json.dumps({"t": self.log.now(), "type": type(message).__name__, "data": message}, default=_plain, ensure_ascii=False) + "\n")
             parent = getattr(message, "parent_tool_use_id", None)
@@ -299,7 +343,7 @@ class Run:
                             text = ""
                         if block.name not in HUMAN_TOOLS:
                             self.log.add("tool_start", id=block.id, name=block.name, parent=parent, category=categorise_tool(block.name, block.input),
-                                         detail=str(block.input.get("command") or block.input.get("file_path") or block.input.get("description") or "")[:160])
+                                         detail=str(block.input.get("command") or block.input.get("file_path") or block.input.get("skill") or block.input.get("description") or "")[:160])
                     elif isinstance(block, TextBlock) and not parent:
                         text += block.text + "\n"
             elif isinstance(message, UserMessage) and isinstance(message.content, list):
@@ -310,18 +354,19 @@ class Run:
                 self.log.add("session", tools=len(message.data.get("tools", [])), skills=message.data.get("skills"), plugins=message.data.get("plugins"),
                              cli_version=message.data.get("claude_code_version"))
             elif isinstance(message, TaskStartedMessage):
-                if message.task_type == "local_bash":
-                    self.background.add(message.task_id)
+                if message.task_type in BACKGROUND_WAIT_SECONDS:
+                    self.background[message.task_id] = message.task_type
             elif isinstance(message, TaskNotificationMessage) or (isinstance(message, TaskUpdatedMessage) and message.status in TERMINAL_TASK_STATUSES):
-                self.background.discard(message.task_id)
+                self.background.pop(message.task_id, None)
             elif isinstance(message, SystemMessage) and message.subtype == "api_retry":
                 self.log.add("api_retry", delay_ms=message.data.get("retry_delay_ms"))
             elif isinstance(message, ResultMessage):
                 self.log.add("turn_end", cost_usd=message.total_cost_usd, num_turns=message.num_turns, model_usage=message.model_usage, subtype=message.subtype)
-                text, final_text, result = "", text.strip() or str(message.result or ""), message
+                messages.append(text.strip() or str(message.result or ""))
+                text, result = "", message
         if result is None:
-            raise RuntimeError("the session ended without a result")
-        return final_text, result
+            raise NoResult("the session ended without a result")
+        return messages, result
 
 
 def _plain(value: Any) -> Any:

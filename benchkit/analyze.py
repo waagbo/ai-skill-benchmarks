@@ -19,7 +19,7 @@ from .config import CACHE, ROOT, BenchError
 
 TOOLS = ROOT / "tools" / "static-analysis"
 ENV = {**os.environ, "DOTNET_CLI_TELEMETRY_OPTOUT": "1", "DOTNET_NOLOGO": "1", "ASPIRE_CLI_TELEMETRY_OPTOUT": "true", "SEMGREP_SEND_METRICS": "off", "SEMGREP_ENABLE_VERSION_CHECK": "0"}
-IGNORED = {"bin", "obj", "node_modules", ".git", ".claude", ".vs", "TestResults"}
+IGNORED = {"bin", "obj", "node_modules", ".git", ".claude", ".worktrees", ".vs", "TestResults"}
 COMPLEX = 15  # cyclomatic complexity above which a method counts as complex
 
 # Security rules of the three Roslyn sources. Everything else they report is code quality.

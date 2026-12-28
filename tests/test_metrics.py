@@ -1,6 +1,6 @@
 from benchkit.metrics import categorise_tool, compute, time_breakdown
 
-MODEL = {"reading_wpm": 60, "typing_wpm": 60, "decision_seconds": {"default_accepted": 5, "alternative_chosen": 10, "corrected": 20, "open_question": 20, "delegated": 5, "approval": 15, "pause": 5}}
+MODEL = {"reading_wpm": 60, "typing_wpm": 60, "decision_seconds": {"default_accepted": 5, "alternative_chosen": 10, "corrected": 20, "open_question": 20, "delegated": 5, "approval": 15, "pause": 5, "instruction": 5}}
 
 
 def question(outcome, answer="one two three", decisions=("d",)):
@@ -70,3 +70,16 @@ def test_shell_commands_are_categorised():
                 "dotnet run --project src/App": "run_app", "git commit -m 'fix tests'": "version_control", "ls -la": "explore", "mkdir x": "shell_other"}
     assert {c: categorise_tool("Bash", {"command": c}) for c in expected} == expected
     assert categorise_tool("Agent", {}) == "delegation"
+
+
+def test_the_cost_of_several_sessions_adds_up():
+    end = lambda t, usd: {"t": t, "type": "turn_end", "cost_usd": usd, "num_turns": 1, "model_usage": {"m": {"inputTokens": 1, "costUSD": usd}}}
+    c = compute(events({"t": 0.0, "type": "session_start"}, end(10.0, 1.0), end(20.0, 1.5), {"t": 30.0, "type": "session_start"}, end(40.0, 2.0)), MODEL)["cost"]
+    assert (c["cost_usd"], c["by_model"], c["tokens"]["inputTokens"], c["model_turns"]) == (3.5, {"m": 3.5}, 2, 3)
+
+
+def test_the_next_command_is_an_interruption_but_not_a_question():
+    i = compute(events({"t": 10.0, "type": "interruption", "id": "i1", "channel": "command", "words_read": 60},
+                       {"t": 20.0, "type": "interruption_answered", "id": "i1", "kind": "instruction", "questions": [question("instruction", "/x:build", ())]}), MODEL)["interaction"]
+    assert (i["interruptions"], i["questions"], i["question_accuracy"], i["interruptions_by_kind"]) == (1, 0, None, {"instruction": 1})
+    assert i["developer_breakdown"] == {"reading": 60.0, "deciding": 5, "typing": 1.0}

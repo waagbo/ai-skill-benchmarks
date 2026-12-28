@@ -15,9 +15,9 @@ from .analyze import IGNORED
 from .config import CANDIDATES, WORK, BenchError, Benchmark, read_json, submission, write_json
 
 # Folders and files that coding agents and skills leave behind. Process documents reveal the skill.
-TRACES = {".claude", ".agents", ".cursor", ".github", ".superpowers", ".specify", ".planning", "CLAUDE.md", "AGENTS.md", "GEMINI.md", ".worktrees"}
+TRACES = {".claude", ".agents", ".cursor", ".github", ".superpowers", ".specify", ".planning", "CLAUDE.md", "AGENTS.md", "GEMINI.md", ".scratch"}
 KEEP_MARKDOWN = {"README.md"}
-TEXT = {".cs", ".razor", ".csproj", ".props", ".targets", ".json", ".md", ".js", ".ts", ".css", ".html", ".sql", ".yml", ".yaml", ".sln", ".slnx", ".txt", ".xml", ".sh", ".editorconfig", ""}
+TEXT = {".cs", ".razor", ".csproj", ".props", ".targets", ".json", ".md", ".js", ".ts", ".css", ".html", ".sql", ".yml", ".yaml", ".sln", ".slnx", ".txt", ".xml", ".sh", ".svg", ".drawio", ".editorconfig", ""}
 ALWAYS_HIDDEN = [r"claude(?:[ -]?code)?", r"anthropic", r"\b(?:opus|sonnet|haiku|fable)\b(?:[ -]?\d[\d.-]*)?", r"\bco-authored-by:[^\n]*"]
 
 
@@ -26,7 +26,8 @@ def hidden_words() -> re.Pattern[str]:
     for file in sorted(CANDIDATES.glob("*.json")):
         skill = read_json(file)
         if skill.get("source"):
-            words += [re.escape(w) for w in {skill["id"], skill["name"], *skill.get("aliases", [])}]
+            # Whole words only, so that a short name does not cut pieces out of other words.
+            words += [rf"(?<![a-z0-9]){re.escape(w)}(?![a-z0-9])" for w in {skill["id"], skill["name"], *skill.get("aliases", [])}]
     return re.compile("|".join(words), re.I)
 
 

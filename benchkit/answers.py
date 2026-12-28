@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Awaitable, Callable
 
-from .config import Benchmark, read_json, write_json
+from .config import Benchmark, Step, read_json, write_json
 
 # (system prompt, user prompt, JSON schema) -> parsed object
 AskModel = Callable[[str, str, dict[str, Any]], Awaitable[dict[str, Any]]]
@@ -56,6 +56,10 @@ The product owner's fixed positions are listed as decisions with an id, a topic 
 Report one item per separate question, in the order asked."""
 
 
+CONTINUE_STEP = "Please go on with this step."
+LAND = "Please leave the finished work on the branch that was checked out at the start."
+
+
 @dataclass
 class Reply:
     state: str
@@ -81,9 +85,14 @@ class ProductOwner:
             reply.questions.append(self._settle(q["question"], item, options=[o["label"] for o in message["options"]]))
         return reply
 
-    async def answer_message(self, text: str) -> Reply:
+    async def answer_message(self, messages: list[str], step: Step | None = None) -> Reply:
         """The agent ended its turn. Is it asking something, pausing, or finished?"""
-        verdict = await self._classify(
+        between = step is not None and not step.last
+        context = (f"The product owner works through a list of commands, and this message is about one of them: {step.command}\n"
+                   f"Judge this command only, not the whole project. It is \"finished\" as soon as this is true: {step.done}. "
+                   "The product owner starts the next command. So a message that names the next command, or offers to start it or to build the project, is \"finished\" too.\n\n") if between else ""
+        text = messages[0] if len(messages) == 1 else "(Several messages, the newest last. A question counts unless a later message settles it.)\n\n" + "\n\n---\n\n".join(messages)
+        verdict = await self._classify(context +
             "The agent ended its turn with this message. state is \"question\" when it needs an answer or approval to go on, "
             "\"paused\" when work remains and it stopped without a real question (for example \"say continue\"), and \"finished\" when it "
             "reports the work as complete. Optional offers after finished work (\"let me know if you want changes\") are \"finished\". "
@@ -95,7 +104,16 @@ class ProductOwner:
             return Reply("question", body, questions)
         if verdict["state"] == "finished":
             return Reply("finished")
-        return Reply("paused", self.bank["pause"], [{"text": "", "options": [], "decision_ids": [], "outcome": "pause", "answer": self.bank["pause"]}])
+        text = CONTINUE_STEP if between else self.bank["pause"]
+        return Reply("paused", text, [{"text": "", "options": [], "decision_ids": [], "outcome": "pause", "answer": text}])
+
+    def instruct(self, text: str, decision_ids: list[str] | None = None) -> Reply:
+        """The human tells the agent something that it did not ask for."""
+        return Reply("instruction", text, [{"text": "", "options": [], "decision_ids": decision_ids or [], "outcome": "instruction", "answer": text}])
+
+    def land(self) -> Reply:
+        """The agent is done, but its work is on another branch than the one that is checked out."""
+        return self.instruct(self.decisions["git"]["answer"], ["git"]) if "git" in self.decisions else self.instruct(LAND)
 
     def approve_plan(self) -> Reply:
         text = self.bank["plan_approval"]

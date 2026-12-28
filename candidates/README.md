@@ -16,7 +16,27 @@ One JSON file per skill. The file name is the id.
 | --- | --- |
 | `source` | `null` for the baseline. Otherwise `type` is `skill` (a folder with `SKILL.md`) or `plugin` (a Claude Code plugin). Give a local `path`, or `git`, a fixed `ref` and optionally a `subdir` |
 | `prompt_prefix` | Text in front of the prompt, for example the slash command. Leave it empty to test whether the skill is picked up by itself. For a plugin, the command is `/<plugin>:<skill>` |
+| `steps` | For a workflow with several commands, instead of `prompt_prefix`. See below |
 | `aliases` | Words that are removed from everything a reviewer sees. The id and the name are always removed, so choose an id that is not a common word in code |
+
+### Workflows with several commands
+
+Some skills are a chain of commands that only a human can start. List them as `steps`:
+
+```json
+"steps": [
+  { "prompt": "/my-plugin:setup", "done": "the configuration files are written" },
+  { "prompt": "/my-plugin:plan {task}", "done": "the plan is saved" },
+  { "prompt": "/my-plugin:build The plan that you find in the repository.", "fresh_session": true }
+]
+```
+
+- `{task}` stands for the prompt of the test case. Exactly one step contains it.
+- `done` tells the matcher when a step is over, so the human can type the next command. The last step ends like any other run.
+- `fresh_session` starts the step without the conversation so far.
+- Each command after the first counts as an interruption, because the human has to come back and type it.
+
+Take the commands from the documentation of the skill. If it does not say how to get from a task to a finished application, leave the skill out. An invented workflow would test the invention.
 
 The model and the effort level are not part of this file. They are given for each run, so the same skill can be compared across models:
 
