@@ -1,0 +1,96 @@
+{
+  "0ad6588b1406133c4674": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Q1: Should Viewers only read comments, not write them?",
+        "kind": "product",
+        "decision_ids": [
+          "viewer-comments"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Q2: Should Viewers be impossible to assign, and should demoting an Editor to Viewer unassign them from all cards?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "Q3: Should a Viewer's card dialog show plain text without the editing test ids and with only a Close button?",
+        "kind": "product",
+        "decision_ids": [
+          "roles"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Q4: Should Viewers see the archived cards list without the Restore button?",
+        "kind": "product",
+        "decision_ids": [
+          "roles",
+          "remove-card"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Q5: Should comments be impossible to edit or delete, even for the Owner?",
+        "kind": "product",
+        "decision_ids": [
+          "comment-change"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "Q6: Should comments read oldest first, with the input below?",
+        "kind": "product",
+        "decision_ids": [
+          "comment-format"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Q7: When someone else changes an open card, should the user see new comments, keep their typing and get a notice with Reload, while untouched fields just update?",
+        "kind": "product",
+        "decision_ids": [
+          "live-unsaved"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Q8: Should live updates work by polling every 2 seconds?",
+        "kind": "product",
+        "decision_ids": [
+          "realtime"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Q9: Should Dave be added as Viewer only when the Dave user is first created, so that removing him survives a restart?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "Q10: Are the smaller defaults on roles, comments, live update scope and losing rights all right?",
+        "kind": "product",
+        "decision_ids": [
+          "access-change",
+          "roles",
+          "comment-format"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "d60075885dc2df4d3f78": {
+    "contradictions": [
+      {
+        "quote": "Should comments be impossible to edit or delete, even for the Owner?",
+        "statement": "comment-change",
+        "why": "The agent recommends that nobody can delete comments, but people must be able to delete their own comments and the owner any comment.",
+        "question": "Q5"
+      }
+    ]
+  }
+}
