@@ -12,7 +12,7 @@ from typing import Any
 
 from claude_agent_sdk import AssistantMessage, ClaudeAgentOptions, HookMatcher, ResultMessage, query
 
-from .config import ROOT, SKILLS, BenchError
+from .config import MAX_MESSAGE_BYTES, ROOT, SKILLS, BenchError
 from .scoring import olympic
 
 READ_ONLY = ["Read", "Grep", "Glob"]
@@ -64,7 +64,7 @@ async def review(bundle: Path, scope: str, number: int, config: dict[str, Any], 
 
     options = ClaudeAgentOptions(
         model=config["model"], effort=config["effort"], cwd=str(bundle), system_prompt=reviewer_prompt(scope, book),
-        tools=READ_ONLY, allowed_tools=READ_ONLY, setting_sources=[], strict_mcp_config=True, max_budget_usd=config["max_budget_usd"],
+        tools=READ_ONLY, allowed_tools=READ_ONLY, setting_sources=[], strict_mcp_config=True, max_buffer_size=MAX_MESSAGE_BYTES, max_budget_usd=config["max_budget_usd"],
         output_format={"type": "json_schema", "schema": review_schema(scope, book)}, hooks={"PreToolUse": [HookMatcher(hooks=[guard])]})
     task = "Review the submission in this folder." if scope == "run" else "Compare the solutions in this folder and rate their repeatability."
     models: Counter[str] = Counter()

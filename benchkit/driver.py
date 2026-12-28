@@ -21,7 +21,7 @@ from claude_agent_sdk import (
 
 from .accept import aspire_cleanup
 from .answers import ProductOwner, Reply
-from .config import RESULTS, ROOT, BenchError, Benchmark, Candidate, archive_submission, harness_config, tree_hash, write_json
+from .config import MAX_MESSAGE_BYTES, RESULTS, ROOT, BenchError, Benchmark, Candidate, archive_submission, harness_config, tree_hash, write_json
 from .metrics import categorise_tool, compute, count_words
 
 HUMAN_TOOLS = {"AskUserQuestion", "ExitPlanMode"}
@@ -200,7 +200,7 @@ class Run:
             setting_sources=["project"],  # no personal skills, memory or settings of the operator
             plugins=plugins, permission_mode="default", can_use_tool=self._gate,
             hooks={"PreToolUse": [HookMatcher(hooks=[self._guard])]},
-            strict_mcp_config=True, wait_for_background_agents=True, max_budget_usd=self.limits["budget_usd"])
+            strict_mcp_config=True, wait_for_background_agents=True, max_buffer_size=MAX_MESSAGE_BYTES, max_budget_usd=self.limits["budget_usd"])
 
     async def execute(self) -> dict[str, Any]:
         started = datetime.now(timezone.utc).isoformat(timespec="seconds")

@@ -18,6 +18,8 @@ SKILLS = ROOT / ".claude" / "skills"
 WORK = ROOT / ".work"
 CACHE = ROOT / ".cache"
 
+# One message can hold several images. The default of the Agent SDK, 1 MB, is too small for a single reference image.
+MAX_MESSAGE_BYTES = 100 * 1024 * 1024
 EFFORTS = ("low", "medium", "high", "xhigh", "max")
 
 
