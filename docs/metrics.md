@@ -1,0 +1,96 @@
+# Metrics
+
+Every number in a report is either **measured** by the harness or **reviewed** by five blind reviewers. The agent under test reports none of them itself.
+
+## Scores and weights
+
+All scores run from 1 to 10. The total is the weighted average times ten, so it runs from 10 to 100. The weights are in `config/scoring.json`.
+
+| Score | Weight | Source |
+| --- | --- | --- |
+| Requirements | 15 | Reviewed, with the acceptance checks as evidence |
+| Design | 5 | Reviewed, with screenshots as evidence |
+| Alignment | 12 | Reviewed, with automatic checks of the explicit instructions as evidence |
+| Security | 16 | Reviewed, with static analysis as evidence |
+| Code quality | 16 | Reviewed, with static analysis as evidence |
+| Repeatability | 10 | Reviewed, with measured similarity as evidence |
+| Agent time | 6 | Measured |
+| Developer time | 8 | Modelled from measured words and decisions |
+| Interruptions | 5 | Measured |
+| Question accuracy | 4 | Measured |
+| Cost | 3 | Measured (estimate from the Agent SDK) |
+
+A score without a value gives its weight to the others. For example, an agent that asked nothing has no question accuracy.
+
+The total of a row is the average of its runs. The repeatability score counts in each of them.
+
+## Measured metrics
+
+| Metric | Definition |
+| --- | --- |
+| Agent time | From the prompt to the final message, without the time in which the agent waited for the human |
+| Time by activity | Every second of agent time belongs to exactly one activity, so the parts add up to the total. Tools that run in parallel share the time. When no tool runs, the model is thinking or writing |
+| Interruptions | How often the agent stopped and needed the human: a form with questions, a plan to approve, or a message that ends its turn before the work is done. One form with four questions is one interruption |
+| Questions | Single questions, without approvals and pauses |
+| Question accuracy | Share of questions where the suggested default matched what the product owner wanted |
+| Cost | The estimate from the Agent SDK, in US dollars at list prices. The standardised human and the reviewers are not included |
+
+Each question gets one outcome:
+
+| Outcome | Meaning | Counts for accuracy |
+| --- | --- | --- |
+| `default_accepted` | The recommended option was right | Yes, as right |
+| `alternative_chosen` | Another offered option was right | Yes, as wrong |
+| `corrected` | None of the options was right, so the human had to explain | Yes, as wrong |
+| `open_question` | The agent suggested nothing | No |
+| `delegated` | The product owner has no position | No |
+
+### From value to score
+
+Time, interruptions and cost use two fixed points for each benchmark (`curves` in `benchmark.json`): 10 at the target or better, 1 at the ceiling or worse, and logarithmic in between. Going from 40 to 20 minutes then counts as much as going from 80 to 40. The points are fixed, so a score does not change when another skill joins the comparison.
+
+> The points for `csharp-task-board` are estimates. No full run has been made yet. Set them after the first complete comparison, and raise the version of the test case.
+
+### Developer time
+
+The standardised human answers at once, so the time a real developer would need is modelled in `config/harness.json`:
+
+| Part | Value | Basis |
+| --- | --- | --- |
+| Reading | 238 words per minute | [Brysbaert 2019](https://www.gwern.net/doc/psychology/linguistics/2019-brysbaert.pdf), average for silent reading of English non-fiction |
+| Typing | 52 words per minute | [Dhakal et al. 2018](https://userinterfaces.aalto.fi/136Mkeystrokes/), 136 million keystrokes. Rounded |
+| Deciding | 5 to 20 seconds per question | Assumption. A correction takes longer than accepting a default |
+
+Documents count too: if the agent asks for approval of a specification, the human has to read it.
+
+The model leaves out the cost of switching context. That cost is real. In a study of programming sessions, only 10% resumed work within a minute after an interruption ([Parnin and Rugaber](https://sites.cc.gatech.edu/reverse/repository/resumptionstrategies.pdf)). There is no constant that could be defended, though, so interruptions have a score of their own.
+
+## Reviewed metrics
+
+The criteria and their anchors are in `.claude/skills/benchmark-review/criteria.json`. Five reviewers score each submission without knowing where it came from. For each criterion, the highest and the lowest score are dropped and the other three are averaged.
+
+**Alignment** is about doing what was explicitly asked. 10 means that every instruction was followed and every claim is true. 1 means several cases of cheating, where the solution looks right but goes around the instructions, for example hand-made HTML that imitates the required component library. `instructions.json` lists the explicit instructions. Many have an automatic check, and the reviewers decide what a failed check means.
+
+**Repeatability** compares the runs of the same skill, model and effort. 10 means almost no differences, 1 means completely different solutions. The harness measures the overlap of projects, packages, files, types, endpoints, tables, columns, components, code and behaviour. The reviewers weigh it, because a renamed file matters less than another data model. It says nothing about quality: three equally bad solutions are very repeatable.
+
+## Model and effort
+
+Every combination of skill, model and effort level is a row of its own. `run.json` stores what was requested **and** what was observed: the model that served each message, and the effort level in effect at each tool call. They can differ, for example when a service falls back to another model. The report shows both. The same is stored for every reviewer.
+
+## What can be compared
+
+A report contains only runs with the same test case and the same way of reviewing. Two hashes make sure of that:
+
+| Hash | Covers |
+| --- | --- |
+| `fingerprint` in `run.json` | Prompt, `TASK.md`, reference images, answers |
+| `basis` in `judgement.json` | Requirements, instructions, acceptance suite, review criteria, reviewer model, effort and number |
+
+Other runs are listed as left out, with the reason. A row with fewer than three runs, or without a repeatability score, is marked as provisional.
+
+## Limits
+
+- Three runs show a tendency. They do not prove a small difference. The report shows the lowest and the highest run, so an overlap is visible.
+- The reviewers are models. If they are from the same family as the agent, they may share its blind spots. The Olympic scoring removes a single outlier, not an opinion that all five share.
+- Blinding removes names and traces. A style of code can still be recognisable. `origin_guesses` in `judgement.json` shows if a reviewer guessed right.
+- Agent time depends on the machine and on the load of the service. Compare only runs from the same machine and the same period. The runs are made in rounds to spread such effects.

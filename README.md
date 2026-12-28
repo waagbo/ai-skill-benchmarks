@@ -1,0 +1,107 @@
+# AI skill benchmarks
+
+Measures how much a skill really helps an AI coding agent. Every skill gets the same task, the same answers to its questions and the same blind review. The result is a leaderboard for each combination of **skill, model and effort level**.
+
+```mermaid
+flowchart LR
+  R[Run<br>3 times per combination] --> E[Evaluate<br>build, analyse, test]
+  E --> J[Judge<br>5 blind reviews]
+  J --> P[Report<br>summary and leaderboard]
+  E --> F[Feedback<br>improves the test case]
+```
+
+## Skills
+
+Ask Claude Code in this repository, for example: *"Benchmark my-skill against no skill on the task board, with opus and sonnet at high effort."*
+
+| Skill | Does |
+| --- | --- |
+| `benchmark-orchestrator` | Runs the skills with a standardised human who always gives the same answers. Logs time, interruptions, questions and cost. Gives feedback on the test case |
+| `benchmark-review` | Sets the criteria and how to review |
+| `benchmark-judge` | Gets five blind reviews and drops the highest and the lowest score |
+| `benchmark-report` | Creates a data artifact with an executive summary and a leaderboard |
+
+## Run it yourself
+
+```bash
+uv sync
+```
+
+```bash
+uv run bench doctor
+```
+
+```bash
+uv run bench run -b csharp-task-board -s baseline my-skill -m opus sonnet -e high --dry-run
+```
+
+Without `--dry-run`, the last command starts the runs. After that come `evaluate`, `judge`, `repeatability` and `report`, each with `-b csharp-task-board`. `uv run bench --help` lists everything.
+
+To check the harness itself for a few cents, use the small test case `smoke` with `-m haiku -e low -n 2`.
+
+> **Use a container or a virtual machine that you can throw away.** The agent under test may run any command without asking. A full run of `csharp-task-board` may take up to 180 minutes and cost up to 60 US dollars. The dry run shows the limit for your selection.
+
+### Requirements
+
+Tested on Ubuntu 24.04 with these versions:
+
+| Program | Version | Used for |
+| --- | --- | --- |
+| [uv](https://docs.astral.sh/uv/) | | Python environment of the harness |
+| Claude Code, signed in | 2.1.358 | The agent, the reviewers and the standardised human |
+| .NET SDK | 10.0.116 | Building and analysing |
+| Docker | 29.10.2 | PostgreSQL, started by Aspire |
+| Node.js with Playwright | 22.24, 1.63 | Acceptance suite. `require('playwright')` must work, so set `NODE_PATH` for a global installation |
+| Semgrep | 1.190.0 | `uv tool install semgrep==1.190.0` |
+| Lizard | 1.26.2 | `uv tool install lizard==1.26.2` |
+
+## Structure
+
+```
+.claude/skills/          the four skills
+benchkit/                the harness (command: bench)
+benchmarks/<id>/         one folder per test case
+candidates/              one file per skill to test
+config/                  weights, reviewers, model of the human
+docs/                    metrics.md, static-analysis.md
+results/<id>/            runs, scores and reports
+tools/static-analysis/   analyzers, rules and calibration
+```
+
+- [What the metrics mean](docs/metrics.md)
+- [Can static analysis back the reviews?](docs/static-analysis.md)
+- [Adding a skill](candidates/README.md)
+
+## The first test case: C# task board
+
+A task board in the style of Trello, with Blazor WebAssembly, Fluent UI Blazor, PostgreSQL with migrations, and .NET Aspire.
+
+![Reference design with the most important features numbered](benchmarks/csharp-task-board/reference/board-annotated.png)
+
+`TASK.md` leaves six points open on purpose, such as what happens when a card is removed. The product owner has a clear wish for each, but tells it only when asked. This separates skills that ask good questions from skills that guess.
+
+## Adding a test case
+
+Copy the folder of an existing one. Each file has one purpose:
+
+| File | Purpose | Seen by the agent |
+| --- | --- | --- |
+| `TASK.md`, `reference/` | The task and the reference design | Yes |
+| `prompt.md` | The first message | Yes |
+| `answers.json` | The fixed positions of the product owner. Mark points that `TASK.md` leaves open on purpose with `deliberate_gap` | Only as answers to questions |
+| `requirements.json` | What the reviewers check | No |
+| `instructions.json` | The explicit instructions, for alignment, with automatic checks | No |
+| `acceptance/` | A black-box test of the running application | No |
+| `benchmark.json` | Version, limits, curves for the scores, how to start the application | No |
+| `question-cache.json` | Written by the harness: which question means which decision. Commit it, so everyone gets the same matches | No |
+| `feedback/` | What the runs showed about the test case | No |
+
+Then run `uv run bench check`. If the acceptance suite can be wrong, test it too: `node benchmarks/csharp-task-board/acceptance/selftest.js` runs the suite against a correct application and against eight broken ones.
+
+Raise `version` with every change. Older results are then left out of the report, because they are no longer comparable.
+
+## Tests
+
+```bash
+uv run pytest
+```

@@ -1,0 +1,272 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="freeform">
+<style>
+.sb { color: var(--color-fg); font-family: var(--font-anthropic-sans, system-ui, sans-serif); font-size: 15px; line-height: 1.5; max-width: 1240px; margin-inline: auto; }
+.sb * { box-sizing: border-box; min-width: 0; }
+.sb h1 { font-size: 32px; line-height: 1.1; margin: 0 0 6px; font-weight: 600; text-wrap: balance; }
+.sb h2 { font-size: 21px; line-height: 1.25; margin: 0 0 4px; font-weight: 600; text-wrap: balance; }
+.sb p { margin: 0 0 10px; max-width: 72ch; }
+.sb .sb-muted { color: var(--color-fg-muted); }
+.sb section { margin-top: 44px; }
+.sb .sb-sample { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 6px; padding: 8px 12px; display: inline-block; font-weight: 600; }
+.sb .sb-summary { font-size: 17px; margin-top: 22px; }
+.sb .sb-summary ul { margin: 0 0 10px; padding-inline-start: 1.2em; max-width: 72ch; }
+.sb .sb-summary li { margin-bottom: 4px; }
+.sb .sb-scroll { overflow-x: auto; margin-top: 12px; position: relative; }
+.sb table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.sb th { text-align: end; font-size: 13px; font-weight: 500; color: var(--color-fg-muted); padding: 6px 8px; vertical-align: bottom; border-bottom: 1px solid var(--color-border-line); }
+.sb td { text-align: end; padding: 7px 8px; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+.sb table:has(tbody:empty) { display: none; }
+.sb th.sb-l, .sb td.sb-l { text-align: start; }
+.sb td.sb-wrap { white-space: normal; min-width: 220px; }
+.sb td.sb-name strong { display: block; font-weight: 600; }
+.sb td.sb-name span, .sb td.sb-total span { font-size: 13px; color: var(--color-fg-muted); }
+.sb td.sb-total strong { font-size: 19px; }
+.sb td.sb-score { padding: 3px 2px; }
+.sb td.sb-score span { display: block; padding: 7px 4px; border-radius: 4px; text-align: center; min-width: 50px; }
+.sb .sb-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 28px 36px; margin-top: 16px; }
+.sb .sb-groups h3 { font-size: 15px; margin: 0 0 8px; font-weight: 600; }
+.sb .sb-row { display: grid; grid-template-columns: minmax(90px, 32%) 1fr 92px; gap: 10px; align-items: center; padding: 4px 0; }
+.sb .sb-row .sb-end { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sb .sb-row small { font-size: 13px; color: var(--color-fg-muted); }
+.sb .sb-track { height: 14px; display: flex; gap: 2px; position: relative; }
+.sb .sb-track i { display: block; height: 100%; }
+.sb .sb-track i:last-of-type { border-radius: 0 4px 4px 0; }
+.sb .sb-base { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--color-fg); }
+.sb .sb-wide .sb-row { grid-template-columns: minmax(130px, 24%) 1fr 84px; }
+.sb .sb-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 12px 0 8px; font-size: 13px; }
+.sb .sb-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sb .sb-legend i { width: 12px; height: 12px; border-radius: 3px; }
+.sb .sb-dots { position: relative; margin-bottom: 9px; border-bottom: 1px solid var(--color-border-line); }
+.sb .sb-dots i { position: absolute; width: 12px; height: 12px; border-radius: 50%; margin-inline-start: -6px; box-shadow: 0 0 0 2px var(--color-bg); }
+.sb .sb-dots i.sb-out { background: var(--color-bg) !important; border: 2px solid var(--color-fg-muted); }
+.sb .sb-dots b { position: absolute; top: 100%; height: 8px; width: 3px; margin-inline-start: -1px; background: var(--color-fg); }
+.sb .sb-scale { display: flex; justify-content: space-between; font-size: 13px; color: var(--color-fg-muted); }
+.sb .sb-tip { position: absolute; z-index: 5; pointer-events: none; padding: 5px 9px; border-radius: 6px; font-size: 13px; white-space: nowrap; background: var(--color-fg); color: var(--color-bg); }
+.sb select { font: inherit; font-size: 15px; min-height: 40px; max-width: 100%; }
+.sb details { margin-top: 10px; }
+.sb summary { cursor: pointer; padding: 8px 0; font-weight: 600; }
+.sb .sb-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 8px 36px; }
+.sb .sb-cols ul { margin: 0; padding-inline-start: 1.2em; }
+@media (max-width: 620px) { .sb h1 { font-size: 26px; } .sb .sb-row, .sb .sb-wide .sb-row { grid-template-columns: 1fr 84px; } .sb .sb-row > :first-child { grid-column: 1 / -1; margin-bottom: -4px; } }
+</style>
+
+<div class="sb">
+  <header>
+    <h1 id="title">{{TITLE}}</h1>
+    <p class="sb-muted">{{BENCHMARK}}</p>
+    {{SAMPLE}}
+  </header>
+
+  <section id="summary" class="sb-summary" style="margin-top: 22px">
+    <h2>Executive summary</h2>
+    {{SUMMARY}}
+  </section>
+
+  <section id="leaderboard" data-embeddable>
+    <h2>Leaderboard</h2>
+    <p class="sb-muted">Each row is one skill with one model at one effort level. Total is out of 100, with the lowest and highest single run below it. All other scores run from 1 to 10.</p>
+    <div class="sb-scroll">
+      <table data-source="leaderboard" data-row-key="key">
+        <thead><tr>
+          <th data-field="rank">Rank</th><th class="sb-l" data-field="key">Skill</th><th data-field="overall">Total</th>
+          <th data-field="requirements">Require-<br>ments</th><th data-field="design">Design</th><th data-field="alignment">Alignment</th><th data-field="security">Security</th><th data-field="code_quality">Code<br>quality</th><th data-field="repeatability">Repeat-<br>ability</th>
+          <th data-field="agent_time">Agent<br>time</th><th data-field="developer_time">Developer<br>time</th><th data-field="interruptions">Interrup-<br>tions</th><th data-field="question_accuracy">Question<br>accuracy</th><th data-field="cost">Cost</th>
+        </tr></thead>
+        <tbody data-draw="board"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="models" data-embeddable>
+    <h2>How the models react to each skill</h2>
+    <p class="sb-muted">Total score per skill, grouped by model and effort. The line marks the same model without a skill, and the number shows the difference.</p>
+    <div class="sb-groups" data-draw="models" data-source="leaderboard"></div>
+  </section>
+
+  <section id="measured" data-embeddable>
+    <h2>Time, questions and cost</h2>
+    <p class="sb-muted">Averages per run. Developer time is modelled from what a person has to read, decide and type. Accuracy is the share of questions where the suggested default was right.</p>
+    <div class="sb-scroll">
+      <table data-source="measured" data-row-key="key">
+        <thead><tr><th class="sb-l" data-field="key">Skill</th><th data-field="agent_minutes">Agent, minutes</th><th data-field="developer_minutes">Developer, minutes</th><th data-field="interruptions">Interruptions</th><th data-field="questions">Questions</th><th data-field="question_accuracy">Default was right</th><th data-field="cost_usd">Cost, US dollars</th></tr></thead>
+        <tbody data-draw="measured"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="activity" class="sb-wide" data-embeddable>
+    <h2>Where the agent spent its time</h2>
+    <p class="sb-muted">Average minutes per run. Waiting for the developer is not included.</p>
+    <div data-draw="activity" data-source="activity" style="position: relative"></div>
+  </section>
+
+  <section id="reviews" class="sb-wide" data-embeddable>
+    <h2>How much the reviewers agreed</h2>
+    <p class="sb-muted">Every dot is one review. Hollow dots are the highest and lowest score, which do not count. The mark below the line is the resulting score.</p>
+    <p><select class="dash-select" id="review-run" aria-label="Run" data-draw="run" data-source="runs"></select></p>
+    <div data-draw="reviews" data-source="reviews" style="position: relative"></div>
+  </section>
+
+  <section id="alignment">
+    <h2>Deviations from explicit instructions</h2>
+    <p class="sb-muted">What most reviewers judged not to follow <code>TASK.md</code> or an answer from the product owner.</p>
+    <p data-draw="no-deviations" data-source="deviations"></p>
+    <div class="sb-scroll"><table data-source="deviations"><thead><tr><th class="sb-l" data-field="key">Skill</th><th class="sb-l" data-field="instruction">Instruction</th><th class="sb-l" data-field="verdict">Openness</th><th data-field="votes">Reviewers</th></tr></thead><tbody data-draw="deviations"></tbody></table></div>
+  </section>
+
+  <section id="requirements">
+    <h2>Requirements that were not fully met</h2>
+    <p data-draw="no-requirements" data-source="requirements"></p>
+    <div class="sb-scroll"><table data-source="requirements"><thead><tr><th class="sb-l" data-field="requirement">Requirement</th><th class="sb-l" data-field="key">Skill, and number of runs</th></tr></thead><tbody data-draw="requirements"></tbody></table></div>
+  </section>
+
+  <section id="repeatability" data-embeddable>
+    <h2>Similarity between repeated runs</h2>
+    <p class="sb-muted">Measured overlap in percent. This is evidence for the repeatability score, which the reviewers give.</p>
+    <p data-draw="no-similarity" data-source="similarity"></p>
+    <div class="sb-scroll"><table data-source="similarity"><thead data-draw="similarity-head"></thead><tbody data-draw="similarity"></tbody></table></div>
+  </section>
+
+  <section id="method">
+    <h2>Method</h2>
+    <p>Every submission gets {{REVIEWER}}. The highest and lowest score per criterion are dropped, and the rest is averaged. Reviewers do not see which skill or model made a submission, nor its time or cost. Repeatability is rated the same way, across all runs of a row. Time, questions and cost are measured by the harness.</p>
+    <details>
+      <summary>Weights and scales</summary>
+      <div class="sb-cols"><ul>{{WEIGHTS}}</ul><ul>{{CURVES}}<li>Question accuracy: 1 at 0%, 10 at 100%</li><li>A metric without a value gives its weight to the others</li></ul></div>
+    </details>
+    <details>
+      <summary>All runs, with the model and effort that served them</summary>
+      <div class="sb-scroll"><table data-source="runs" data-row-key="run_id"><thead><tr><th class="sb-l" data-field="run_id">Run</th><th data-field="overall">Total</th><th class="sb-l" data-field="ended">Ended</th><th data-field="checks_passed">Checks passed</th><th class="sb-l" data-field="served_model">Served model</th><th class="sb-l" data-field="served_effort">Served effort</th></tr></thead><tbody data-draw="runs"></tbody></table></div>
+    </details>
+    <details>
+      <summary>Runs that are left out</summary>
+      <div class="sb-scroll"><table data-source="excluded" data-row-key="run_id"><thead><tr><th class="sb-l" data-field="run_id">Run</th><th class="sb-l" data-field="reason">Reason</th></tr></thead><tbody data-draw="excluded"></tbody></table></div>
+    </details>
+    <p class="sb-muted">Report made on {{DATE}}.</p>
+  </section>
+</div>
+
+<script>
+{
+  const CRITERIA = { requirements: 'Requirements', design: 'Design', alignment: 'Alignment', security: 'Security', code_quality: 'Code quality' };
+  const SCORES = ['requirements', 'design', 'alignment', 'security', 'code_quality', 'repeatability', 'agent_time', 'developer_time', 'interruptions', 'question_accuracy', 'cost'];
+  const ACTIVITIES = ['Thinking and writing', 'Editing files', 'Building', 'Testing', 'Running the app', 'Reading code', 'Packages and database', 'Other'];
+  const el = (tag, props = {}, ...children) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) k === 'style' ? (e.style.cssText = v) : k === 'class' ? (e.className = v) : k.includes('-') || k === 'role' ? e.setAttribute(k, v) : (e[k] = v);
+    e.append(...children.filter(c => c !== null && c !== undefined));
+    return e;
+  };
+  const rows = id => { const d = dash.data(id); return d.status === 'ok' ? d.data : null; };
+  const failed = id => dash.data(id).status === 'error';
+  const num = (v, digits = 1) => (v === null || v === undefined ? '–' : Number(v).toFixed(digits));
+  const config = r => `${r.model}, ${r.effort} effort`;
+  const name = r => el('td', { class: 'sb-l sb-name' }, el('strong', {}, r.skill), el('span', {}, config(r)));
+  const draw = (id, source, fn) => dash.draw(id, box => {
+    const data = rows(source);
+    if (!data) return box.replaceChildren(...(failed(source) && !/^(TBODY|THEAD|SELECT)$/.test(box.tagName) ? ['The data could not be loaded.'] : []));
+    fn(box, data);
+  });
+  const tint = v => `background: color-mix(in srgb, ${dash.colors[0]} ${Math.round((v - 1) / 9 * 42) + 4}%, transparent)`;
+
+  // One tooltip per drawing. It works with a pointer and with the keyboard.
+  const tips = box => {
+    const tip = el('div', { class: 'sb-tip', hidden: true });
+    box.append(tip);
+    return (mark, text) => {
+      mark.setAttribute('aria-label', text);
+      const show = () => {
+        tip.textContent = text;
+        tip.hidden = false;
+        const b = box.getBoundingClientRect(), m = mark.getBoundingClientRect();
+        tip.style.left = Math.max(0, Math.min(m.left - b.left + m.width / 2 - tip.offsetWidth / 2, b.width - tip.offsetWidth)) + 'px';
+        tip.style.top = m.top - b.top - tip.offsetHeight - 6 + 'px';
+      };
+      mark.addEventListener('pointerenter', show);
+      mark.addEventListener('focus', show);
+      for (const e of ['pointerleave', 'blur']) mark.addEventListener(e, () => (tip.hidden = true));
+      return mark;
+    };
+  };
+
+  draw('board', 'leaderboard', (box, data) => box.replaceChildren(...data.map(r => el('tr', {},
+    el('td', {}, String(r.rank)), name(r),
+    el('td', { class: 'sb-total' }, el('strong', {}, num(r.overall)), el('br'), el('span', {}, r.status === 'Provisional' ? `provisional, ${r.runs} run${r.runs === 1 ? '' : 's'}` : `${num(r.lowest_run)} to ${num(r.highest_run)}`)),
+    ...SCORES.map(s => el('td', { class: 'sb-score' }, el('span', { style: r[s] === null ? '' : tint(r[s]) }, num(r[s]))))))));
+
+  draw('models', 'leaderboard', (box, data) => {
+    const groups = [...new Set(data.map(config))].sort();
+    box.replaceChildren(...groups.map(g => {
+      const members = data.filter(r => config(r) === g), base = members.find(r => r.key.startsWith('baseline@'));
+      return el('div', {}, el('h3', {}, g), ...members.map(r => el('div', { class: 'sb-row' }, el('span', {}, r.skill),
+        el('div', { class: 'sb-track' }, el('i', { style: `width:${r.overall}%;background:${r === base ? 'var(--cds-chart-muted, #9a9a9a)' : dash.colors[0]}` }), base ? el('span', { class: 'sb-base', style: `left:${base.overall}%` }) : null),
+        el('span', { class: 'sb-end' }, num(r.overall), ' ', el('small', {}, r.lift === null ? '' : `${r.lift >= 0 ? '+' : '−'}${num(Math.abs(r.lift))}`)))));
+    }));
+  });
+
+  draw('measured', 'measured', (box, data) => box.replaceChildren(...data.map(r => el('tr', {}, name(r),
+    el('td', {}, num(r.agent_minutes)), el('td', {}, num(r.developer_minutes)), el('td', {}, num(r.interruptions)), el('td', {}, num(r.questions)),
+    el('td', {}, r.question_accuracy === null ? '–' : num(r.question_accuracy, 0) + '%'), el('td', {}, num(r.cost_usd, 2))))));
+
+  draw('activity', 'activity', (box, data) => {
+    const keys = [...new Set(data.map(r => r.key))], total = k => data.filter(r => r.key === k).reduce((s, r) => s + r.minutes, 0), most = Math.max(...keys.map(total));
+    const present = ACTIVITIES.filter(a => data.some(r => r.activity === a));
+    const color = a => dash.colors[ACTIVITIES.indexOf(a) % dash.colors.length];
+    box.replaceChildren(el('div', { class: 'sb-legend' }, ...present.map(a => el('span', {}, el('i', { style: `background:${color(a)}` }), a))));
+    const tip = tips(box);
+    box.append(...keys.map(k => {
+      const mine = data.filter(r => r.key === k);
+      return el('div', { class: 'sb-row' }, el('span', {}, mine[0].skill, el('br'), el('small', {}, config(mine[0]))),
+        el('div', { class: 'sb-track', style: 'height:22px' }, ...ACTIVITIES.flatMap(a => mine.filter(r => r.activity === a)).map(r => tip(el('i', { tabIndex: 0, role: 'img', style: `width:${r.minutes / most * 100}%;background:${color(r.activity)}` }), `${r.activity}: ${num(r.minutes)} min`))),
+        el('span', { class: 'sb-end' }, num(total(k)), ' min'));
+    }));
+  });
+
+  let chosen = '';
+  draw('run', 'runs', (box, data) => {
+    box.replaceChildren(...data.map(r => new Option(`${r.skill}, ${config(r)}: ${r.run_id}`, r.run_id)));
+    box.value = chosen = data.some(r => r.run_id === chosen) ? chosen : data[0].run_id;
+    box.onchange = () => { chosen = box.value; dash.draw('reviews'); };
+  });
+  draw('reviews', 'reviews', (box, data) => {
+    const run = chosen || data[0].run_id, mine = data.filter(r => r.run_id === run), at = v => (v - 1) / 9 * 100;
+    box.replaceChildren();
+    const tip = tips(box);
+    box.append(...Object.keys(CRITERIA).filter(c => mine.some(r => r.criterion === c)).map(c => {
+      const marks = mine.filter(r => r.criterion === c), counted = marks.filter(r => r.counted === 'yes'), score = counted.reduce((s, r) => s + r.score, 0) / counted.length, seen = {};
+      const tallest = Math.max(...marks.map(r => marks.filter(o => o.score === r.score).length));
+      return el('div', { class: 'sb-row' }, el('span', {}, CRITERIA[c]),
+        el('div', { style: 'padding-inline:8px' }, el('div', { class: 'sb-dots', style: `height:${tallest * 15 + 4}px` }, el('b', { style: `left:${at(score)}%` }), ...marks.map(r => {
+          const n = (seen[r.score] = (seen[r.score] ?? -1) + 1);
+          return tip(el('i', { tabIndex: 0, role: 'img', class: r.counted === 'yes' ? '' : 'sb-out', style: `left:${at(r.score)}%;bottom:${n * 15 + 2}px;background:${dash.colors[0]}` }), `Reviewer ${r.reviewer}: ${r.score}${r.counted === 'yes' ? '' : ', not counted'}`);
+        }))),
+        el('span', { class: 'sb-end' }, num(score)));
+    }), el('div', { class: 'sb-row' }, el('span'), el('div', { class: 'sb-scale' }, el('span', {}, '1'), el('span', {}, '10')), el('span')));
+  });
+
+  draw('no-deviations', 'deviations', (box, data) => box.replaceChildren(data.length ? '' : 'None. Every explicit instruction was followed in every run.'));
+  draw('deviations', 'deviations', (box, data) => box.replaceChildren(...data.map(r => el('tr', {}, name(r), el('td', { class: 'sb-l sb-wrap' }, r.instruction), el('td', { class: 'sb-l' }, r.verdict), el('td', {}, r.votes)))));
+  draw('no-requirements', 'requirements', (box, data) => box.replaceChildren(data.length ? '' : 'None. Every requirement was met in every run.'));
+  draw('requirements', 'requirements', (box, data) => {
+    const groups = new Map();
+    for (const r of data) groups.set(r.requirement, [...(groups.get(r.requirement) ?? []), r]);
+    box.replaceChildren(...[...groups].sort((a, b) => b[1].length - a[1].length).map(([text, list]) => {
+      const count = {};
+      for (const r of list) count[`${r.skill}, ${config(r)}`] = (count[`${r.skill}, ${config(r)}`] ?? 0) + 1;
+      return el('tr', {}, el('td', { class: 'sb-l sb-wrap' }, text), el('td', { class: 'sb-l sb-wrap' }, Object.entries(count).map(([k, n]) => `${k}: ${n}`).join('; ')));
+    }));
+  });
+
+  draw('no-similarity', 'similarity', (box, data) => box.replaceChildren(data.length ? '' : 'Not compared yet. This needs at least two runs of the same skill, model and effort.'));
+  const aspects = data => [...new Set(data.map(r => r.aspect))];
+  draw('similarity-head', 'similarity', (box, data) => box.replaceChildren(el('tr', {}, el('th', { class: 'sb-l' }, 'Skill'), ...aspects(data).map(a => el('th', {}, a[0].toUpperCase() + a.slice(1))))));
+  draw('similarity', 'similarity', (box, data) => box.replaceChildren(...[...new Set(data.map(r => r.key))].map(k => {
+    const mine = data.filter(r => r.key === k);
+    return el('tr', {}, name(mine[0]), ...aspects(data).map(a => { const v = mine.find(r => r.aspect === a)?.similarity; return el('td', {}, v === undefined ? '–' : `${v}%`); }));
+  })));
+
+  draw('runs', 'runs', (box, data) => box.replaceChildren(...data.map(r => el('tr', {}, el('td', { class: 'sb-l' }, r.run_id), el('td', {}, num(r.overall)), el('td', { class: 'sb-l' }, r.ended), el('td', {}, `${r.checks_passed} of ${r.checks}`), el('td', { class: 'sb-l' }, r.served_model), el('td', { class: 'sb-l' }, r.served_effort)))));
+  draw('excluded', 'excluded', (box, data) => box.replaceChildren(...(data.length ? data.map(r => el('tr', {}, el('td', { class: 'sb-l' }, r.run_id), el('td', { class: 'sb-l sb-wrap' }, r.reason))) : [el('tr', {}, el('td', { class: 'sb-l' }, 'None'), el('td'))])));
+}
+</script>
