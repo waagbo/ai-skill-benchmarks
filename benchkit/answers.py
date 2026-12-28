@@ -104,7 +104,8 @@ For each contradiction:
 - question: the id of the open question that the suggestion belongs to, such as "Q1". An empty string when it belongs to none, or when no open questions are listed."""
 
 CONTINUE_STEP = "Please go on with this step."
-STOP = "When this step is done, please stop. I will start the next one myself."
+# An agent can announce "once you say yes, I'll build the application". Then an approval needs the first sentence.
+STOP = "Please do not build anything yet. When this step is done, stop. I will start the next one myself."
 LAND = "Please leave the finished work on the branch that was checked out at the start."
 
 
