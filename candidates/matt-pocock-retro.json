@@ -1,0 +1,16 @@
+{
+  "id": "matt-pocock-retro",
+  "name": "Matt Pocock's skills 1.3.2 with retro",
+  "description": "The same build as matt-pocock, followed by a retrospective whose recommendations are applied. The state before the retrospective is recorded as a run of matt-pocock, so the two differ only in the retrospective.",
+  "source": {"type": "plugin", "git": "https://github.com/mattpocock/skills", "ref": "a4351dd7ce7ab86cc94a183efb05abaccbae2470"},
+  "steps": [
+    {"prompt": "/mattpocock-skills:setup-matt-pocock-skills", "done": "the repository is configured, which means that the configuration files are written, and the agent reports that the setup is complete"},
+    {"prompt": "/mattpocock-skills:grill-with-docs {task}", "done": "the agent has no open question left, and at most asks to confirm the shared understanding"},
+    {"prompt": "/mattpocock-skills:to-spec", "done": "the spec is published to the issue tracker"},
+    {"prompt": "/mattpocock-skills:to-tickets", "done": "the tickets are published to the issue tracker"},
+    {"prompt": "/mattpocock-skills:implement-spec The spec in the issue tracker. There is only one.", "fresh_session": true, "done": "every ticket is implemented and reviewed, and the agent gives its report", "report": true, "snapshot": "matt-pocock"},
+    {"prompt": "/mattpocock-skills:retro", "done": "the agent has presented its candidates for improvement"},
+    {"prompt": "Go with what you recommend, and apply it."}
+  ],
+  "aliases": ["matt pocock", "mattpocock", "mattpocock-skills", "setup-matt-pocock-skills", "ask-matt"]
+}

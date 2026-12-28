@@ -5,7 +5,8 @@ import shutil
 import pytest
 
 from benchkit.answers import ProductOwner
-from benchkit.config import BENCHMARKS, Benchmark, Candidate
+from benchkit import config
+from benchkit.config import BENCHMARKS, BenchError, Benchmark, Candidate
 
 
 @pytest.fixture
@@ -94,3 +95,14 @@ def test_a_pause_between_steps_does_not_ask_for_the_whole_application(benchmark)
     po, calls = owner(benchmark, {"state": "paused", "items": []}, {"state": "paused", "items": []})
     assert "TASK.md" not in asyncio.run(po.answer_message(["Half done."], plan)).text and "the plan is saved" in calls[0]
     assert asyncio.run(po.answer_message(["Half done."], build)).text == po.bank["pause"]
+
+
+def test_a_snapshot_must_be_taken_where_the_other_candidate_ends(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "CANDIDATES", tmp_path)
+    save = lambda name, steps: (tmp_path / f"{name}.json").write_text(json.dumps({"id": name, "name": name, "source": None, "steps": steps}))
+    save("short", STEPS)
+    save("long", [*STEPS[:2], {**STEPS[2], "snapshot": "short"}, {"prompt": "/x:extra"}])
+    assert Candidate.load("long", "m", None).sessions("Do it")[1][0].snapshot == "short"
+    save("wrong", [STEPS[0], {**STEPS[1], "snapshot": "short"}, STEPS[2]])
+    with pytest.raises(BenchError):
+        Candidate.load("wrong", "m", None)

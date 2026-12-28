@@ -34,6 +34,9 @@ Some skills are a chain of commands that only a human can start. List them as `s
 - `{task}` stands for the prompt of the test case. Exactly one step contains it.
 - `done` tells the matcher when a step is over, so the human can type the next command. The last step ends like any other run.
 - `fresh_session` starts the step without the conversation so far.
+- `approval` is for a step that ends with a document the human has to approve. Reading it then counts as developer time, and the next command is the approval.
+- `report` is for a step that finishes the work before the last step, such as a build with a review after it. Its closing message is kept for the reviewers.
+- `snapshot` names another candidate that ends with this step. One build then gives two runs: the state after this step for that candidate, and the state at the end for this one. Use it to see what the remaining steps add. Without it, the differences between two builds would hide a small effect. Do not run the other candidate separately in the same round.
 - Each command after the first counts as an interruption, because the human has to come back and type it.
 
 Take the commands from the documentation of the skill. If it does not say how to get from a task to a finished application, leave the skill out. An invented workflow would test the invention.

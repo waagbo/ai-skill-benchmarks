@@ -124,6 +124,9 @@ class Step:
     command: str  # the prompt without the task, which is what the human has to type
     done: str  # tells the matcher when the step is over
     next_command: str | None
+    approval: bool = False  # the human reads the documents that the closing message names, and approves them by going on
+    report: bool = False  # the work is finished after this step, and its closing message is the report on it
+    snapshot: str | None = None  # the state after this step is also recorded as a run of this candidate
 
     @property
     def last(self) -> bool:
@@ -147,6 +150,12 @@ class Candidate:
             raise BenchError(f"candidates/{skill_id}.json has id {skill.get('id')!r}")
         if "steps" in skill and (skill.get("prompt_prefix") or sum("{task}" in s["prompt"] for s in skill["steps"]) != 1):
             raise BenchError(f"candidates/{skill_id}.json: exactly one step contains {{task}}, and there is no prompt_prefix")
+        for n, step in enumerate(skill.get("steps", []), 1):
+            if "snapshot" in step:
+                other = read_json(CANDIDATES / f"{step['snapshot']}.json")
+                same = lambda s: (s["prompt"], s.get("fresh_session", False))
+                if other["source"] != skill["source"] or [same(s) for s in other["steps"]] != [same(s) for s in skill["steps"][:n]]:
+                    raise BenchError(f"candidates/{skill_id}.json: step {n} is not where {step['snapshot']} ends")
         return cls(skill, model, effort)
 
     def sessions(self, task: str) -> list[list[Step]]:
@@ -157,7 +166,8 @@ class Candidate:
         for n, s in enumerate(steps):
             if n == 0 or s.get("fresh_session"):
                 sessions.append([])
-            sessions[-1].append(Step(s["prompt"].replace("{task}", task), commands[n], s.get("done", "the agent reports that this step is complete"), commands[n + 1] if n + 1 < len(steps) else None))
+            sessions[-1].append(Step(s["prompt"].replace("{task}", task), commands[n], s.get("done", "the agent reports that this step is complete"), commands[n + 1] if n + 1 < len(steps) else None,
+                                     s.get("approval", False), s.get("report", False), s.get("snapshot")))
         return sessions
 
     @property

@@ -1,0 +1,12 @@
+{
+  "id": "agent-skills",
+  "name": "agent-skills 0.6.21 (Addy Osmani)",
+  "description": "A specification that the human approves, then a plan and test-driven implementation in one approved pass, then a review. The commands follow the path for new projects in the adoption guide of the repository, with a fresh session per phase. /ship is left out, because nothing goes live.",
+  "source": { "type": "plugin", "git": "https://github.com/addyosmani/agent-skills", "ref": "702dac3bb2282d8c88c003acb15070e21331cd08" },
+  "steps": [
+    { "prompt": "/agent-skills:spec {task}", "done": "the specification is saved, and the agent has no open question left and at most asks to approve the specification or to go on", "approval": true },
+    { "prompt": "/agent-skills:build auto", "fresh_session": true, "done": "every task of the plan is implemented, and the agent gives its summary", "report": true },
+    { "prompt": "/agent-skills:review", "fresh_session": true }
+  ],
+  "aliases": ["addyosmani", "addy osmani", "agent skills"]
+}

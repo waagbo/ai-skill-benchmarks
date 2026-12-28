@@ -135,7 +135,9 @@ class Run:
         self.finished_at: float | None = None
         self.background: dict[str, str] = {}  # shell commands and subagents that still run in the background, with their type
         self.next_command: tuple[str, Reply] | None = None  # the open interruption between two steps
-        self.report: list[str] = []  # the closing messages of the agent
+        self.reported: list[str] = []  # the reports of earlier steps
+        self.report: list[str] = []  # the closing messages of this step
+        self.snapshots: list[dict[str, Any]] = []
         self.owner = ProductOwner(benchmark, self._ask_matcher)
         self.workspace = prepare_workspace(benchmark, candidate)
 
@@ -214,7 +216,7 @@ class Run:
             max_budget_usd=self.limits["budget_usd"] - (cost(self.log.events)["cost_usd"] or 0))
 
     async def execute(self) -> dict[str, Any]:
-        started = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        self.started = datetime.now(timezone.utc).isoformat(timespec="seconds")
         status, error = "completed", None
         try:
             async with asyncio.timeout(self.limits["agent_minutes"] * 60):
@@ -227,31 +229,47 @@ class Run:
         self.log.add("run_end", at=self.finished_at, status=status, error=error)
         self.log.close()
         self.transcript.close()
-        metrics = compute(self.log.events, self.config["developer_model"])
-        source = resolve_skill(self.candidate)
+        return self._record(self.out, self.candidate, self.log.events, status, error, self.workspace)
+
+    def _record(self, out: Path, candidate: Candidate, events: list[dict[str, Any]], status: str, error: str | None, workspace: Path) -> dict[str, Any]:
+        metrics = compute(events, self.config["developer_model"])
+        source = resolve_skill(candidate)
         record = {
-            "run_id": self.run_id,
-            "started": started,
+            "run_id": out.name,
+            "started": self.started,
             "status": status,
             "error": error,
             "benchmark": {"id": self.benchmark.id, "version": self.benchmark.version, "fingerprint": self.benchmark.fingerprint()},
             "candidate": {
-                "key": self.candidate.key,
-                "skill": self.candidate.skill["id"],
-                "skill_name": self.candidate.skill["name"],
+                "key": candidate.key,
+                "skill": candidate.skill["id"],
+                "skill_name": candidate.skill["name"],
                 "skill_hash": tree_hash(source) if source else None,
-                "steps": self.candidate.skill.get("steps"),
-                "requested_model": self.candidate.model,
-                "requested_effort": self.candidate.effort,
+                "steps": candidate.skill.get("steps"),
+                "requested_model": candidate.model,
+                "requested_effort": candidate.effort,
                 "observed": metrics["observed"],
             },
             "harness": {"matcher": self.config["matcher"], "developer_model": self.config["developer_model"], "cost_usd": round(self.harness_cost, 4)},
-            "workspace": str(self.workspace),
+            "workspace": str(workspace),
         }
-        archive_submission(self.workspace, self.out)
-        write_json(self.out / "run.json", record)
-        write_json(self.out / "metrics.json", metrics)
+        archive_submission(self.workspace, out)
+        write_json(out / "run.json", record)
+        write_json(out / "metrics.json", metrics)
         return record
+
+    def _snapshot(self, skill_id: str, at: float, words: int) -> None:
+        """Records the state between two steps as a finished run of its own. The run itself goes on."""
+        candidate = Candidate.load(skill_id, self.candidate.model, self.candidate.effort)
+        out = self.out.parent / new_run_id(candidate)
+        log = EventLog(out / "events.jsonl")
+        for event in [*self.log.events, {"t": at, "type": "final_message", "words_read": words}, {"t": at, "type": "run_end", "status": "completed", "error": None}]:
+            log.add(**{("at" if k == "t" else k): v for k, v in event.items()})
+        log.close()
+        (out / "final-message.md").write_text("\n\n---\n\n".join(self.reported) + "\n", encoding="utf-8")
+        # Its workspace goes on changing, so only the archived copy counts.
+        self.snapshots.append({**self._record(out, candidate, log.events, "completed", None, out / "app"), "taken_from": self.run_id})
+        write_json(out / "run.json", self.snapshots[-1])
 
     async def _converse(self) -> None:
         task = (self.benchmark.dir / "prompt.md").read_text(encoding="utf-8").strip()
@@ -265,6 +283,7 @@ class Run:
     async def _take_step(self, client: ClaudeSDKClient, step: Step) -> None:
         if self.next_command:
             self._close_interruption(*self.next_command)
+        self.report = []
         prompt, pauses, landing = step.prompt, 0, False
         while True:
             await client.query(prompt)
@@ -283,16 +302,20 @@ class Run:
             # The message that matters is the longest. The others say "still waiting" or "the subagent is back".
             main = max(range(len(messages)), key=lambda n: count_words(messages[n]))
             words, closing = count_words(messages[main]), "\n\n".join(messages[main:])
-            if reply.state == "finished" and not step.last:
-                # The human reads the result and types the next command. Answered when that command is sent.
-                self.next_command = (self._open_interruption("command", words, at=stopped), self.owner.instruct(step.next_command))
-                return
-            if reply.state == "finished" and not landing and self._unlanded():
+            if reply.state == "finished" and (step.last or step.report) and not landing and self._unlanded():
                 reply, landing = self.owner.land(), True
+            if reply.state == "finished" and not step.last:
+                if step.report:
+                    self.reported += [*self.report, closing]
+                if step.snapshot:
+                    self._snapshot(step.snapshot, stopped, words)
+                # The human reads the result and types the next command. Answered when that command is sent.
+                self.next_command = (self._open_interruption("command", words + (self._document_words(final_text) if step.approval else 0), at=stopped), self.owner.instruct(step.next_command))
+                return
             if reply.state == "finished":
                 self.finished_at = stopped
                 self.log.add("final_message", at=stopped, words_read=words)
-                (self.out / "final-message.md").write_text("\n\n---\n\n".join([*self.report, closing]) + "\n", encoding="utf-8")
+                (self.out / "final-message.md").write_text("\n\n---\n\n".join([*self.reported, *self.report, closing]) + "\n", encoding="utf-8")
                 return
             # A report that ends with "how shall I merge this?" belongs to the closing message.
             self.report = [*self.report, closing] if all(q["decision_ids"] == ["git"] or q["outcome"] == "instruction" for q in reply.questions) else []

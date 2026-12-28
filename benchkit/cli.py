@@ -80,11 +80,16 @@ def cmd_run(args: argparse.Namespace) -> None:
             print(f"\n[{number + 1}/{args.runs}] {c.key}", flush=True)
             run = Run(benchmark, c, new_run_id(c))
             record = asyncio.run(run.execute())
-            m = read_json(run.out / "metrics.json")
-            print(f"  {record['status']}{': ' + record['error'] if record['error'] else ''}  {record['run_id']}")
-            print(f"  agent {m['time']['agent_seconds'] / 60:.1f} min, developer {m['interaction']['developer_seconds'] / 60:.1f} min, "
-                  f"{m['interaction']['interruptions']} interruptions, {m['interaction']['questions']} questions, ${m['cost']['cost_usd']}, "
-                  f"served by {', '.join(map(model_name, m['observed']['models']))} at {', '.join(m['observed']['efforts']) or 'unknown'} effort", flush=True)
+            for record in [*run.snapshots, record]:
+                _print_run(benchmark, record)
+
+
+def _print_run(benchmark: Benchmark, record: dict[str, Any]) -> None:
+    m = read_json(RESULTS / benchmark.id / record["run_id"] / "metrics.json")
+    print(f"  {record['status']}{': ' + record['error'] if record['error'] else ''}  {record['run_id']}" + (f", taken from {record['taken_from']}" if "taken_from" in record else ""))
+    print(f"  agent {m['time']['agent_seconds'] / 60:.1f} min, developer {m['interaction']['developer_seconds'] / 60:.1f} min, "
+          f"{m['interaction']['interruptions']} interruptions, {m['interaction']['questions']} questions, ${m['cost']['cost_usd']}, "
+          f"served by {', '.join(map(model_name, m['observed']['models']))} at {', '.join(m['observed']['efforts']) or 'unknown'} effort", flush=True)
 
 
 def cmd_evaluate(args: argparse.Namespace) -> None:
