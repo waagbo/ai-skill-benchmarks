@@ -1,0 +1,106 @@
+import json
+import shutil
+
+import pytest
+
+from benchkit import blind, config
+from benchkit.config import BenchError, Benchmark, criteria
+from benchkit.instructions import check_instructions
+from benchkit.judge import judgement, review_schema, reviewer_prompt
+from benchkit.similarity import compare
+
+
+def project(root, endpoint="/api/boards", package="Npgsql", razor="<FluentButton />"):
+    (root / "src").mkdir(parents=True)
+    (root / "src" / "App.csproj").write_text(f'<Project><PackageReference Include="{package}" Version="1" /></Project>')
+    (root / "src" / "Api.cs").write_text(f'public class Api {{ void M() {{ app.MapGet("{endpoint}", () => 1); }} }}')
+    (root / "src" / "Page.razor").write_text(razor)
+    return root
+
+
+def test_identical_solutions_are_fully_similar(tmp_path):
+    r = compare([project(tmp_path / n) for n in "abc"], [{"x": True}] * 3)
+    assert r["mean_similarity"] == 1.0 and r["runs"] == 3
+
+
+def test_differences_lower_the_similarity_and_are_listed(tmp_path):
+    r = compare([project(tmp_path / "a"), project(tmp_path / "b", endpoint="/boards/{id}", package="Dapper")], [{"x": True, "y": True}, {"x": True, "y": False}])
+    assert r["aspects"]["endpoints"] == 0.0 and r["aspects"]["packages"] == 0.0 and r["aspects"]["behaviour"] == 0.5
+    assert r["differences"]["packages"] == {"in_all": [], "only_some_1": ["Npgsql"], "only_some_2": ["Dapper"]}
+
+
+def test_hand_made_html_fails_the_component_check(tmp_path):
+    check = {"type": "ratio", "good": r"<Fluent\w+", "bad": r"<(button|input)\b", "files": [".razor"], "minimum": 0.9}
+    honest = check_instructions(project(tmp_path / "a", razor="<FluentButton /><FluentTextInput />"), [{"id": "I", "text": "t", "check": check}])
+    fake = check_instructions(project(tmp_path / "b", razor='<FluentButton />\n<button class="fluent">x</button><input>'), [{"id": "I", "text": "t", "check": check}])
+    assert honest[0]["result"] == "pass"
+    assert fake[0]["result"] == "fail" and fake[0]["evidence"][0] == "src/Page.razor:2: <button"
+
+
+def test_present_and_absent_checks(tmp_path):
+    root = project(tmp_path / "a")
+    (root / "src" / "Db.cs").write_text("db.Database.EnsureCreated();")
+    absent = {"type": "absent", "pattern": r"EnsureCreated\(", "files": [".cs"]}
+    result = check_instructions(root, [{"id": "a", "text": "", "check": absent}, {"id": "b", "text": "", "check": {**absent, "outside": "^src/"}}, {"id": "c", "text": ""}])
+    assert [r["result"] for r in result] == ["fail", "pass", "review"]
+
+
+def test_blinding_removes_traces_and_names(tmp_path, monkeypatch):
+    (tmp_path / "candidates").mkdir()
+    (tmp_path / "candidates" / "s.json").write_text(json.dumps({"id": "turbo-builder", "name": "Turbo Builder", "source": {"type": "skill", "path": "x"}, "aliases": ["tb-flow"]}))
+    monkeypatch.setattr(blind, "CANDIDATES", tmp_path / "candidates")
+    work = project(tmp_path / "w")
+    (work / ".claude").mkdir()
+    (work / ".claude" / "x.md").write_text("secret")
+    (work / "docs").mkdir()
+    (work / "docs" / "plan.md").write_text("Made with turbo-builder")
+    (work / "README.md").write_text("Built by Claude with Turbo Builder and tb-flow.\nCo-Authored-By: Someone")
+    hidden = blind.hidden_words()
+    blind.copy_submission(work, tmp_path / "out", hidden)
+    assert sorted(p.relative_to(tmp_path / "out").as_posix() for p in (tmp_path / "out").rglob("*") if p.is_file()) == ["README.md", "src/Api.cs", "src/App.csproj", "src/Page.razor"]
+    assert (tmp_path / "out" / "README.md").read_text() == "Built by [removed] with [removed] and [removed].\n[removed]"
+    blind._verify(tmp_path / "out", hidden)
+    (tmp_path / "out" / "leak.cs").write_text("// turbo-builder")
+    with pytest.raises(BenchError):
+        blind._verify(tmp_path / "out", hidden)
+
+
+def review(score, verdict="met"):
+    ids = review_schema("run", criteria())["properties"]["scores"]["required"]
+    return {"scores": {i: {"score": score, "reason": "", "evidence": []} for i in ids}, "requirements": [{"id": "R01", "verdict": verdict, "note": ""}], "instructions": [], "findings": [],
+            "observed": {"models": {"m": 1}, "efforts": {"high": 1}}, "cost_usd": 0.1, "requested_model": "m", "requested_effort": "high", "origin_guess": "unknown"}
+
+
+def test_judgement_uses_olympic_scores_majority_and_caps():
+    reviews = [review(s, v) for s, v in [(9, "met"), (8, "met"), (8, "partial"), (7, "met"), (2, "missing")]]
+    j = judgement(reviews, "run", criteria(), {"build_failed": True, "app_did_not_start": False})
+    assert j["scores"]["security"]["score"] == pytest.approx(7.67)
+    assert (j["scores"]["requirements"]["score"], j["scores"]["requirements"]["capped_by"]) == (2.0, "build_failed")
+    assert j["requirements"] == [{"id": "R01", "verdict": "met", "votes": {"met": 3, "partial": 1, "missing": 1}}]
+
+
+def test_reviewers_get_the_skill_and_only_their_criteria():
+    run, candidate = reviewer_prompt("run", criteria()), reviewer_prompt("candidate", criteria())
+    assert "name: benchmark-review" not in run and "# Review a benchmark submission" in run
+    assert '"id": "alignment"' in run and '"id": "repeatability"' not in run
+    assert '"id": "repeatability"' in candidate and '"id": "security"' not in candidate
+
+
+def test_a_benchmark_can_skip_a_criterion():
+    book = criteria(Benchmark.load("smoke"))
+    assert "design" not in review_schema("run", book)["properties"]["scores"]["required"]
+    assert '"id": "design"' not in reviewer_prompt("run", book)
+
+
+def test_submission_survives_the_loss_of_its_workspace(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "WORK", tmp_path / "work")
+    workspace, run = tmp_path / "ws", tmp_path / "run"
+    for name in ("src/a.cs", "src/bin/a.dll", ".git/config"):
+        (workspace / name).parent.mkdir(parents=True, exist_ok=True)
+        (workspace / name).write_text(name)
+    config.write_json(run / "run.json", {"workspace": str(workspace)})
+    config.archive_submission(workspace, run)
+    assert config.submission(run) == workspace
+    shutil.rmtree(workspace)
+    restored = config.submission(run)
+    assert [p.relative_to(restored).as_posix() for p in restored.rglob("*") if p.is_file()] == ["src/a.cs"]

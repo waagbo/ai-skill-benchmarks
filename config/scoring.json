@@ -1,0 +1,16 @@
+{
+  "comment": "Weights sum to 100. All scores run from 1 to 10. Reviewed criteria come from the judge. Measured metrics are converted with the target/ceiling curve in each benchmark.json. A metric without a value gives its weight to the others.",
+  "weights": {
+    "requirements": 15,
+    "design": 5,
+    "alignment": 12,
+    "security": 16,
+    "code_quality": 16,
+    "repeatability": 10,
+    "agent_time": 6,
+    "developer_time": 8,
+    "interruptions": 5,
+    "question_accuracy": 4,
+    "cost": 3
+  }
+}

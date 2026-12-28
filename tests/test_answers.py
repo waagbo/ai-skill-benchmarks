@@ -1,0 +1,79 @@
+import asyncio
+import json
+import shutil
+
+import pytest
+
+from benchkit.answers import ProductOwner
+from benchkit.config import BENCHMARKS, Benchmark
+
+
+@pytest.fixture
+def benchmark(tmp_path):
+    folder = tmp_path / "csharp-task-board"
+    shutil.copytree(BENCHMARKS / "csharp-task-board", folder, ignore=shutil.ignore_patterns("question-cache.json"))
+    return Benchmark("csharp-task-board", folder, json.loads((folder / "benchmark.json").read_text()))
+
+
+def owner(benchmark, *verdicts):
+    queue = list(verdicts)
+    calls = []
+
+    async def fake(system, prompt, schema):
+        calls.append(prompt)
+        return queue.pop(0)
+
+    return ProductOwner(benchmark, fake), calls
+
+
+def item(ids, agreement="default", kind="product", question="Q"):
+    return {"question": question, "kind": kind, "decision_ids": ids, "agreement": agreement}
+
+
+FORM = [{"question": "Delete or archive?", "options": [{"label": "Delete (Recommended)", "description": ""}, {"label": "Archive", "description": ""}]}]
+
+
+def test_answer_is_verbatim_from_the_bank(benchmark):
+    po, _ = owner(benchmark, {"state": "question", "items": [item(["remove-card"], "other_option")]})
+    q = asyncio.run(po.answer_tool(FORM)).questions[0]
+    assert q["answer"] == po.decisions["remove-card"]["answer"]
+    assert q["outcome"] == "alternative_chosen"
+
+
+def test_order_of_decisions_does_not_change_the_text(benchmark):
+    a, _ = owner(benchmark, {"state": "question", "items": [item(["roles", "remove-card"])]})
+    first = asyncio.run(a.answer_message("x")).text
+    a.cache.clear()
+    b, _ = owner(benchmark, {"state": "question", "items": [item(["remove-card", "roles"])]})
+    b.cache.clear()
+    assert asyncio.run(b.answer_message("x")).text == first
+
+
+def test_the_same_question_is_classified_once(benchmark):
+    po, calls = owner(benchmark, {"state": "question", "items": [item(["remove-card"])]})
+    first, second = asyncio.run(po.answer_tool(FORM)), asyncio.run(po.answer_tool(FORM))
+    assert first == second and len(calls) == 1
+    later, calls = owner(benchmark)  # a new run reads the stored classification
+    assert asyncio.run(later.answer_tool(FORM)) == first and not calls
+
+
+def test_unknown_question_gets_the_fallback_and_is_not_scored(benchmark):
+    po, _ = owner(benchmark, {"state": "question", "items": [item(["made-up-id"], "none")]})
+    q = asyncio.run(po.answer_tool(FORM)).questions[0]
+    assert (q["answer"], q["outcome"], q["decision_ids"]) == (po.bank["fallback"], "delegated", [])
+
+
+def test_approval_finished_and_pause(benchmark):
+    po, _ = owner(benchmark, {"state": "question", "items": [item([], kind="approval")]}, {"state": "finished", "items": []}, {"state": "paused", "items": []}, {"state": "question", "items": []})
+    approval = asyncio.run(po.answer_message("Does the design look right?"))
+    assert (approval.text, approval.questions[0]["outcome"]) == (po.decisions["approval"]["answer"], "approval")
+    assert asyncio.run(po.answer_message("All done.")).state == "finished"
+    assert asyncio.run(po.answer_message("Phase 1 done.")).text == po.bank["pause"]
+    assert asyncio.run(po.answer_message("Hm?")).state == "paused"  # a question without content must not end the run
+
+
+def test_several_questions_are_answered_in_order(benchmark):
+    po, _ = owner(benchmark, {"state": "question", "items": [item(["theme"]), item(["tests"], "no_default_given")]})
+    reply = asyncio.run(po.answer_message("1. Theme? 2. Tests?"))
+    assert reply.text == f"1. {po.decisions['theme']['answer']}\n2. {po.decisions['tests']['answer']}"
+    assert [q["outcome"] for q in reply.questions] == ["default_accepted", "open_question"]

@@ -1,0 +1,111 @@
+"""Builds a report from result files, the way the commands write them."""
+
+import json
+import re
+
+import pytest
+
+from benchkit import config, feedback, report
+from benchkit.config import BenchError, Benchmark, write_json
+
+BASIS = Benchmark.load("smoke").review_basis()
+
+
+def add_run(root, number, skill="baseline", score=8.0, status="completed", basis=BASIS, fingerprint=None):
+    benchmark = Benchmark.load("smoke")
+    folder = root / "smoke" / f"run-{number}"
+    key = f"{skill}@sonnet/high"
+    candidate = {"key": key, "skill": skill, "skill_name": skill.title(), "requested_model": "sonnet", "requested_effort": "high", "observed": {"models": {"served-model": 3}, "efforts": {"medium": 2}}}
+    write_json(folder / "run.json", {"run_id": folder.name, "status": status, "error": "boom" if status == "error" else None, "candidate": candidate, "benchmark": {"version": "1", "fingerprint": fingerprint or benchmark.fingerprint()}})
+    write_json(folder / "metrics.json", {"time": {"agent_seconds": 120, "by_activity": {"model": 60, "browser": 20, "run_app": 10, "mystery": 30}}, "interaction": {"developer_seconds": 30, "interruptions": 1, "questions": 2, "question_accuracy": 0.5}, "cost": {"cost_usd": 0.1}, "isolation_violations": 0})
+    write_json(folder / "acceptance.json", {"started": True, "passed": 2, "total": 3, "checks": [{"id": "a", "passed": True}, {"id": "b", "passed": False}]})
+    write_json(folder / "instructions.json", [{"id": "I01", "text": "Use the library"}])
+    marks = {"score": score, "scores": [score, score, score, 1, 10], "dropped": [1, 10], "counted_spread": 0}
+    write_json(folder / "judgement.json", {"basis": basis, "scores": {"requirements": marks, "security": marks}, "instructions": [{"id": "I01", "verdict": "unreported_deviation", "votes": {"unreported_deviation": 4, "followed": 1}}], "requirements": [{"id": "R01", "verdict": "missing", "votes": {"missing": 5}}]})
+    (folder / "events.jsonl").write_text(json.dumps({"type": "interruption_answered", "questions": [{"text": "Which colour?", "decision_ids": [], "outcome": "delegated"}]}) + "\n")
+    return folder.name, key
+
+
+@pytest.fixture
+def results(tmp_path, monkeypatch):
+    for module in (config, report, feedback):
+        monkeypatch.setattr(module, "RESULTS", tmp_path)
+    return tmp_path
+
+
+def test_report_keeps_only_comparable_runs(results):
+    for n in (1, 2, 3):
+        add_run(results, n)
+    add_run(results, 4, status="error")
+    add_run(results, 5, basis="old")
+    add_run(results, 6, fingerprint="old")
+    rows = report.datasets(Benchmark.load("smoke"))
+    assert [(r["runs"], r["status"], r["model"], r["effort"]) for r in rows["leaderboard"]] == [(3, "Provisional", "sonnet", "high")]
+    assert {e["run_id"]: e["reason"].split(":")[0].split(",")[0] for e in rows["excluded"]} == {
+        "run-4": "The run failed", "run-5": "Reviewed with other criteria", "run-6": "Made with another version of the test case (1)"}
+    assert {(r["served_model"], r["served_effort"]) for r in rows["runs"]} == {("served-model", "medium")}
+    assert {a["activity"]: a["minutes"] for a in rows["activity"]} == {"Thinking and writing": 1.0, "Running the app": 0.5, "Other": 0.5}
+    assert [r["counted"] for r in rows["reviews"] if r["run_id"] == "run-1" and r["criterion"] == "security"] == ["yes", "yes", "yes", "no", "no"]
+    assert rows["deviations"][0]["votes"] == "4 of 5"
+
+
+def test_repeatability_counts_only_for_the_runs_it_compared(results):
+    names = [add_run(results, n)[0] for n in (1, 2, 3)]
+    file = results / "smoke" / "candidates" / "baseline-sonnet-high" / "repeatability.json"
+    entry = {"key": "baseline@sonnet/high", "basis": BASIS, "run_ids": names, "scores": {"repeatability": {"score": 6.0}}, "similarity": {"aspects": {"code": 0.42, "tables": None}}}
+    write_json(file, entry)
+    rows = report.datasets(Benchmark.load("smoke"))
+    row = rows["leaderboard"][0]
+    assert (row["status"], row["repeatability"]) == ("Complete", 6.0)
+    assert row["lowest_run"] <= row["overall"] <= row["highest_run"]
+    assert [(s["aspect"], s["similarity"]) for s in rows["similarity"]] == [("code", 42)]
+    write_json(file, entry | {"run_ids": names[:2]})
+    assert report.datasets(Benchmark.load("smoke"))["leaderboard"][0]["repeatability"] is None
+
+
+def test_lift_compares_with_the_same_model_without_a_skill(results):
+    add_run(results, 1, score=6)
+    add_run(results, 2, skill="helper", score=8)
+    rows = report.datasets(Benchmark.load("smoke"))["leaderboard"]
+    assert [(r["skill"], r["lift"] is None) for r in rows] == [("Helper", False), ("Baseline", True)]
+    assert rows[0]["lift"] == round(rows[0]["overall"] - rows[1]["overall"], 1) > 0
+
+
+def test_page_escapes_content_and_marks_samples(results, tmp_path):
+    add_run(results, 1, skill="</script><b>x")
+    benchmark = Benchmark.load("smoke")
+    _, page = report.write_report(benchmark, report.datasets(benchmark), "**Best** is <img src=x>\n\n- one\n- two", tmp_path / "out", sample=True)
+    text = page.read_text()
+    assert "<strong>Best</strong> is &lt;img src=x&gt;" in text and "<li>one</li>" in text
+    assert "</script><B>X" not in text and "Sample data." in text and "{{" not in text
+
+
+def test_every_table_of_the_page_has_data_to_upload(results, tmp_path):
+    add_run(results, 1)
+    benchmark = Benchmark.load("smoke")
+    data, _ = report.write_report(benchmark, report.datasets(benchmark), "x", tmp_path / "out", sample=True)
+    documents = json.loads((tmp_path / "out" / "artifact.json").read_text())["datasets"]
+    page = json.loads((tmp_path / "out" / "page.json").read_text())["text"]
+    used = set(re.findall(r'data-source="(\w+)"', page))
+    assert used == set(documents) == {f.stem for f in data.glob("*.json")}
+    assert all(d["title"].startswith("Sample") for d in documents.values())
+    urls = [f"/_blob/{n}" for n in range(len(documents))]
+    written = {path: json.loads(file.read_text()) for path, file in report.fill_documents(tmp_path / "out", urls)}
+    assert [written[f"datasets/{n}"]["source"]["url"] for n in report.DATASETS] == urls
+    assert written["files/index.html"]["text"] == page
+    with pytest.raises(BenchError):
+        report.fill_documents(tmp_path / "out", urls[:-1])
+
+
+def test_no_reviewed_runs_is_an_error(results):
+    add_run(results, 1, basis="old")
+    with pytest.raises(BenchError, match="No reviewed runs"):
+        report.build(Benchmark.load("smoke"))
+
+
+def test_feedback_reports_facts_about_the_test_case(results):
+    for n in (1, 2):
+        add_run(results, n)
+    found = feedback.collect(Benchmark.load("smoke"))
+    assert found["runs"] == 2 and found["checks_that_always_fail"] == ["b"] and found["checks_that_always_pass"] == ["a"]
+    assert found["requirements_never_met"] == ["R01"] and len(found["answer_bank_gaps"]) == 2

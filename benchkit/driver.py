@@ -1,0 +1,333 @@
+"""Runs one candidate on one benchmark and logs everything with a clock that the agent does not control."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import re
+import shutil
+import subprocess
+import tempfile
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from claude_agent_sdk import (
+    TERMINAL_TASK_STATUSES, AssistantMessage, ClaudeAgentOptions, ClaudeSDKClient, HookMatcher, PermissionResultAllow, ResultMessage,
+    SystemMessage, TaskNotificationMessage, TaskStartedMessage, TaskUpdatedMessage, TextBlock, ToolResultBlock,
+    ToolUseBlock, UserMessage, query,
+)
+
+from .accept import aspire_cleanup
+from .answers import ProductOwner, Reply
+from .config import RESULTS, ROOT, BenchError, Benchmark, Candidate, archive_submission, harness_config, tree_hash, write_json
+from .metrics import categorise_tool, compute, count_words
+
+HUMAN_TOOLS = {"AskUserQuestion", "ExitPlanMode"}
+BACKGROUND_WAIT_SECONDS = 600
+MARKDOWN_PATH = re.compile(r"[\w./-]+\.md\b")
+
+
+class LimitReached(Exception):
+    pass
+
+
+class EventLog:
+    def __init__(self, path: Path):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self.file = path.open("w", encoding="utf-8")
+        self.start = time.monotonic()
+        self.events: list[dict[str, Any]] = []
+
+    def now(self) -> float:
+        return round(time.monotonic() - self.start, 3)
+
+    def add(self, type: str, at: float | None = None, **data: Any) -> None:
+        event = {"t": self.now() if at is None else at, "type": type, **data}
+        self.events.append(event)
+        self.file.write(json.dumps(event, ensure_ascii=False) + "\n")
+        self.file.flush()
+
+    def close(self) -> None:
+        self.file.close()
+
+
+async def ask_structured(system: str, prompt: str, schema: dict[str, Any], model: str, effort: str) -> tuple[dict[str, Any], float]:
+    """One isolated model call without tools, project settings or memory. Returns the object and its cost."""
+    with tempfile.TemporaryDirectory(prefix="bench-") as empty:
+        options = ClaudeAgentOptions(
+            model=model, effort=effort, system_prompt=system, tools=[], setting_sources=[], cwd=empty, max_turns=4,
+            output_format={"type": "json_schema", "schema": schema})
+        async for message in query(prompt=prompt, options=options):
+            if isinstance(message, ResultMessage):
+                if message.structured_output is None:
+                    raise BenchError(f"The model returned no structured answer: {message.result or message.subtype}")
+                return message.structured_output, message.total_cost_usd or 0.0
+    raise BenchError("The model call ended without a result")
+
+
+def prepare_workspace(benchmark: Benchmark, candidate: Candidate) -> Path:
+    """A git repository outside this one, with only the files the agent may see."""
+    # A neutral path: it must not tell the agent, or a reviewer who finds it in a file, what is being tested.
+    workspace = Path(tempfile.mkdtemp(prefix="project-")) / "app"
+    workspace.mkdir()
+    for name in benchmark.manifest["workspace_files"]:
+        target = workspace / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(benchmark.dir / name, target)
+    (workspace / ".gitignore").write_text("bin/\nobj/\n.claude/\n", encoding="utf-8")
+    # Copied, because the agent is not allowed to read anything inside this repository.
+    if source := resolve_skill(candidate):
+        shutil.copytree(source, skill_location(candidate, workspace), ignore=shutil.ignore_patterns(".git"))
+    git = lambda *a: subprocess.run(["git", "-c", "user.name=Benchmark", "-c", "user.email=benchmark@example.test", "-c", "commit.gpgsign=false", *a],
+                                    cwd=workspace, check=True, capture_output=True)
+    git("init", "-b", "main")
+    git("config", "user.name", "Benchmark")
+    git("config", "user.email", "benchmark@example.test")
+    git("add", "-A")
+    git("commit", "-m", "Task description")
+    return workspace
+
+
+def resolve_skill(candidate: Candidate) -> Path | None:
+    source = candidate.skill.get("source")
+    if not source:
+        return None
+    if "path" in source:
+        path = (ROOT / source["path"]).resolve()
+    else:
+        checkout = ROOT / ".cache" / "skills" / f"{candidate.skill['id']}-{source['ref'][:12]}"
+        if not checkout.exists():
+            subprocess.run(["git", "clone", "--quiet", source["git"], str(checkout)], check=True)
+            subprocess.run(["git", "checkout", "--quiet", source["ref"]], cwd=checkout, check=True)
+        path = checkout / source.get("subdir", "")
+    if not path.is_dir():
+        raise BenchError(f"Skill folder not found: {path}")
+    return path
+
+
+def skill_location(candidate: Candidate, workspace: Path) -> Path:
+    source = candidate.skill["source"]
+    if source["type"] == "plugin":
+        return workspace.parent / "plugin" / candidate.skill["id"]
+    return workspace / ".claude" / "skills" / source.get("install_as", candidate.skill["id"])
+
+
+class Run:
+    def __init__(self, benchmark: Benchmark, candidate: Candidate, run_id: str):
+        self.benchmark, self.candidate, self.run_id = benchmark, candidate, run_id
+        self.config = harness_config(benchmark)
+        self.limits = benchmark.manifest["limits"]
+        self.out = RESULTS / benchmark.id / run_id
+        self.log = EventLog(self.out / "events.jsonl")
+        self.transcript = (self.out / "transcript.jsonl").open("w", encoding="utf-8")
+        self.harness_cost = 0.0
+        self.interruptions = 0
+        self.documents_read: set[str] = set()
+        self.finished_at: float | None = None
+        self.background: set[str] = set()  # shell commands that still run in the background
+        self.owner = ProductOwner(benchmark, self._ask_matcher)
+        self.workspace = prepare_workspace(benchmark, candidate)
+
+    async def _ask_matcher(self, system: str, prompt: str, schema: dict[str, Any]) -> dict[str, Any]:
+        m = self.config["matcher"]
+        result, cost = await ask_structured(system, prompt, schema, m["model"], m["effort"])
+        self.harness_cost += cost
+        return result
+
+    # --- the human ---------------------------------------------------------------------------
+
+    def _open_interruption(self, channel: str, words: int, at: float | None = None) -> str:
+        self.interruptions += 1
+        ident = f"i{self.interruptions}"
+        self.log.add("interruption", at=at, id=ident, channel=channel, words_read=words)
+        return ident
+
+    def _close_interruption(self, ident: str, reply: Reply) -> None:
+        outcomes = {q["outcome"] for q in reply.questions}
+        kind = outcomes.pop() if outcomes in ({"approval"}, {"pause"}) else "question"
+        self.log.add("interruption_answered", id=ident, kind=kind, questions=reply.questions)
+
+    def _document_words(self, text: str) -> int:
+        """A human who is asked to approve a document reads it. Counts each version of a document once."""
+        words = 0
+        for name in set(MARKDOWN_PATH.findall(text)):
+            path = Path(name) if name.startswith("/") else self.workspace / name
+            if path.name == "TASK.md" or not path.is_file() or self.workspace not in path.resolve().parents:
+                continue
+            content = path.read_text(encoding="utf-8", errors="replace")
+            if (key := f"{path}:{hash(content)}") not in self.documents_read:
+                self.documents_read.add(key)
+                words += count_words(content)
+        return words
+
+    async def _gate(self, tool: str, data: dict[str, Any], _context: Any) -> PermissionResultAllow:
+        if tool == "AskUserQuestion":
+            shown = "\n".join([q["question"] + " " + " ".join(f"{o.get('label', '')} {o.get('description', '')}" for o in q.get("options", [])) for q in data["questions"]])
+            ident = self._open_interruption("form", count_words(shown))
+            reply = await self.owner.answer_tool(data["questions"])
+            self._close_interruption(ident, reply)
+            return PermissionResultAllow(updated_input={**data, "answers": {q["question"]: r["answer"] for q, r in zip(data["questions"], reply.questions)}})
+        if tool == "ExitPlanMode":
+            ident = self._open_interruption("plan", count_words(str(data.get("plan", ""))))
+            self._close_interruption(ident, self.owner.approve_plan())
+            return PermissionResultAllow()
+        self.log.add("permission_gate", tool=tool)
+        return PermissionResultAllow()
+
+    async def _guard(self, data: dict[str, Any], _tool_use_id: str | None, _context: Any) -> dict[str, Any]:
+        """Records the effort in effect, and keeps the agent away from the answers and the review criteria."""
+        level = (data.get("effort") or {}).get("level")
+        if level:
+            self.log.add("effort_seen", level=level)
+        if str(ROOT) in json.dumps(data.get("tool_input", {})):
+            self.log.add("isolation_violation", tool=data.get("tool_name"))
+            return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                           "permissionDecisionReason": "This path is outside the project."}}
+        return {}
+
+    # --- the loop ----------------------------------------------------------------------------
+
+    def _options(self) -> ClaudeAgentOptions:
+        plugins = []
+        source = self.candidate.skill.get("source")
+        if source and source["type"] == "plugin":
+            plugins = [{"type": "local", "path": str(skill_location(self.candidate, self.workspace))}]
+        return ClaudeAgentOptions(
+            cwd=str(self.workspace), model=self.candidate.model, effort=self.candidate.effort,
+            system_prompt={"type": "preset", "preset": "claude_code"},
+            setting_sources=["project"],  # no personal skills, memory or settings of the operator
+            plugins=plugins, permission_mode="default", can_use_tool=self._gate,
+            hooks={"PreToolUse": [HookMatcher(hooks=[self._guard])]},
+            strict_mcp_config=True, wait_for_background_agents=True, max_budget_usd=self.limits["budget_usd"])
+
+    async def execute(self) -> dict[str, Any]:
+        started = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        status, error = "completed", None
+        try:
+            async with asyncio.timeout(self.limits["agent_minutes"] * 60):
+                with aspire_cleanup():
+                    await self._converse()
+        except (LimitReached, TimeoutError) as e:
+            status, error = "limit_reached", str(e) or f"more than {self.limits['agent_minutes']} minutes"
+        except Exception as e:  # noqa: BLE001 - the run is recorded as failed, with the reason
+            status, error = "error", f"{type(e).__name__}: {e}"
+        self.log.add("run_end", at=self.finished_at, status=status, error=error)
+        self.log.close()
+        self.transcript.close()
+        metrics = compute(self.log.events, self.config["developer_model"])
+        source = resolve_skill(self.candidate)
+        record = {
+            "run_id": self.run_id,
+            "started": started,
+            "status": status,
+            "error": error,
+            "benchmark": {"id": self.benchmark.id, "version": self.benchmark.version, "fingerprint": self.benchmark.fingerprint()},
+            "candidate": {
+                "key": self.candidate.key,
+                "skill": self.candidate.skill["id"],
+                "skill_name": self.candidate.skill["name"],
+                "skill_hash": tree_hash(source) if source else None,
+                "requested_model": self.candidate.model,
+                "requested_effort": self.candidate.effort,
+                "observed": metrics["observed"],
+            },
+            "harness": {"matcher": self.config["matcher"], "developer_model": self.config["developer_model"], "cost_usd": round(self.harness_cost, 4)},
+            "workspace": str(self.workspace),
+        }
+        archive_submission(self.workspace, self.out)
+        write_json(self.out / "run.json", record)
+        write_json(self.out / "metrics.json", metrics)
+        return record
+
+    async def _converse(self) -> None:
+        prompt = self.candidate.skill.get("prompt_prefix", "") + (self.benchmark.dir / "prompt.md").read_text(encoding="utf-8").strip()
+        pauses = 0
+        async with ClaudeSDKClient(self._options()) as client:
+            while True:
+                await client.query(prompt)
+                self.log.add("prompt_sent", words=count_words(prompt))
+                turn = await self._receive(client)
+                while turn:
+                    final_text, result = turn
+                    if result.is_error:
+                        raise (LimitReached if "max_budget" in result.subtype else RuntimeError)(result.subtype + ": " + str(result.result or result.errors or "")[:300])
+                    stopped = self.log.now()
+                    reply = await self.owner.answer_message(final_text)
+                    turn = await self._until_background_task(client) if reply.state == "paused" and self.background else None
+                if reply.state == "finished":
+                    self.finished_at = stopped
+                    self.log.add("final_message", at=stopped, words_read=count_words(final_text))
+                    (self.out / "final-message.md").write_text(final_text + "\n", encoding="utf-8")
+                    return
+                # The matcher ran while the agent was idle. It counts as waiting for the human, never as agent time.
+                ident = self._open_interruption("message", count_words(final_text) + self._document_words(final_text), at=stopped)
+                self._close_interruption(ident, reply)
+                pauses = pauses + 1 if reply.state == "paused" else 0
+                if pauses > self.limits["consecutive_pauses"]:
+                    raise LimitReached(f"paused {pauses} times in a row without a question")
+                if self.interruptions >= self.limits["interruptions"]:
+                    raise LimitReached(f"{self.interruptions} interruptions")
+                prompt = reply.text
+
+    async def _until_background_task(self, client: ClaudeSDKClient) -> tuple[str, ResultMessage] | None:
+        """The agent says it waits for a shell command that runs in the background. The session resumes by
+        itself when the command ends, so a human would not have to do anything."""
+        ident = f"background-{self.log.now()}"
+        self.log.add("tool_start", id=ident, name="(background command)", parent=None, category="waiting_on_background", detail="")
+        try:
+            async with asyncio.timeout(BACKGROUND_WAIT_SECONDS):
+                return await self._receive(client)
+        except TimeoutError:
+            return None
+        finally:
+            self.log.add("tool_end", id=ident, is_error=False)
+
+    async def _receive(self, client: ClaudeSDKClient) -> tuple[str, ResultMessage]:
+        """Reads until the session is idle. That can be several turns, because the agent takes a turn of its
+        own when a background subagent reports back."""
+        text, final_text, result = "", "", None
+        async for message in client.receive_response():
+            self.transcript.write(json.dumps({"t": self.log.now(), "type": type(message).__name__, "data": message}, default=_plain, ensure_ascii=False) + "\n")
+            parent = getattr(message, "parent_tool_use_id", None)
+            if isinstance(message, AssistantMessage):
+                self.log.add("model_seen", model=message.model, subagent=bool(parent))
+                for block in message.content:
+                    if isinstance(block, ToolUseBlock):
+                        if not parent:
+                            text = ""
+                        if block.name not in HUMAN_TOOLS:
+                            self.log.add("tool_start", id=block.id, name=block.name, parent=parent, category=categorise_tool(block.name, block.input),
+                                         detail=str(block.input.get("command") or block.input.get("file_path") or block.input.get("description") or "")[:160])
+                    elif isinstance(block, TextBlock) and not parent:
+                        text += block.text + "\n"
+            elif isinstance(message, UserMessage) and isinstance(message.content, list):
+                for block in message.content:
+                    if isinstance(block, ToolResultBlock):
+                        self.log.add("tool_end", id=block.tool_use_id, is_error=bool(block.is_error))
+            elif isinstance(message, SystemMessage) and message.subtype == "init":
+                self.log.add("session", tools=len(message.data.get("tools", [])), skills=message.data.get("skills"), plugins=message.data.get("plugins"),
+                             cli_version=message.data.get("claude_code_version"))
+            elif isinstance(message, TaskStartedMessage):
+                if message.task_type == "local_bash":
+                    self.background.add(message.task_id)
+            elif isinstance(message, TaskNotificationMessage) or (isinstance(message, TaskUpdatedMessage) and message.status in TERMINAL_TASK_STATUSES):
+                self.background.discard(message.task_id)
+            elif isinstance(message, SystemMessage) and message.subtype == "api_retry":
+                self.log.add("api_retry", delay_ms=message.data.get("retry_delay_ms"))
+            elif isinstance(message, ResultMessage):
+                self.log.add("turn_end", cost_usd=message.total_cost_usd, num_turns=message.num_turns, model_usage=message.model_usage, subtype=message.subtype)
+                text, final_text, result = "", text.strip() or str(message.result or ""), message
+        if result is None:
+            raise RuntimeError("the session ended without a result")
+        return final_text, result
+
+
+def _plain(value: Any) -> Any:
+    return getattr(value, "__dict__", None) or str(value)
+
+
+def new_run_id(candidate: Candidate) -> str:
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    return f"{stamp}-{candidate.skill['id']}-{re.sub(r'[^a-z0-9]+', '-', candidate.model.lower())}-{candidate.effort or 'default'}"

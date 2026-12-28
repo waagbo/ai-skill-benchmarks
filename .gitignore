@@ -1,0 +1,10 @@
+# Workspaces, blinded bundles, sealed mappings and raw transcripts: large, regenerated per run
+.work/
+.cache/
+results/**/transcript.jsonl
+__pycache__/
+*.pyc
+.venv/
+bin/
+obj/
+node_modules/

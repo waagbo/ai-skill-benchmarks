@@ -1,0 +1,7 @@
+{
+  "id": "baseline",
+  "name": "No skill",
+  "description": "The model on its own. Include it in every comparison: it shows what a skill adds.",
+  "source": null,
+  "prompt_prefix": ""
+}

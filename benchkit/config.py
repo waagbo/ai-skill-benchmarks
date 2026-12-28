@@ -1,0 +1,158 @@
+"""Paths, configuration files and content hashes."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import tarfile
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parent.parent
+BENCHMARKS = ROOT / "benchmarks"
+CANDIDATES = ROOT / "candidates"
+CONFIG = ROOT / "config"
+RESULTS = ROOT / "results"
+SKILLS = ROOT / ".claude" / "skills"
+WORK = ROOT / ".work"
+CACHE = ROOT / ".cache"
+
+EFFORTS = ("low", "medium", "high", "xhigh", "max")
+
+
+class BenchError(RuntimeError):
+    """A problem the operator has to fix. Shown without a traceback."""
+
+
+def read_json(path: Path) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError as e:
+        raise BenchError(f"Missing file: {path}") from e
+    except json.JSONDecodeError as e:
+        raise BenchError(f"Invalid JSON in {path}: {e}") from e
+
+
+def write_json(path: Path, data: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def archive_submission(workspace: Path, folder: Path) -> None:
+    """Keeps the source code with the results, because the workspace is a temporary folder."""
+    skip = {"bin", "obj", "node_modules", ".git"}
+    with tarfile.open(folder / "submission.tar.gz", "w:gz") as archive:
+        archive.add(workspace, "app", filter=lambda f: None if skip & set(Path(f.name).parts) else f)
+
+
+def submission(folder: Path) -> Path:
+    """The submission of a run: its workspace, or the archived copy if the workspace is gone."""
+    workspace, archive = Path(read_json(folder / "run.json")["workspace"]), folder / "submission.tar.gz"
+    if workspace.is_dir():
+        return workspace
+    if not archive.exists():
+        raise BenchError(f"The submission of {folder.name} is gone: {workspace}")
+    target = WORK / "restored" / folder.name
+    if not target.exists():
+        with tarfile.open(archive) as f:
+            f.extractall(target, filter="data")
+    return target / "app"
+
+
+def tree_hash(root: Path, include: list[str] | None = None) -> str:
+    """Content hash of a folder (or of the listed entries in it), stable across machines."""
+    digest = hashlib.sha256()
+    files: list[Path] = []
+    for entry in [root / i for i in include] if include else [root]:
+        if entry.is_file():
+            files.append(entry)
+        elif entry.is_dir():
+            files += [f for f in entry.rglob("*") if f.is_file() and ".git" not in f.parts]
+        else:
+            raise BenchError(f"Missing file: {entry}")
+    for f in sorted(files):
+        digest.update(f.relative_to(root).as_posix().encode() + b"\0" + f.read_bytes() + b"\0")
+    return digest.hexdigest()[:16]
+
+
+@dataclass(frozen=True)
+class Benchmark:
+    id: str
+    dir: Path
+    manifest: dict[str, Any]
+
+    @classmethod
+    def load(cls, benchmark_id: str) -> "Benchmark":
+        folder = BENCHMARKS / benchmark_id
+        manifest = read_json(folder / "benchmark.json")
+        if manifest.get("id") != benchmark_id:
+            raise BenchError(f"{folder}/benchmark.json has id {manifest.get('id')!r}, expected {benchmark_id!r}")
+        return cls(benchmark_id, folder, manifest)
+
+    @property
+    def version(self) -> str:
+        return self.manifest["version"]
+
+    def fingerprint(self) -> str:
+        """Hash of everything that can influence a run. Results with different fingerprints are not comparable."""
+        entries = ["prompt.md", "answers.json", *self.manifest["workspace_files"]]
+        return tree_hash(self.dir, entries)
+
+    def review_basis(self) -> str:
+        """Hash of everything that a review depends on besides the submission. Scores with different bases are not comparable."""
+        reviewer = harness_config(self)["reviewer"]
+        settings = [reviewer["model"], reviewer["effort"], reviewer["count"], self.manifest.get("skip_criteria", [])]
+        parts = [tree_hash(self.dir, ["requirements.json", "instructions.json", "acceptance"]), tree_hash(SKILLS / "benchmark-review"), json.dumps(settings)]
+        return hashlib.sha256("\0".join(parts).encode()).hexdigest()[:16]
+
+    def answers(self) -> dict[str, Any]:
+        return read_json(self.dir / "answers.json")
+
+    def requirements(self) -> list[dict[str, str]]:
+        return read_json(self.dir / "requirements.json")["requirements"]
+
+
+@dataclass(frozen=True)
+class Candidate:
+    """What is being compared: a skill, driven by a model, at an effort level."""
+
+    skill: dict[str, Any]
+    model: str
+    effort: str | None
+
+    @classmethod
+    def load(cls, skill_id: str, model: str, effort: str | None) -> "Candidate":
+        if effort is not None and effort not in EFFORTS:
+            raise BenchError(f"Unknown effort {effort!r}. Use one of: {', '.join(EFFORTS)}")
+        skill = read_json(CANDIDATES / f"{skill_id}.json")
+        if skill.get("id") != skill_id:
+            raise BenchError(f"candidates/{skill_id}.json has id {skill.get('id')!r}")
+        return cls(skill, model, effort)
+
+    @property
+    def key(self) -> str:
+        return candidate_key(self.skill["id"], self.model, self.effort)
+
+
+def candidate_key(skill_id: str, model: str, effort: str | None) -> str:
+    return f"{skill_id}@{model}/{effort or 'default'}"
+
+
+def harness_config(benchmark: Benchmark | None = None) -> dict[str, Any]:
+    """config/harness.json, with the overrides from benchmark.json if there are any."""
+    config = read_json(CONFIG / "harness.json")
+    for section, values in (benchmark.manifest.get("harness", {}) if benchmark else {}).items():
+        config[section] = {**config[section], **values}
+    return config
+
+
+def scoring_config() -> dict[str, Any]:
+    return read_json(CONFIG / "scoring.json")
+
+
+def criteria(benchmark: Benchmark | None = None) -> dict[str, Any]:
+    """The review criteria, without those that do not apply to this benchmark (skip_criteria in benchmark.json)."""
+    book = read_json(SKILLS / "benchmark-review" / "criteria.json")
+    skipped = benchmark.manifest.get("skip_criteria", []) if benchmark else []
+    return {**book, "criteria": [c for c in book["criteria"] if c["id"] not in skipped]}

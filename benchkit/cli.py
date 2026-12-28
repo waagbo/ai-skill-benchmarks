@@ -1,0 +1,279 @@
+"""Command line of the harness. The skills in .claude/skills call these commands."""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+from itertools import product
+from pathlib import Path
+from typing import Any
+
+from .config import BENCHMARKS, CANDIDATES, RESULTS, BenchError, Benchmark, Candidate, candidate_key, criteria, harness_config, read_json, scoring_config, submission, write_json
+
+DEFAULT_RUNS = 3
+
+
+def run_dirs(benchmark: Benchmark, selection: list[str]) -> list[Path]:
+    """The selected runs. Without a selection: every run of the current test case that did not fail technically."""
+    folder = RESULTS / benchmark.id
+    if selection:
+        chosen = [folder / s for s in selection]
+        if missing := [str(c) for c in chosen if not (c / "run.json").exists()]:
+            raise BenchError("No such run: " + ", ".join(missing))
+        return chosen
+    runs = [(p.parent, read_json(p)) for p in sorted(folder.glob("*/run.json"))]
+    return [f for f, r in runs if r["status"] != "error" and r["benchmark"]["fingerprint"] == benchmark.fingerprint()]
+
+
+def cmd_doctor(_args: argparse.Namespace) -> None:
+    from .analyze import ENV
+    probes = {
+        "claude": ["claude", "--version"], "node": ["node", "--version"], "git": ["git", "--version"], "dotnet": ["dotnet", "--version"],
+        "docker": ["docker", "info", "--format", "{{.ServerVersion}}"], "semgrep": ["semgrep", "--version"], "lizard": ["lizard", "--version"],
+        "playwright": ["node", "-e", "console.log(require('playwright/package.json').version)"],
+    }
+    failed = False
+    for name, command in probes.items():
+        try:
+            result = subprocess.run(command, env=ENV, capture_output=True, text=True, timeout=30)
+            ok, text = result.returncode == 0, (result.stdout.strip() or result.stderr.strip()).splitlines()[:1]
+        except FileNotFoundError:
+            ok, text = False, ["not found"]
+        except subprocess.TimeoutExpired:
+            ok, text = False, ["does not answer"]
+        failed |= not ok
+        print(f"{'ok  ' if ok else 'MISS'} {name:11} {''.join(text)}")
+    if failed:
+        raise BenchError("Something is missing. See README.md, Requirements.")
+
+
+def cmd_list(_args: argparse.Namespace) -> None:
+    for file in sorted(BENCHMARKS.glob("*/benchmark.json")):
+        b = read_json(file)
+        print(f"benchmark  {b['id']:20} {b['version']}  {b['name']}")
+    for file in sorted(CANDIDATES.glob("*.json")):
+        c = read_json(file)
+        print(f"skill      {c['id']:20} {c['name']}")
+
+
+def cmd_run(args: argparse.Namespace) -> None:
+    from .driver import Run, new_run_id  # needs the Agent SDK, which the other commands do not
+    benchmark = Benchmark.load(args.benchmark)
+    candidates = [Candidate.load(s, m, e) for s, m, e in product(args.skill, args.model, args.effort)]
+    limit = benchmark.manifest["limits"]
+    total = len(candidates) * args.runs
+    print(f"{benchmark.id} {benchmark.version}: {total} runs, one after the other")
+    for c in candidates:
+        print(f"  {c.key}  x{args.runs}")
+    print(f"Upper limit: {total * limit['agent_minutes']} minutes of agent time and ${total * limit['budget_usd']} for the runs, plus the reviews.")
+    if args.dry_run:
+        return
+    # Rounds, not blocks: if something disturbs the machine or the service, it does not hit one candidate only.
+    for number in range(args.runs):
+        for c in candidates:
+            print(f"\n[{number + 1}/{args.runs}] {c.key}", flush=True)
+            run = Run(benchmark, c, new_run_id(c))
+            record = asyncio.run(run.execute())
+            m = read_json(run.out / "metrics.json")
+            print(f"  {record['status']}{': ' + record['error'] if record['error'] else ''}  {record['run_id']}")
+            print(f"  agent {m['time']['agent_seconds'] / 60:.1f} min, developer {m['interaction']['developer_seconds'] / 60:.1f} min, "
+                  f"{m['interaction']['interruptions']} interruptions, {m['interaction']['questions']} questions, ${m['cost']['cost_usd']}, "
+                  f"served by {', '.join(m['observed']['models'])} at {', '.join(m['observed']['efforts']) or 'unknown'} effort", flush=True)
+
+
+def cmd_evaluate(args: argparse.Namespace) -> None:
+    from .accept import accept
+    from .analyze import analyze
+    from .instructions import check_instructions
+    benchmark = Benchmark.load(args.benchmark)
+    for folder in run_dirs(benchmark, args.run):
+        if (folder / "acceptance.json").exists() and not args.force:
+            continue
+        run = read_json(folder / "run.json")
+        workspace = submission(folder)
+        print(f"{run['run_id']}", flush=True)
+        report = analyze(workspace, None, benchmark.manifest["analysis"]["baseline_advisories"])
+        write_json(folder / "static-analysis.json", report)
+        write_json(folder / "instructions.json", check_instructions(workspace, read_json(benchmark.dir / "instructions.json")["instructions"]))
+        with tempfile.TemporaryDirectory(prefix="bench-evaluate-") as tmp:
+            result = accept(benchmark, workspace, Path(tmp))
+            shutil.rmtree(folder / "screenshots", ignore_errors=True)
+            for image in Path(tmp).glob("*.png"):
+                (folder / "screenshots").mkdir(exist_ok=True)
+                shutil.move(image, folder / "screenshots" / image.name)
+            write_json(folder / "acceptance.json", result)
+        s = report["summary"]
+        print(f"  build {'ok' if report['build']['succeeded'] else 'FAILED'}, {result['passed']} of {result['total']} checks passed, "
+              f"{s['security_findings']} security and {s['quality_findings']} quality findings in {s['code_lines']} lines", flush=True)
+
+
+def cmd_judge(args: argparse.Namespace) -> None:
+    from .blind import bundle_run
+    from .judge import judgement, panel
+    benchmark = Benchmark.load(args.benchmark)
+    basis = benchmark.review_basis()
+    for folder in run_dirs(benchmark, args.run):
+        if not args.force and _is_current(folder / "judgement.json", basis):
+            continue
+        if not (folder / "acceptance.json").exists():
+            raise BenchError(f"Evaluate {folder.name} first: bench evaluate -b {benchmark.id} {folder.name}")
+        ident, bundle = bundle_run(benchmark, folder)
+        print(f"{folder.name} is reviewed as {ident}", flush=True)
+        reviews = asyncio.run(panel(bundle, "run", harness_config(benchmark)["reviewer"], criteria(benchmark)))
+        for r in reviews:
+            write_json(folder / "reviews" / f"reviewer-{r['reviewer']}.json", r)
+        facts = {"build_failed": not read_json(folder / "static-analysis.json")["build"]["succeeded"], "app_did_not_start": not read_json(folder / "acceptance.json")["started"]}
+        result = judgement(reviews, "run", criteria(benchmark), facts)
+        write_json(folder / "judgement.json", {"basis": basis, **result})
+        _print_scores(result)
+
+
+def cmd_repeatability(args: argparse.Namespace) -> None:
+    from .blind import bundle_candidate
+    from .judge import judgement, panel
+    from .report import group_dir
+    from .similarity import compare
+    benchmark = Benchmark.load(args.benchmark)
+    basis = benchmark.review_basis()
+    groups: dict[str, list[Path]] = {}
+    for folder in run_dirs(benchmark, []):
+        if (folder / "acceptance.json").exists():
+            groups.setdefault(read_json(folder / "run.json")["candidate"]["key"], []).append(folder)
+    for key, folders in groups.items():
+        target = group_dir(benchmark.id, key) / "repeatability.json"
+        ids = [f.name for f in folders]
+        if len(folders) < 2:
+            print(f"{key}: only one run, no repeatability score")
+            continue
+        if not args.force and _is_current(target, basis) and read_json(target)["run_ids"] == ids:
+            continue
+        similarity = compare(
+            [submission(f) for f in folders],
+            [{c["id"]: c["passed"] for c in read_json(f / "acceptance.json")["checks"]} for f in folders],
+            [_decisions(f) for f in folders])
+        ident, bundle = bundle_candidate(folders, similarity)
+        print(f"{key}: {len(folders)} runs are compared as {ident}", flush=True)
+        reviews = asyncio.run(panel(bundle, "candidate", harness_config(benchmark)["reviewer"], criteria(benchmark)))
+        result = judgement(reviews, "candidate", criteria(benchmark))
+        write_json(target, {"key": key, "basis": basis, "run_ids": ids, "similarity": similarity, **result, "reviews": reviews})
+        _print_scores(result)
+
+
+def _is_current(result: Path, basis: str) -> bool:
+    return result.exists() and read_json(result).get("basis") == basis
+
+
+def _decisions(folder: Path) -> set[str]:
+    events = [json.loads(line) for line in (folder / "events.jsonl").read_text(encoding="utf-8").splitlines()]
+    return {d for e in events if e["type"] == "interruption_answered" for q in e["questions"] for d in q["decision_ids"]}
+
+
+def _print_scores(result: dict[str, Any]) -> None:
+    for name, s in result["scores"].items():
+        print(f"  {name:14} {s['score']:5}  from {s['scores']}" + (f", capped: {s['capped_by']}" if "capped_by" in s else ""), flush=True)
+
+
+def cmd_report(args: argparse.Namespace) -> None:
+    from .report import DATASETS, build
+    benchmark = Benchmark.load(args.benchmark)
+    data, page = build(benchmark, Path(args.summary) if args.summary else None)
+    print(f"Page: {page}\nData files, in the order for the data artifact:")
+    for name in DATASETS:
+        print(f"  {data / name}.json")
+
+
+def cmd_documents(args: argparse.Namespace) -> None:
+    from .report import fill_documents
+    folder = RESULTS / args.benchmark / "report"
+    for path, file in fill_documents(folder, args.url):
+        print(f"{path}  {file}")
+
+
+def cmd_feedback(args: argparse.Namespace) -> None:
+    from .feedback import collect
+    benchmark = Benchmark.load(args.benchmark)
+    result = collect(benchmark)
+    write_json(benchmark.dir / "feedback" / f"{benchmark.version}.json", result)
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+
+
+def cmd_calibrate(_args: argparse.Namespace) -> None:
+    from .analyze import calibrate
+    result = calibrate()
+    print("| Case | " + " | ".join(result["tools"]) + " |\n| --- |" + " --- |" * len(result["tools"]))
+    for name, hits in result["rows"].items():
+        print(f"| {name} | " + " | ".join(hits.get(t, "") for t in result["tools"]) + " |")
+
+
+def cmd_check(_args: argparse.Namespace) -> None:
+    """Consistency of the configuration, without running anything."""
+    problems = []
+    weights = scoring_config()["weights"]
+    if abs(sum(weights.values()) - 100) > 1e-9:
+        problems.append(f"The weights sum to {sum(weights.values())}, not 100")
+    if missing := {c["id"] for c in criteria()["criteria"]} - weights.keys():
+        problems.append(f"Criteria without a weight: {sorted(missing)}")
+    if harness_config()["reviewer"]["count"] < 3:
+        problems.append("Olympic scoring needs at least three reviewers")
+    for file in sorted(BENCHMARKS.glob("*/benchmark.json")):
+        b = Benchmark.load(file.parent.name)
+        b.fingerprint()
+        decisions = {d["id"] for d in b.answers()["decisions"]}
+        for r in b.requirements():
+            if "decision" in r and r["decision"] not in decisions:
+                problems.append(f"{b.id}: {r['id']} refers to the unknown decision {r['decision']}")
+        verified = {r.get("decision") for r in b.requirements()}
+        problems += [f"{b.id}: deliberate gap {d['id']} is never verified" for d in b.answers()["decisions"] if d.get("deliberate_gap") and d["id"] not in verified]
+        problems += [f"{b.id}: no curve for {m}" for m in ("agent_time", "developer_time", "interruptions", "cost") if m not in b.manifest["curves"]]
+    if problems:
+        raise BenchError("\n".join(problems))
+    print("Configuration is consistent")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="bench", description="Benchmark AI coding skills")
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    def add(name: str, handler: Any, help: str, benchmark: bool = True, runs: bool = False) -> argparse.ArgumentParser:
+        p = commands.add_parser(name, help=help)
+        p.set_defaults(handler=handler)
+        if benchmark:
+            p.add_argument("-b", "--benchmark", required=True)
+        if runs:
+            p.add_argument("run", nargs="*", help="run ids (default: every run that is not done yet)")
+        if runs or name == "repeatability":
+            p.add_argument("--force", action="store_true", help="do it again, even if a result exists")
+        return p
+
+    add("doctor", cmd_doctor, "check that the required programs are installed", benchmark=False)
+    add("check", cmd_check, "check that the configuration is consistent", benchmark=False)
+    add("list", cmd_list, "list benchmarks and skills", benchmark=False)
+    run = add("run", cmd_run, "run skills against a benchmark")
+    run.add_argument("-s", "--skill", nargs="+", required=True, help="ids from candidates/")
+    run.add_argument("-m", "--model", nargs="+", required=True)
+    run.add_argument("-e", "--effort", nargs="+", default=[None], help="low, medium, high, xhigh or max (default: the default of the model)")
+    run.add_argument("-n", "--runs", type=int, default=DEFAULT_RUNS, help=f"runs per skill, model and effort (default: {DEFAULT_RUNS})")
+    run.add_argument("--dry-run", action="store_true", help="only show what would run")
+    add("evaluate", cmd_evaluate, "build, analyse and test the submissions", runs=True)
+    add("judge", cmd_judge, "five blind reviews per run, with Olympic scoring", runs=True)
+    add("repeatability", cmd_repeatability, "rate how similar repeated runs are")
+    add("report", cmd_report, "create the leaderboard and the report page").add_argument("--summary", help="Markdown file with the executive summary")
+    add("documents", cmd_documents, "prepare the documents of the data artifact").add_argument("url", nargs="+", help="addresses of the uploaded data files, in the order in which bench report lists them")
+    add("feedback", cmd_feedback, "find weaknesses in the test case itself")
+    add("calibrate", cmd_calibrate, "measure what the analyzers detect", benchmark=False)
+
+    args = parser.parse_args(argv)
+    # Without this, a stopped harness would leave the application and its database running.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+    try:
+        args.handler(args)
+    except BenchError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+    return 0

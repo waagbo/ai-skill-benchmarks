@@ -1,0 +1,28 @@
+{
+  "matcher": {
+    "comment": "Maps a question from the agent to a decision in answers.json. It never writes the answer text.",
+    "model": "sonnet",
+    "effort": "low"
+  },
+  "reviewer": {
+    "comment": "Keep these fixed for all candidates in a comparison. The report refuses to mix reviewer settings.",
+    "model": "opus",
+    "effort": "high",
+    "count": 5,
+    "max_budget_usd": 8
+  },
+  "developer_model": {
+    "comment": "The simulated developer answers instantly, so developer time is modelled, not measured. Sources in docs/metrics.md.",
+    "reading_wpm": 238,
+    "typing_wpm": 52,
+    "decision_seconds": {
+      "default_accepted": 5,
+      "alternative_chosen": 10,
+      "corrected": 20,
+      "open_question": 20,
+      "delegated": 5,
+      "approval": 15,
+      "pause": 5
+    }
+  }
+}
