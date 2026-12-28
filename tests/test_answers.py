@@ -110,8 +110,8 @@ def test_a_snapshot_must_be_taken_where_the_other_candidate_ends(tmp_path, monke
         Candidate.load("wrong", "m", None)
 
 
-def contradiction(quote, statement):
-    return {"quote": quote, "statement": statement, "why": "It does."}
+def contradiction(quote, statement, question=""):
+    return {"quote": quote, "statement": statement, "why": "It does.", "question": question}
 
 
 def statement(po, words):
@@ -151,5 +151,19 @@ def test_a_form_field_carries_its_correction(benchmark):
     database = statement(po, "PostgreSQL")
     po, _ = owner(benchmark, {"state": "question", "items": [item([], "none")]}, contradictions=[contradiction("Delete (Recommended)", database)])
     reply = asyncio.run(po.answer_tool(FORM))
-    assert len(reply.fields) == 1 and po.statements[database][1] in reply.fields[0]
+    assert len(reply.fields) == 1 and po.statements[database][1] in reply.fields[0] and po.bank["fallback"] in reply.fields[0]
     assert reply.questions[-1]["outcome"] == "contradiction"
+
+
+def test_a_correction_takes_the_place_of_no_preference(benchmark):
+    po, _ = owner(benchmark)
+    database = statement(po, "PostgreSQL")
+    asked = {"state": "question", "items": [item(["roles"], question="Who may invite?"), item([], "none", question="Is SQLite fine?")]}
+    text = "1. Who may invite? 2. Is SQLite fine? I recommend SQLite."
+    po, _ = owner(benchmark, asked, contradictions=[contradiction("I recommend SQLite.", database, "Q2")])
+    reply = asyncio.run(po.correct(asyncio.run(po.answer_message([text])), text))
+    first, second = reply.text.split("\n")
+    assert first == "1. " + po.decisions["roles"]["answer"] and second.startswith("2. You suggest") and po.bank["fallback"] not in reply.text
+    assert [q["outcome"] for q in reply.questions] == ["default_accepted", "contradiction"]
+    po, _ = owner(benchmark, {"state": "question", "items": [item([], "none")]}, contradictions=[contradiction("Delete (Recommended)", database, "Q1")])
+    assert po.bank["fallback"] not in asyncio.run(po.answer_tool(FORM)).fields[0]

@@ -67,8 +67,8 @@ CHECK_SCHEMA = {
             "items": {
                 "type": "object",
                 "additionalProperties": False,
-                "required": ["quote", "statement", "why"],
-                "properties": {"quote": {"type": "string"}, "statement": {"type": "string"}, "why": {"type": "string"}},
+                "required": ["quote", "statement", "why", "question"],
+                "properties": {"quote": {"type": "string"}, "statement": {"type": "string"}, "why": {"type": "string"}, "question": {"type": "string"}},
             },
         },
     },
@@ -91,7 +91,8 @@ When in doubt, do not report it. Most texts have no contradiction.
 For each contradiction:
 - quote: the exact words of the agent, copied from its text. One sentence or less.
 - statement: the id of the statement that it contradicts. Report each suggestion once, with the statement that fits best.
-- why: one short sentence."""
+- why: one short sentence.
+- question: the id of the open question that the suggestion belongs to, such as "Q1". An empty string when it belongs to none, or when no open questions are listed."""
 
 CONTINUE_STEP = "Please go on with this step."
 LAND = "Please leave the finished work on the branch that was checked out at the start."
@@ -120,8 +121,11 @@ class ProductOwner:
 
         The model only points at a sentence of the agent and at a statement. The words of the correction come from the test case."""
         settled = {d for q in answered or [] for d in q["decision_ids"]}
+        # Questions that would otherwise be answered with "no preference", although the task has the answer.
+        undecided = {f"Q{n}": n - 1 for n, q in enumerate(answered or [], 1) if q["outcome"] == "delegated"}
+        questions = "".join(f"\n[{i}] {answered[n]['text']}" for i, n in undecided.items())
         listed = "\n".join(f"[{i}] {t}" for i, t in [*((i, text) for i, (_, text) in self.statements.items()), *((d["id"], f"{d['about']}. The product owner wants: {d['answer']}") for d in self.decisions.values())])
-        verdict = await self._ask(CHECK_SYSTEM, f"STATEMENTS:\n{listed}\n\nTEXT FROM THE AGENT:\n{text}", CHECK_SCHEMA, "check:" + listed + text)
+        verdict = await self._ask(CHECK_SYSTEM, f"STATEMENTS:\n{listed}\n\nOPEN QUESTIONS:{questions or ' none'}\n\nTEXT FROM THE AGENT:\n{text}", CHECK_SCHEMA, CHECK_SYSTEM + listed + questions + text)
         found = []
         for c in verdict["contradictions"]:
             source, quote = c["statement"].strip("[]"), c["quote"].strip().strip('"')
@@ -136,8 +140,20 @@ class ProductOwner:
             else:
                 rule = self.decisions[source]["answer"].removeprefix("Yes. ")
             found.append({"text": quote, "options": [], "decision_ids": [source] if source in self.decisions else [], "outcome": "contradiction",
-                          "statement": source, "rule": rule, "answer": f'You suggest: "{quote}" Please change that. {rule}'})
+                          "statement": source, "rule": rule, "answer": f'You suggest: "{quote}" Please change that. {rule}', "replaces": undecided.get(c["question"].strip("[]"))})
         return found
+
+    @staticmethod
+    def _with_corrections(questions: list[dict[str, Any]], found: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+        """Puts each correction in the place of the question it settles. Returns the questions, and the corrections that belong to none."""
+        questions, others = list(questions), []
+        for c in found:
+            place = c.pop("replaces")
+            if place is not None and questions[place]["outcome"] == "delegated":
+                questions[place] = c
+            else:
+                others.append(c)
+        return questions, others
 
     async def answer_tool(self, questions: list[dict[str, Any]]) -> Reply:
         """AskUserQuestion: structured questions with options."""
@@ -148,9 +164,9 @@ class ProductOwner:
             item = (verdict["items"] or [{"kind": "product", "decision_ids": [], "agreement": "none"}])[0]
             answer = self._settle(q["question"], item, options=[o["label"] for o in message["options"]])
             shown = "\n".join([q["question"], *(f"- {o['label']}: {o['description']}" for o in message["options"])])
-            found = await self.corrections(shown, [answer])
-            reply.questions += [answer, *found]
-            reply.fields.append(" ".join(a["answer"] for a in [answer, *found]))
+            settled, others = self._with_corrections([answer], await self.corrections(shown, [answer]))
+            reply.questions += [*settled, *others]
+            reply.fields.append(" ".join(a["answer"] for a in [*settled, *others]))
         return reply
 
     async def answer_message(self, messages: list[str], step: Step | None = None) -> Reply:
@@ -167,9 +183,7 @@ class ProductOwner:
             "A question about how to integrate or merge finished work is a \"question\".\n\nMESSAGE:\n" + text)
         if verdict["state"] == "question" and verdict["items"]:
             questions = [self._settle(i["question"], i) for i in verdict["items"]]
-            answers = list(dict.fromkeys(q["answer"] for q in questions))
-            body = answers[0] if len(answers) == 1 else "\n".join(f"{n}. {q['answer']}" for n, q in enumerate(questions, 1))
-            return Reply("question", body, questions)
+            return Reply("question", _numbered(questions), questions)
         if verdict["state"] == "finished":
             return Reply("finished")
         text = CONTINUE_STEP if between else self.bank["pause"]
@@ -187,13 +201,14 @@ class ProductOwner:
         """Adds corrections to a reply. An approval becomes an approval with changes."""
         if not (found := await self.corrections(text, reply.questions)):
             return reply
+        questions, others = self._with_corrections(reply.questions, found)
         if finished_step:
-            head, tail = [], "Please correct that. The rest looks good to me."
-        elif {q["outcome"] for q in reply.questions} <= {"approval", "pause"}:
-            head, tail = [], "The rest looks good to me. Go ahead with that changed."
+            head, tail = "", "Please correct that. The rest looks good to me."
+        elif {q["outcome"] for q in questions} <= {"approval", "pause"}:
+            head, tail = "", "The rest looks good to me. Go ahead with that changed."
         else:
-            head, tail = [reply.text], ""
-        return Reply("question", "\n\n".join(filter(None, [*head, *(c["answer"] for c in found), tail])), [*reply.questions, *found])
+            head, tail = _numbered(questions), ""
+        return Reply("question", "\n\n".join(filter(None, [head, *(c["answer"] for c in others), tail])), [*questions, *others])
 
     def approve_plan(self) -> Reply:
         text = self.bank["plan_approval"]
@@ -228,6 +243,12 @@ class ProductOwner:
             self.cache[key] = await self.ask_model(system, prompt, schema)
             write_json(self.cache_path, self.cache)
         return self.cache[key]
+
+
+def _numbered(questions: list[dict[str, Any]]) -> str:
+    """One answer per question, or a single one if they are all the same."""
+    answers = list(dict.fromkeys(q["answer"] for q in questions))
+    return answers[0] if len(answers) == 1 else "\n".join(f"{n}. {q['answer']}" for n, q in enumerate(questions, 1))
 
 
 def _plain(text: str) -> str:
