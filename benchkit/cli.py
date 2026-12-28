@@ -14,7 +14,7 @@ from itertools import product
 from pathlib import Path
 from typing import Any
 
-from .config import BENCHMARKS, CANDIDATES, RESULTS, BenchError, Benchmark, Candidate, criteria, harness_config, identified, model_name, read_json, scoring_config, submission, write_json
+from .config import BENCHMARKS, CANDIDATES, RESULTS, BenchError, Benchmark, Candidate, criteria, finished_runs, harness_config, identified, model_name, read_json, scoring_config, submission, write_json
 
 DEFAULT_RUNS = 3
 
@@ -72,13 +72,14 @@ def cmd_run(args: argparse.Namespace) -> None:
     for c in candidates:
         print(f"  {c.key}  x{args.runs}")
     print(f"Upper limit: {total * limit['agent_minutes']} minutes of agent time and ${total * limit['budget_usd']} for the runs, plus the reviews.")
+    starts = {c.key: finished_runs(benchmark, c) for c in candidates} if benchmark.continues else {}
     if args.dry_run:
         return
     # Rounds, not blocks: if something disturbs the machine or the service, it does not hit one candidate only.
     for number in range(args.runs):
         for c in candidates:
             print(f"\n[{number + 1}/{args.runs}] {c.key}", flush=True)
-            run = Run(benchmark, c, new_run_id(c))
+            run = Run(benchmark, c, new_run_id(c), starts[c.key][number % len(starts[c.key])] if starts else None)
             record = asyncio.run(run.execute())
             for record in [*run.snapshots, record]:
                 _print_run(benchmark, record)
@@ -105,7 +106,7 @@ def cmd_evaluate(args: argparse.Namespace) -> None:
         print(f"{run['run_id']}", flush=True)
         report = analyze(workspace, None, benchmark.manifest["analysis"]["baseline_advisories"])
         write_json(folder / "static-analysis.json", report)
-        write_json(folder / "instructions.json", check_instructions(workspace, read_json(benchmark.dir / "instructions.json")["instructions"]))
+        write_json(folder / "instructions.json", check_instructions(workspace, benchmark.instructions()))
         with tempfile.TemporaryDirectory(prefix="bench-evaluate-") as tmp:
             result = accept(benchmark, workspace, Path(tmp))
             shutil.rmtree(folder / "screenshots", ignore_errors=True)

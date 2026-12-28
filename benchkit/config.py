@@ -42,11 +42,25 @@ def write_json(path: Path, data: Any) -> None:
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
-def archive_submission(workspace: Path, folder: Path) -> None:
-    """Keeps the source code with the results, because the workspace is a temporary folder."""
-    skip = {"bin", "obj", "node_modules", ".git"}
-    with tarfile.open(folder / "submission.tar.gz", "w:gz") as archive:
-        archive.add(workspace, "app", filter=lambda f: None if skip & set(Path(f.name).parts) else f)
+def archive(workspace: Path, folder: Path) -> None:
+    """Keeps the source code with the results, because the workspace is a temporary folder.
+
+    The second archive also has the history, the git hooks and the files of the agent. A follow-up task goes on from there."""
+    built = {"bin", "obj", "node_modules"}
+    for name, skip in (("submission", built | {".git"}), ("workspace", built)):
+        with tarfile.open(folder / f"{name}.tar.gz", "w:gz") as target:
+            target.add(workspace, "app", filter=lambda f: None if skip & set(Path(f.name).parts) else f)
+
+
+def finished_runs(benchmark: "Benchmark", candidate: "Candidate") -> list[Path]:
+    """The runs of the first task that a follow-up of this candidate can go on from, oldest first."""
+    first = Benchmark.load(benchmark.manifest["continues"])
+    runs = [(p.parent, read_json(p)) for p in sorted((RESULTS / first.id).glob("*/run.json"))]
+    found = [f for f, r in runs if r["status"] == "completed" and r["benchmark"]["fingerprint"] == first.fingerprint()
+             and r["candidate"]["key"] == candidate.key and (f / "workspace.tar.gz").exists()]
+    if not found:
+        raise BenchError(f"{candidate.key} has no finished run of {first.id} to go on from. Run that first.")
+    return found
 
 
 def submission(folder: Path) -> Path:
@@ -97,10 +111,16 @@ class Benchmark:
     def version(self) -> str:
         return self.manifest["version"]
 
+    @property
+    def continues(self) -> "Benchmark | None":
+        """The test case whose finished applications this one goes on from."""
+        return Benchmark.load(self.manifest["continues"]) if "continues" in self.manifest else None
+
     def fingerprint(self) -> str:
         """Hash of everything that can influence a run. Results with different fingerprints are not comparable."""
         entries = ["prompt.md", "answers.json", *self.manifest["workspace_files"]]
-        return tree_hash(self.dir, entries)
+        own = tree_hash(self.dir, entries)
+        return hashlib.sha256((own + first.fingerprint()).encode()).hexdigest()[:16] if (first := self.continues) else own
 
     def review_basis(self) -> str:
         """Hash of everything that a review depends on besides the submission. Scores with different bases are not comparable."""
@@ -110,10 +130,25 @@ class Benchmark:
         return hashlib.sha256("\0".join(parts).encode()).hexdigest()[:16]
 
     def answers(self) -> dict[str, Any]:
-        return read_json(self.dir / "answers.json")
+        """In a follow-up, the product owner still has the earlier positions, except where the new ones replace them."""
+        own = read_json(self.dir / "answers.json")
+        return {**first.answers(), **own, "decisions": _merged(first.answers()["decisions"], own["decisions"])} if (first := self.continues) else own
+
+    def instructions(self) -> list[dict[str, Any]]:
+        own = read_json(self.dir / "instructions.json")["instructions"]
+        return _merged(first.instructions(), own) if (first := self.continues) else own
+
+    def documents(self) -> list[Path]:
+        """What the agent got to read, the newest first."""
+        return [*(self.dir / n for n in self.manifest["workspace_files"]), *(first.documents() if (first := self.continues) else [])]
 
     def requirements(self) -> list[dict[str, str]]:
         return read_json(self.dir / "requirements.json")["requirements"]
+
+
+def _merged(first: list[dict[str, Any]], own: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Entries with an id. A new entry replaces the one with the same id."""
+    return list({e["id"]: e for e in [*first, *own]}.values())
 
 
 @dataclass(frozen=True)
@@ -150,6 +185,8 @@ class Candidate:
             raise BenchError(f"candidates/{skill_id}.json has id {skill.get('id')!r}")
         if "steps" in skill and (skill.get("prompt_prefix") or sum("{task}" in s["prompt"] for s in skill["steps"]) != 1):
             raise BenchError(f"candidates/{skill_id}.json: exactly one step contains {{task}}, and there is no prompt_prefix")
+        if any(s.get("once") and "{task}" in s["prompt"] for s in skill.get("steps", [])):
+            raise BenchError(f"candidates/{skill_id}.json: a follow-up needs the step with {{task}}, so it cannot be 'once'")
         for n, step in enumerate(skill.get("steps", []), 1):
             if "snapshot" in step:
                 other = read_json(CANDIDATES / f"{step['snapshot']}.json")
@@ -158,9 +195,11 @@ class Candidate:
                     raise BenchError(f"candidates/{skill_id}.json: step {n} is not where {step['snapshot']} ends")
         return cls(skill, model, effort)
 
-    def sessions(self, task: str) -> list[list[Step]]:
+    def sessions(self, task: str, follow_up: bool = False) -> list[list[Step]]:
         """The steps, grouped by the session they run in."""
         steps = self.skill.get("steps") or [{"prompt": self.skill.get("prompt_prefix", "") + "{task}"}]
+        if follow_up:  # the starting point of each candidate has the state of its own first run already
+            steps = [{k: v for k, v in s.items() if k != "snapshot"} for s in steps if not s.get("once")]
         commands = [s["prompt"].replace("{task}", "").strip() for s in steps]
         sessions: list[list[Step]] = []
         for n, s in enumerate(steps):

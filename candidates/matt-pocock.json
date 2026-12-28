@@ -4,11 +4,11 @@
   "description": "The main flow: an interview, a spec, tickets, then test-driven implementation of the whole spec by subagents, with a code review. The commands follow the ask-matt skill of the repository.",
   "source": { "type": "plugin", "git": "https://github.com/mattpocock/skills", "ref": "a4351dd7ce7ab86cc94a183efb05abaccbae2470" },
   "steps": [
-    { "prompt": "/mattpocock-skills:setup-matt-pocock-skills", "done": "the repository is configured, which means that the configuration files are written, and the agent reports that the setup is complete" },
+    { "prompt": "/mattpocock-skills:setup-matt-pocock-skills", "once": true, "done": "the repository is configured, which means that the configuration files are written, and the agent reports that the setup is complete" },
     { "prompt": "/mattpocock-skills:grill-with-docs {task}", "done": "the agent has no open question left, and at most asks to confirm the shared understanding" },
     { "prompt": "/mattpocock-skills:to-spec", "done": "the spec is published to the issue tracker", "approval": true },
     { "prompt": "/mattpocock-skills:to-tickets", "done": "the tickets are published to the issue tracker" },
-    { "prompt": "/mattpocock-skills:implement-spec The spec in the issue tracker. There is only one.", "fresh_session": true }
+    { "prompt": "/mattpocock-skills:implement-spec The newest spec in the issue tracker.", "fresh_session": true }
   ],
   "aliases": ["matt pocock", "mattpocock", "mattpocock-skills", "setup-matt-pocock-skills", "ask-matt"]
 }

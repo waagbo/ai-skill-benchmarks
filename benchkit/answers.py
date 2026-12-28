@@ -238,10 +238,11 @@ def _plain(text: str) -> str:
 def task_statements(benchmark: Benchmark) -> dict[str, tuple[str, str]]:
     """The lines of the task that say something, as id -> (file, text). Headings and the header of a table are left out."""
     statements: dict[str, tuple[str, str]] = {}
-    for name in benchmark.manifest["workspace_files"]:
-        if not name.endswith(".md"):
+    for file in benchmark.documents():
+        name = file.name
+        if file.suffix != ".md":
             continue
-        lines = (benchmark.dir / name).read_text(encoding="utf-8").splitlines()
+        lines = file.read_text(encoding="utf-8").splitlines()
         for line, after in zip(lines, [*lines[1:], ""]):
             if not line.strip() or line.startswith("#") or re.fullmatch(r"[|\s:-]+", line) or re.fullmatch(r"\|[|\s:-]+", after):
                 continue

@@ -2,6 +2,7 @@
 .work/
 .cache/
 results/**/transcript.jsonl
+results/**/workspace.tar.gz
 __pycache__/
 *.pyc
 .venv/

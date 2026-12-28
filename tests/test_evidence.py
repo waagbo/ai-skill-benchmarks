@@ -105,7 +105,7 @@ def test_submission_survives_the_loss_of_its_workspace(tmp_path, monkeypatch):
         (workspace / name).parent.mkdir(parents=True, exist_ok=True)
         (workspace / name).write_text(name)
     config.write_json(run / "run.json", {"workspace": str(workspace)})
-    config.archive_submission(workspace, run)
+    config.archive(workspace, run)
     assert config.submission(run) == workspace
     shutil.rmtree(workspace)
     restored = config.submission(run)

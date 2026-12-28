@@ -7,6 +7,7 @@ import json
 import re
 import shutil
 import subprocess
+import tarfile
 import tempfile
 import time
 from datetime import datetime, timezone
@@ -21,7 +22,7 @@ from claude_agent_sdk import (
 
 from .accept import aspire_cleanup
 from .answers import ProductOwner, Reply
-from .config import MAX_MESSAGE_BYTES, RESULTS, ROOT, BenchError, Benchmark, Candidate, Step, archive_submission, harness_config, tree_hash, write_json
+from .config import MAX_MESSAGE_BYTES, RESULTS, ROOT, BenchError, Benchmark, Candidate, Step, archive, harness_config, tree_hash, write_json
 from .metrics import categorise_tool, compute, cost, count_words
 
 HUMAN_TOOLS = {"AskUserQuestion", "ExitPlanMode"}
@@ -72,26 +73,35 @@ async def ask_structured(system: str, prompt: str, schema: dict[str, Any], model
     raise BenchError("The model call ended without a result")
 
 
-def prepare_workspace(benchmark: Benchmark, candidate: Candidate) -> Path:
-    """A git repository outside this one, with only the files the agent may see."""
+def prepare_workspace(benchmark: Benchmark, candidate: Candidate, start: Path | None = None) -> Path:
+    """A git repository outside this one, with only the files the agent may see. A follow-up starts from the result of an earlier run."""
     # A neutral path: it must not tell the agent, or a reviewer who finds it in a file, what is being tested.
     workspace = Path(tempfile.mkdtemp(prefix="project-")) / "app"
-    workspace.mkdir()
+    if start:
+        with tarfile.open(start / "workspace.tar.gz") as earlier:
+            earlier.extractall(workspace.parent, filter="tar")  # keeps absolute symbolic links and modes, such as those of git hooks
+    else:
+        workspace.mkdir()
     for name in benchmark.manifest["workspace_files"]:
         target = workspace / name
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(benchmark.dir / name, target)
-    (workspace / ".gitignore").write_text("bin/\nobj/\n.claude/\n", encoding="utf-8")
+    if not start:
+        (workspace / ".gitignore").write_text("bin/\nobj/\n.claude/\n", encoding="utf-8")
     # Copied, because the agent is not allowed to read anything inside this repository.
     if source := resolve_skill(candidate):
+        shutil.rmtree(skill_location(candidate, workspace), ignore_errors=True)  # the copy of the earlier run
         shutil.copytree(source, skill_location(candidate, workspace), ignore=shutil.ignore_patterns(".git"))
     git = lambda *a: subprocess.run(["git", "-c", "user.name=Benchmark", "-c", "user.email=benchmark@example.test", "-c", "commit.gpgsign=false", *a],
                                     cwd=workspace, check=True, capture_output=True)
-    git("init", "-b", "main")
-    git("config", "user.name", "Benchmark")
-    git("config", "user.email", "benchmark@example.test")
+    if not start:
+        git("init", "-b", "main")
+        git("config", "user.name", "Benchmark")
+        git("config", "user.email", "benchmark@example.test")
+    else:
+        git("worktree", "prune")  # worktrees outside the project did not come along
     git("add", "-A")
-    git("commit", "-m", "Task description")
+    git("commit", "--no-verify", "-m", "Follow-up task" if start else "Task description")
     return workspace
 
 
@@ -122,7 +132,7 @@ def skill_location(candidate: Candidate, workspace: Path) -> Path:
 
 
 class Run:
-    def __init__(self, benchmark: Benchmark, candidate: Candidate, run_id: str):
+    def __init__(self, benchmark: Benchmark, candidate: Candidate, run_id: str, start: Path | None = None):
         self.benchmark, self.candidate, self.run_id = benchmark, candidate, run_id
         self.config = harness_config(benchmark)
         self.limits = benchmark.manifest["limits"]
@@ -139,7 +149,8 @@ class Run:
         self.report: list[str] = []  # the closing messages of this step
         self.snapshots: list[dict[str, Any]] = []
         self.owner = ProductOwner(benchmark, self._ask_matcher)
-        self.workspace = prepare_workspace(benchmark, candidate)
+        self.start = start
+        self.workspace = prepare_workspace(benchmark, candidate, start)
 
     async def _ask_matcher(self, system: str, prompt: str, schema: dict[str, Any]) -> dict[str, Any]:
         m = self.config["matcher"]
@@ -255,7 +266,9 @@ class Run:
             "harness": {"matcher": self.config["matcher"], "developer_model": self.config["developer_model"], "cost_usd": round(self.harness_cost, 4)},
             "workspace": str(workspace),
         }
-        archive_submission(self.workspace, out)
+        if self.start:
+            record["started_from"] = self.start.name
+        archive(self.workspace, out)
         write_json(out / "run.json", record)
         write_json(out / "metrics.json", metrics)
         return record
@@ -275,7 +288,7 @@ class Run:
 
     async def _converse(self) -> None:
         task = (self.benchmark.dir / "prompt.md").read_text(encoding="utf-8").strip()
-        for session in self.candidate.sessions(task):
+        for session in self.candidate.sessions(task, follow_up=self.start is not None):
             self.background.clear()
             async with ClaudeSDKClient(self._options()) as client:
                 self.log.add("session_start")
