@@ -116,5 +116,22 @@
   },
   "cc2915df0b3f556fdb30": {
     "contradictions": []
+  },
+  "70fbd55a0a5d1be1c66b": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Where should issues live: local markdown under .scratch/, GitHub, GitLab, or another tracker?",
+        "kind": "product",
+        "decision_ids": [
+          "way-of-working",
+          "git"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "1236502bba199af38cfe": {
+    "contradictions": []
   }
 }
