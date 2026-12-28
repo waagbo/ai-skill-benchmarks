@@ -396,5 +396,61 @@
         "agreement": "default"
       }
     ]
+  },
+  "0d9f2c90d9ef644dfbfa": {
+    "contradictions": []
+  },
+  "782e6ad109ce078bb075": {
+    "state": "finished",
+    "items": []
+  },
+  "2aabfa3749739936ea0f": {
+    "contradictions": []
+  },
+  "3f5b7f2b12dd04afb9d8": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Do these two test seams (HTTP API against real PostgreSQL, and shared rules as plain functions with unit tests; no screen tests) match what you expect?",
+        "kind": "product",
+        "decision_ids": [
+          "tests"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "89937e93a09abb5aded2": {
+    "contradictions": []
+  },
+  "75c81daa7a8e0f1be9d8": {
+    "state": "finished",
+    "items": []
+  },
+  "21ef87c4dd53ebd19452": {
+    "contradictions": []
+  },
+  "097429295fb8f62254e3": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Are the ticket sizes and blockers right, should any be merged or split, and may the tickets be written to .scratch/task-board/issues/?",
+        "kind": "approval",
+        "decision_ids": [
+          "approval"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "642917a395b08ebf56d8": {
+    "contradictions": []
+  },
+  "065963b39bc992bc5d67": {
+    "state": "finished",
+    "items": []
+  },
+  "6855ab26b982f4efa635": {
+    "contradictions": []
   }
 }
