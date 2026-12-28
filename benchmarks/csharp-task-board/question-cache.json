@@ -1,0 +1,42 @@
+{
+  "5dc3febfd06b59d9bdfa": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Who may add and remove board members?",
+        "kind": "product",
+        "decision_ids": [
+          "roles",
+          "registration"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "70ebbdc5d3932dc21f5f": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Can users manage labels themselves, or are the five labels fixed?",
+        "kind": "product",
+        "decision_ids": [
+          "labels"
+        ],
+        "agreement": "other_option"
+      }
+    ]
+  },
+  "be259c0eec2165a78c93": {
+    "state": "question",
+    "items": [
+      {
+        "question": "What should 'Remove card' in the card dialog do?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card"
+        ],
+        "agreement": "none"
+      }
+    ]
+  }
+}
