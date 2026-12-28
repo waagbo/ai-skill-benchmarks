@@ -172,6 +172,7 @@ class Step:
     approval: bool = False  # the human reads the documents that the closing message names, and approves them by going on
     report: bool = False  # the work is finished after this step, and its closing message is the report on it
     snapshot: str | None = None  # the state after this step is also recorded as a run of this candidate
+    setup: bool = False  # comes before the task, so its questions are about the skill and not about the application
 
     @property
     def last(self) -> bool:
@@ -211,12 +212,13 @@ class Candidate:
         if follow_up:  # the starting point of each candidate has the state of its own first run already
             steps = [{k: v for k, v in s.items() if k != "snapshot"} for s in steps if not s.get("once")]
         commands = [s["prompt"].replace("{task}", "").strip() for s in steps]
+        start = next(n for n, s in enumerate(steps) if "{task}" in s["prompt"])
         sessions: list[list[Step]] = []
         for n, s in enumerate(steps):
             if n == 0 or s.get("fresh_session"):
                 sessions.append([])
             sessions[-1].append(Step(s["prompt"].replace("{task}", task), commands[n], s.get("done", "the agent reports that this step is complete"), commands[n + 1] if n + 1 < len(steps) else None,
-                                     s.get("approval", False), s.get("report", False), s.get("snapshot")))
+                                     s.get("approval", False), s.get("report", False), s.get("snapshot"), n < start))
         return sessions
 
     @property

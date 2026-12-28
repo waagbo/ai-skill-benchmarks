@@ -303,6 +303,7 @@ class Run:
         if self.next_command:
             self._close_interruption(*self.next_command)
         self.report = []
+        self.owner.setup = step.setup
         prompt, pauses, landing = step.prompt, 0, False
         while True:
             await client.query(prompt)

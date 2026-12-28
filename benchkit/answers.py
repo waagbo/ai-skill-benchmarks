@@ -112,6 +112,9 @@ class ProductOwner:
         self.decisions = {d["id"]: d for d in self.bank["decisions"]}
         self.ask_model = ask_model
         self.statements = task_statements(benchmark)
+        # During the setup of a skill the human has no position. Wishes for the application, such as "commit in sensible
+        # steps and leave the finished work on this branch", would sound like the order to build it.
+        self.setup = False
         self.corrected: Counter[str] = Counter()
         self.cache_path: Path = benchmark.dir / "question-cache.json"
         self.cache: dict[str, Any] = read_json(self.cache_path) if self.cache_path.exists() else {}
@@ -120,6 +123,8 @@ class ProductOwner:
         """What the human has to correct in a text, because it clearly contradicts the task or a fixed position.
 
         The model only points at a sentence of the agent and at a statement. The words of the correction come from the test case."""
+        if self.setup:
+            return []
         settled = {d for q in answered or [] for d in q["decision_ids"]}
         # Questions that would otherwise be answered with "no preference", although the task has the answer.
         undecided = {f"Q{n}": n - 1 for n, q in enumerate(answered or [], 1) if q["outcome"] == "delegated"}
@@ -215,7 +220,7 @@ class ProductOwner:
         return Reply("question", text, [{"text": "Plan approval", "options": [], "decision_ids": ["approval"], "outcome": "approval", "answer": text}])
 
     def _settle(self, question: str, item: dict[str, Any], options: list[str] | None = None) -> dict[str, Any]:
-        known = [d for d in item["decision_ids"] if d in self.decisions]
+        known = [d for d in item["decision_ids"] if d in self.decisions and not self.setup]
         # Bank order, not the model's order, so the same decisions always produce the same text.
         ordered = [d for d in self.decisions if d in known]
         if ordered:
@@ -233,7 +238,7 @@ class ProductOwner:
         return {"text": question, "options": options or [], "decision_ids": ordered, "outcome": outcome, "answer": answer}
 
     async def _classify(self, message: str) -> dict[str, Any]:
-        bank = [{k: d[k] for k in ("id", "about", "answer")} for d in self.decisions.values()]
+        bank = [{k: d[k] for k in ("id", "about", "answer")} for d in self.decisions.values() if not self.setup]
         return await self._ask(SYSTEM, "DECISIONS:\n" + json.dumps(bank, ensure_ascii=False, indent=1) + "\n\n" + message, MATCH_SCHEMA, json.dumps(bank) + re.sub(r"\s+", " ", message).strip().lower())
 
     async def _ask(self, system: str, prompt: str, schema: dict[str, Any], identity: str) -> dict[str, Any]:

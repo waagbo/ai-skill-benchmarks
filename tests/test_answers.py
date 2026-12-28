@@ -167,3 +167,16 @@ def test_a_correction_takes_the_place_of_no_preference(benchmark):
     assert [q["outcome"] for q in reply.questions] == ["default_accepted", "contradiction"]
     po, _ = owner(benchmark, {"state": "question", "items": [item([], "none")]}, contradictions=[contradiction("Delete (Recommended)", database, "Q1")])
     assert po.bank["fallback"] not in asyncio.run(po.answer_tool(FORM)).fields[0]
+
+
+def test_during_the_setup_the_human_has_no_wishes_for_the_application(benchmark):
+    po, calls = owner(benchmark, *[{"state": "question", "items": [item(["git", "way-of-working"])]}] * 2, contradictions=[contradiction("Delete (Recommended)", "remove-card")])
+    po.setup = True
+    assert asyncio.run(po.answer_tool(FORM)).fields == [po.bank["fallback"]]
+    assert asyncio.run(po.answer_message(["Where do issues live?"])).text == po.bank["fallback"]
+    assert not any("remove-card" in c for c in calls)
+
+
+def test_the_setup_ends_with_the_task():
+    steps = [s for session in Candidate.load("matt-pocock-retro", "m", None).sessions("T") for s in session]
+    assert [s.setup for s in steps] == [True] + [False] * 6
