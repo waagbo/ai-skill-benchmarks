@@ -63,3 +63,45 @@ def test_work_during_a_planning_step_is_noticed(tmp_path):
     git("commit", "-m", "work")
     (tmp_path / "Newer.cs").write_text("class Newer;")
     assert sorted(run._changed_source()) == ["New.razor", "Newer.cs", "Old.cs"]
+
+
+@pytest.mark.parametrize("remains, commits, commands", [
+    ([True, True, False], [1, 2, 2, 3, 3, 4], 3),
+    ([True, True], [1, 2, 2, 2], 2),  # the second round added nothing
+])
+def test_a_command_is_repeated_until_nothing_remains(tmp_path, monkeypatch, remains, commits, commands):
+    sent, sessions = [], []
+
+    class Client:
+        def __init__(self, _options):
+            sessions.append(self)
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_):
+            pass
+
+        async def query(self, prompt):
+            sent.append(prompt)
+
+    async def answer_message(_messages):
+        return Reply("finished")
+
+    async def still_open(_messages):
+        return remains.pop(0)
+
+    async def receive(_client):
+        return [f"Slice {len(sent)} is built."], SimpleNamespace(is_error=False)
+
+    monkeypatch.setattr("benchkit.driver.ClaudeSDKClient", Client)
+    (tmp_path / "prompt.md").write_text("The task")
+    run = object.__new__(Run)
+    run.owner = SimpleNamespace(answer_message=answer_message, remains=still_open, instruct=lambda text: Reply("instruction", text, [{"outcome": "instruction"}]))
+    run.log, run.out, run.limits = EventLog(tmp_path / "events.jsonl"), tmp_path, {"consecutive_pauses": 3, "interruptions": 40}
+    run.next_command, run.background, run.reported, run.interruptions, run.start = None, {}, [], 0, None
+    run.benchmark, run.candidate = SimpleNamespace(dir=tmp_path), SimpleNamespace(sessions=lambda task, follow_up: [[Step("/x:next", "/x:next", "done", None, repeat="work remains")]])
+    run._options, run._receive, run._unlanded, run._commits = lambda: None, receive, lambda: False, lambda: commits.pop(0)
+    asyncio.run(run._converse())
+    assert sent == ["/x:next"] * commands and len(sessions) == commands and run.interruptions == commands - 1
+    assert (tmp_path / "final-message.md").read_text().count("is built") == commands  # the reviewers see every report

@@ -1,0 +1,13 @@
+{
+  "id": "nib-agentic",
+  "name": "nib 0.22.2, agentic flow",
+  "description": "An interview, then an outline with slices that the human approves, then one fresh session after the other that builds, reviews and commits the next slices. The commands follow the README of nib.",
+  "source": { "type": "plugin", "git": "https://github.com/waagbo/nib", "ref": "84c2b580510d24036ceac24471bb048019a5fc04" },
+  "steps": [
+    { "prompt": "/nib:setup", "once": true, "done": "the repository is configured, which means that the configuration files are written, and the agent reports that the setup is complete" },
+    { "prompt": "/nib:sketch {task}", "fresh_session": true, "done": "the interview is over, so the agent has no open question left, and it names the outline as the next step" },
+    { "prompt": "/nib:outline", "done": "the outline is published to the issue tracker, and the agent gives its reference" },
+    { "prompt": "/nib:implement The newest outline in the issue tracker.", "fresh_session": true, "done": "the slices that the agent took in this run are built, and it reports on them", "repeat": "At least one slice of the outline is not built yet." }
+  ],
+  "aliases": ["nib", "nib-flow"]
+}

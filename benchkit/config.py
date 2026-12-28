@@ -172,7 +172,8 @@ class Step:
     approval: bool = False  # the human reads the documents that the closing message names, and approves them by going on
     report: bool = False  # the work is finished after this step, and its closing message is the report on it
     snapshot: str | None = None  # the state after this step is also recorded as a run of this candidate
-    setup: bool = False  # comes before the task, so its questions are about the skill and not about the application
+    setup: bool = False  # comes before the task, so most of its questions are about the skill and not about the application
+    repeat: str | None = None  # the human types the same command again, in a fresh session, for as long as this is true
 
     @property
     def last(self) -> bool:
@@ -181,7 +182,7 @@ class Step:
     @property
     def planning(self) -> bool:
         """Comes before the work itself. Then "go ahead" must not sound like the order to build everything."""
-        return not self.last and not self.report
+        return not self.last and not self.report and not self.repeat
 
 
 @dataclass(frozen=True)
@@ -204,6 +205,8 @@ class Candidate:
         if any(s.get("once") and "{task}" in s["prompt"] for s in skill.get("steps", [])):
             raise BenchError(f"candidates/{skill_id}.json: a follow-up needs the step with {{task}}, so it cannot be 'once'")
         for n, step in enumerate(skill.get("steps", []), 1):
+            if "repeat" in step and not all(s.get("fresh_session") for s in skill["steps"][n - 1:n + 1]):
+                raise BenchError(f"candidates/{skill_id}.json: step {n} is repeated in fresh sessions, so it and the step after it need fresh_session")
             if "snapshot" in step:
                 other = read_json(CANDIDATES / f"{step['snapshot']}.json")
                 same = lambda s: (s["prompt"], s.get("fresh_session", False))
@@ -223,7 +226,7 @@ class Candidate:
             if n == 0 or s.get("fresh_session"):
                 sessions.append([])
             sessions[-1].append(Step(s["prompt"].replace("{task}", task), commands[n], s.get("done", "the agent reports that this step is complete"), commands[n + 1] if n + 1 < len(steps) else None,
-                                     s.get("approval", False), s.get("report", False), s.get("snapshot"), n < start))
+                                     s.get("approval", False), s.get("report", False), s.get("snapshot"), n < start, s.get("repeat")))
         return sessions
 
     @property

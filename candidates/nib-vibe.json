@@ -1,11 +1,11 @@
 {
   "id": "nib-vibe",
-  "name": "nib 0.22.1, vibe flow",
+  "name": "nib 0.22.2, vibe flow",
   "description": "A user story that settles the rules, then two automatic passes: a developer builds it and a QA developer goes over it. The commands follow the README of nib.",
-  "source": { "type": "plugin", "git": "https://github.com/waagbo/nib", "ref": "25591b47d9524ee9682679cdddb098d5784034ca" },
+  "source": { "type": "plugin", "git": "https://github.com/waagbo/nib", "ref": "84c2b580510d24036ceac24471bb048019a5fc04" },
   "steps": [
     { "prompt": "/nib:setup", "once": true, "done": "the repository is configured, which means that the configuration files are written, and the agent reports that the setup is complete" },
-    { "prompt": "/nib:user-story {task}", "done": "the user story is published to the issue tracker, and the agent gives its reference" },
+    { "prompt": "/nib:user-story {task}", "fresh_session": true, "done": "the user story is published to the issue tracker, and the agent gives its reference" },
     { "prompt": "/nib:vibe The newest user story in the issue tracker.", "fresh_session": true }
   ],
   "aliases": ["nib", "nib-flow"]

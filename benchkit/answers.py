@@ -57,6 +57,15 @@ The product owner's fixed positions are listed as decisions with an id, a topic 
 Report one item per separate question, in the order asked."""
 
 
+# "Commit in sensible steps and leave the finished work on this branch" is no answer to "where do issues live?". It would
+# sound like the order to build the application.
+SETUP_CONTEXT = ("The agent sets up the tools that it works with. The application is not built yet. How the agent works, and where it keeps "
+                 "its issues, labels, documents and decisions, is up to the agent: such a question matches no decision, so use an empty list. "
+                 "Only a question about the application itself or its technology can match one.\n\n")
+
+REMAINS_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["remains"], "properties": {"remains": {"type": "boolean"}}}
+REMAINS_SYSTEM = """You read the messages of a coding agent for a product owner in a benchmark. The agent has done one part of a larger work. Say whether a statement is still true after it. When messages disagree, the newest one counts. How to merge the work, and optional ideas for later, are not remaining work."""
+
 CHECK_SCHEMA = {
     "type": "object",
     "additionalProperties": False,
@@ -119,12 +128,6 @@ class ProductOwner:
         self.cache: dict[str, Any] = read_json(self.cache_path) if self.cache_path.exists() else {}
 
     @property
-    def setup(self) -> bool:
-        """During the setup of a skill the human has no position. Wishes for the application, such as "commit in sensible
-        steps and leave the finished work on this branch", would sound like the order to build it."""
-        return self.step is not None and self.step.setup
-
-    @property
     def planning(self) -> bool:
         return self.step is not None and self.step.planning
 
@@ -132,8 +135,6 @@ class ProductOwner:
         """What the human has to correct in a text, because it clearly contradicts the task or a fixed position.
 
         The model only points at a sentence of the agent and at a statement. The words of the correction come from the test case."""
-        if self.setup:
-            return []
         settled = {d for q in answered or [] for d in q["decision_ids"]}
         # Questions that would otherwise be answered with "no preference", although the task has the answer.
         undecided = {f"Q{n}": n - 1 for n, q in enumerate(answered or [], 1) if q["outcome"] == "delegated"}
@@ -186,7 +187,7 @@ class ProductOwner:
     async def answer_message(self, messages: list[str]) -> Reply:
         """The agent ended its turn. Is it asking something, pausing, or finished?"""
         step = self.step
-        between = step is not None and not step.last
+        between = step is not None and (not step.last or step.repeat is not None)
         context = (f"The product owner works through a list of commands, and this message is about one of them: {step.command}\n"
                    f"Judge this command only, not the whole project. It is \"finished\" as soon as this is true: {step.done}. "
                    "The product owner starts the next command. So a message that names the next command, or offers to start it or to build the project, is \"finished\" too.\n\n") if between else ""
@@ -203,6 +204,11 @@ class ProductOwner:
             return Reply("finished")
         text = CONTINUE_STEP if between else self.bank["pause"]
         return Reply("paused", text, [{"text": "", "options": [], "decision_ids": [], "outcome": "pause", "answer": text}])
+
+    async def remains(self, messages: list[str]) -> bool:
+        """Does the human have to type the command of this step once more?"""
+        text = f"STATEMENT: {self.step.repeat}\n\nMESSAGES OF THE AGENT, the newest last:\n" + "\n\n---\n\n".join(messages)
+        return (await self._ask(REMAINS_SYSTEM, text, REMAINS_SCHEMA, REMAINS_SYSTEM + text))["remains"]
 
     def instruct(self, text: str, decision_ids: list[str] | None = None) -> Reply:
         """The human tells the agent something that it did not ask for."""
@@ -230,7 +236,7 @@ class ProductOwner:
         return Reply("question", text, [{"text": "Plan approval", "options": [], "decision_ids": ["approval"], "outcome": "approval", "answer": text}])
 
     def _settle(self, question: str, item: dict[str, Any], options: list[str] | None = None) -> dict[str, Any]:
-        known = [d for d in item["decision_ids"] if d in self.decisions and not self.setup]
+        known = [d for d in item["decision_ids"] if d in self.decisions]
         # Bank order, not the model's order, so the same decisions always produce the same text.
         ordered = [d for d in self.decisions if d in known]
         if ordered:
@@ -250,7 +256,9 @@ class ProductOwner:
         return {"text": question, "options": options or [], "decision_ids": ordered, "outcome": outcome, "answer": answer}
 
     async def _classify(self, message: str) -> dict[str, Any]:
-        bank = [{k: d[k] for k in ("id", "about", "answer")} for d in self.decisions.values() if not self.setup]
+        bank = [{k: d[k] for k in ("id", "about", "answer")} for d in self.decisions.values()]
+        if self.step is not None and self.step.setup:
+            message = SETUP_CONTEXT + message
         return await self._ask(SYSTEM, "DECISIONS:\n" + json.dumps(bank, ensure_ascii=False, indent=1) + "\n\n" + message, MATCH_SCHEMA, json.dumps(bank) + re.sub(r"\s+", " ", message).strip().lower())
 
     async def _ask(self, system: str, prompt: str, schema: dict[str, Any], identity: str) -> dict[str, Any]:

@@ -16,7 +16,7 @@ from .analyze import IGNORED
 from .config import CANDIDATES, WORK, BenchError, Benchmark, read_json, started_from, submission, write_json
 
 # Folders and files that coding agents and skills leave behind. Process documents reveal the skill.
-TRACES = {".claude", ".agents", ".cursor", ".github", ".superpowers", ".specify", ".planning", "CLAUDE.md", "AGENTS.md", "GEMINI.md", ".scratch"}
+TRACES = {".claude", ".agents", ".cursor", ".github", ".superpowers", ".specify", ".planning", "CLAUDE.md", "AGENTS.md", "GEMINI.md", ".scratch", "journal"}
 KEEP_MARKDOWN = {"README.md"}
 TEXT = {".cs", ".razor", ".csproj", ".props", ".targets", ".json", ".md", ".js", ".ts", ".css", ".html", ".sql", ".yml", ".yaml", ".sln", ".slnx", ".txt", ".xml", ".sh", ".svg", ".drawio", ".editorconfig", ""}
 ALWAYS_HIDDEN = [r"claude(?:[ -]?code)?", r"anthropic", r"\b(?:opus|sonnet|haiku|fable)\b(?:[ -]?\d[\d.-]*)?", r"\bco-authored-by:[^\n]*"]

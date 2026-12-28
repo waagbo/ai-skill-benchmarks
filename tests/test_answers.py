@@ -171,12 +171,12 @@ def test_a_correction_takes_the_place_of_no_preference(benchmark):
     assert po.bank["fallback"] not in asyncio.run(po.answer_tool(FORM)).fields[0]
 
 
-def test_during_the_setup_the_human_has_no_wishes_for_the_application(benchmark):
-    po, calls = owner(benchmark, *[{"state": "question", "items": [item(["git", "way-of-working"])]}] * 2, contradictions=[contradiction("Delete (Recommended)", "remove-card")])
-    po.step = Candidate.load("matt-pocock-retro", "m", None).sessions("T")[0][0]
-    assert asyncio.run(po.answer_tool(FORM)).fields == [po.bank["fallback"]]
-    assert asyncio.run(po.answer_message(["Where do issues live?"])).text == po.bank["fallback"]
-    assert not any("remove-card" in c for c in calls)
+def test_the_matcher_knows_that_the_agent_sets_up_its_tools(benchmark):
+    po, calls = owner(benchmark, {"state": "question", "items": [item([])]}, {"state": "question", "items": [item(["remove-card"])]})
+    po.step, plan = Candidate.load("matt-pocock-retro", "m", None).sessions("T")[0][:2]
+    assert asyncio.run(po.answer_message(["Where do issues live?"])).text == po.bank["fallback"] and "sets up the tools" in calls[0]
+    po.step = plan
+    assert asyncio.run(po.answer_message(["Delete or archive?"])).text == po.decisions["remove-card"]["answer"] and not any("sets up the tools" in c for c in calls[1:])
 
 
 def test_the_setup_ends_with_the_task():
@@ -192,3 +192,12 @@ def test_an_approval_in_a_planning_step_is_not_the_order_to_build(benchmark):
     assert STOP in asyncio.run(po.answer_tool(FORM)).fields[0]
     po.step = build
     assert STOP not in asyncio.run(po.answer_tool([{**FORM[0], "question": "Another?"}])).fields[0]
+
+
+def test_a_repeated_step_is_judged_on_its_own(benchmark):
+    po, calls = owner(benchmark, {"state": "paused", "items": []}, {"remains": True})
+    *_, (build,) = Candidate.load("nib-agentic", "m", None).sessions("T")
+    assert build.last and not build.planning
+    po.step = build
+    assert "TASK.md" not in asyncio.run(po.answer_message(["Slice 1 is built."])).text and build.done in calls[0]
+    assert asyncio.run(po.remains(["Slice 1 is built.", "Slice 2 is next."])) and build.repeat in calls[1] and "Slice 2 is next." in calls[1]

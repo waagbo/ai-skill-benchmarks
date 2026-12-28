@@ -305,18 +305,23 @@ class Run:
     async def _converse(self) -> None:
         task = (self.benchmark.dir / "prompt.md").read_text(encoding="utf-8").strip()
         for session in self.candidate.sessions(task, follow_up=self.start is not None):
-            self.background.clear()
-            async with ClaudeSDKClient(self._options()) as client:
-                self.log.add("session_start")
-                for step in session:
-                    await self._take_step(client, step)
+            again = True
+            while again:
+                self.background.clear()
+                async with ClaudeSDKClient(self._options()) as client:
+                    self.log.add("session_start")
+                    for step in session:
+                        again = await self._take_step(client, step)
 
-    async def _take_step(self, client: ClaudeSDKClient, step: Step) -> None:
+    async def _take_step(self, client: ClaudeSDKClient, step: Step) -> bool:
+        """Returns whether the human has to take the same step again, in a fresh session."""
         if self.next_command:
             self._close_interruption(*self.next_command)
         self.report = []
         self.owner.step = step
         prompt, pauses, landing = step.prompt, 0, False
+        said: list[str] = []
+        commits = self._commits() if step.repeat else 0
         while True:
             await client.query(prompt)
             self.log.add("prompt_sent", words=count_words(prompt), command=step.command if prompt is step.prompt else None)
@@ -331,6 +336,7 @@ class Run:
                 if turn:
                     turn = (messages + turn[0], turn[1])
             final_text = "\n\n".join(messages)
+            said += messages
             # The message that matters is the longest. The others say "still waiting" or "the subagent is back".
             main = max(range(len(messages)), key=lambda n: count_words(messages[n]))
             words, closing = count_words(messages[main]), "\n\n".join(messages[main:])
@@ -341,6 +347,13 @@ class Run:
             # "Shall I commit this?" at the end is about finished work, and nobody comments on that.
             if suggestion or (reply.state != "finished" and not ((step.last or step.report) and _only_about_git(reply))):
                 reply = await self.owner.correct(reply, "\n\n".join([*messages, *documents]), finished_step=suggestion)
+            # Typing the command again is only useful as long as each round adds something.
+            if reply.state == "finished" and step.repeat and not landing and self._commits() > commits and await self.owner.remains(said):
+                if self.interruptions >= self.limits["interruptions"]:
+                    raise LimitReached(f"{self.interruptions} interruptions")
+                self.reported += [*self.report, closing]
+                self.next_command = (self._open_interruption("command", words, at=stopped), self.owner.instruct(step.command))
+                return True
             if reply.state == "finished" and (step.last or step.report) and not landing and self._unlanded():
                 reply, landing = self.owner.land(), True
             if reply.state == "finished" and not step.last:
@@ -350,12 +363,12 @@ class Run:
                     self._snapshot(step.snapshot, stopped, words)
                 # The human reads the result and types the next command. Answered when that command is sent.
                 self.next_command = (self._open_interruption("command", words, at=stopped), self.owner.instruct(step.next_command))
-                return
+                return False
             if reply.state == "finished":
                 self.finished_at = stopped
                 self.log.add("final_message", at=stopped, words_read=words)
                 (self.out / "final-message.md").write_text("\n\n---\n\n".join([*self.reported, *self.report, closing]) + "\n", encoding="utf-8")
-                return
+                return False
             # A report that ends with "how shall I merge this?" belongs to the closing message.
             self.report = [*self.report, closing] if _only_about_git(reply) else []
             # The matcher ran while the agent was idle. It counts as waiting for the human, never as agent time.
@@ -367,6 +380,9 @@ class Run:
             if self.interruptions >= self.limits["interruptions"]:
                 raise LimitReached(f"{self.interruptions} interruptions")
             prompt = f"{reply.text}\n\n{STOP}" if step.planning else reply.text
+
+    def _commits(self) -> int:
+        return int(subprocess.run(["git", "rev-list", "--all", "--count"], cwd=self.workspace, capture_output=True, text=True, check=True).stdout)
 
     def _changed_source(self) -> list[str]:
         git = lambda *a: subprocess.run(["git", *a], cwd=self.workspace, capture_output=True, text=True).stdout.splitlines()
