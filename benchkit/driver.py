@@ -221,7 +221,7 @@ class Run:
         level = (data.get("effort") or {}).get("level")
         if level:
             self.log.add("effort_seen", level=level, subagent="agent_id" in data)
-        if str(ROOT) in json.dumps(data.get("tool_input", {})):
+        if ROOT.name in json.dumps(data.get("tool_input", {})):  # also as part of the name of a folder with session logs
             self.log.add("isolation_violation", tool=data.get("tool_name"))
             return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                            "permissionDecisionReason": "This path is outside the project."}}
