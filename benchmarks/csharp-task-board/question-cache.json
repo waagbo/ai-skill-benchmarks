@@ -329,5 +329,72 @@
         "question": "Q15"
       }
     ]
+  },
+  "c234a5c86fcdad46370f": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Q16: Add Alt+Up/Down to reorder cards within a list without a mouse?",
+        "kind": "product",
+        "decision_ids": [
+          "keyboard-move"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "Q17: Should deleting a board hide it and keep its data, with no restore screen?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card",
+          "roles"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Q18: Should a list with only archived cards count as empty and be removable?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-list",
+          "remove-card"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Q19: Should an Archived cards button show each card's title and former list with a Restore button?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Q20: Should removing a member unassign them from all cards on the board?",
+        "kind": "product",
+        "decision_ids": [
+          "assignees"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Q21: Should a new board start with the five labels and colours from the reference?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "Q22: Should a label add or rename persist if the card dialog is cancelled?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "Q23: Should a save be refused if the card's contents, list or archived state changed since it was opened?",
+        "kind": "product",
+        "decision_ids": [
+          "concurrency"
+        ],
+        "agreement": "default"
+      }
+    ]
   }
 }
