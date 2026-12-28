@@ -11,7 +11,8 @@ What the standardised human does:
 
 - It picks the matching decision in `benchmarks/<id>/answers.json` for each question, and sends that text word for word. A small model only recognises which decision a question is about. It never writes an answer.
 - When no decision matches, it says that it has no preference. That question becomes feedback for the test case.
-- It approves designs and plans without comments, and asks the agent to go on when it stops without a question.
+- It approves designs and plans, and asks the agent to go on when it stops without a question.
+- When the agent suggests something that clearly contradicts `TASK.md` or a fixed position, it quotes the suggestion and the statement, and asks for a change. This happens before the work is finished, and never for the finished result.
 
 ## 1. Agree on the comparison
 
@@ -66,6 +67,7 @@ It lists facts. Judge what they mean:
 | Fact | Likely meaning | Improvement |
 | --- | --- | --- |
 | `answer_bank_gaps` | The human had no position | Add a decision if the answer affects the result. Leave it out if it is a technical detail |
+| `contradictions` | The agent misread the task, or the statement is unclear | Check that each one is a real contradiction. If several skills make the same one, make `TASK.md` clearer |
 | `asked_in_most_runs` | Everyone needs to know this | State it in `TASK.md`, unless it is a deliberate gap |
 | `deliberate_gaps_never_asked` | No skill noticed the gap | Keep it, if it separates good skills from others. Drop it, if it is far-fetched |
 | `checks_that_always_fail` | The check is wrong, or `TASK.md` is unclear | Read the reason in `acceptance.json` before you blame the submissions |

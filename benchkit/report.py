@@ -66,7 +66,7 @@ def load_runs(benchmark: Benchmark) -> tuple[list[dict[str, Any]], list[dict[str
         i = metrics["interaction"]
         runs.append({
             **run, "folder": folder, "metrics": metrics, "judgement": judged, "scores": scores,
-            "raw": {"agent_minutes": metrics["time"]["agent_seconds"] / 60, "developer_minutes": i["developer_seconds"] / 60, "interruptions": i["interruptions"], "questions": i["questions"],
+            "raw": {"agent_minutes": metrics["time"]["agent_seconds"] / 60, "developer_minutes": i["developer_seconds"] / 60, "interruptions": i["interruptions"], "questions": i["questions"], "contradictions": i.get("contradictions", 0),
                     "question_accuracy": None if i["question_accuracy"] is None else i["question_accuracy"] * 100, "cost_usd": metrics["cost"]["cost_usd"]},
         })
     return runs, excluded

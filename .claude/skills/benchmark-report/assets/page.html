@@ -86,10 +86,10 @@
 
   <section id="measured" data-embeddable>
     <h2>Time, questions and cost</h2>
-    <p class="sb-muted">Averages per run. Developer time is modelled from what a person has to read, decide and type. Accuracy is the share of questions where the suggested default was right.</p>
+    <p class="sb-muted">Averages per run. Developer time is modelled from what a person has to read, decide and type. Accuracy is the share of questions where the suggested default was right. Contradictions are suggestions that went against the task, so the human had to correct them.</p>
     <div class="sb-scroll">
       <table data-source="measured" data-row-key="key">
-        <thead><tr><th class="sb-l" data-field="key">Skill</th><th data-field="agent_minutes">Agent, minutes</th><th data-field="developer_minutes">Developer, minutes</th><th data-field="interruptions">Interruptions</th><th data-field="questions">Questions</th><th data-field="question_accuracy">Default was right</th><th data-field="cost_usd">Cost, US dollars</th></tr></thead>
+        <thead><tr><th class="sb-l" data-field="key">Skill</th><th data-field="agent_minutes">Agent, minutes</th><th data-field="developer_minutes">Developer, minutes</th><th data-field="interruptions">Interruptions</th><th data-field="questions">Questions</th><th data-field="question_accuracy">Default was right</th><th data-field="contradictions">Contradictions</th><th data-field="cost_usd">Cost, US dollars</th></tr></thead>
         <tbody data-draw="measured"></tbody>
       </table>
     </div>
@@ -207,7 +207,7 @@
 
   draw('measured', 'measured', (box, data) => box.replaceChildren(...data.map(r => el('tr', {}, name(r),
     el('td', {}, num(r.agent_minutes)), el('td', {}, num(r.developer_minutes)), el('td', {}, num(r.interruptions)), el('td', {}, num(r.questions)),
-    el('td', {}, r.question_accuracy === null ? '–' : num(r.question_accuracy, 0) + '%'), el('td', {}, num(r.cost_usd, 2))))));
+    el('td', {}, r.question_accuracy === null ? '–' : num(r.question_accuracy, 0) + '%'), el('td', {}, num(r.contradictions)), el('td', {}, num(r.cost_usd, 2))))));
 
   draw('activity', 'activity', (box, data) => {
     const keys = [...new Set(data.map(r => r.key))], total = k => data.filter(r => r.key === k).reduce((s, r) => s + r.minutes, 0), most = Math.max(...keys.map(total));

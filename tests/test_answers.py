@@ -4,7 +4,7 @@ import shutil
 
 import pytest
 
-from benchkit.answers import ProductOwner
+from benchkit.answers import CHECK_SYSTEM, ProductOwner, Reply
 from benchkit import config
 from benchkit.config import BENCHMARKS, BenchError, Benchmark, Candidate
 
@@ -16,11 +16,13 @@ def benchmark(tmp_path):
     return Benchmark("csharp-task-board", folder, json.loads((folder / "benchmark.json").read_text()))
 
 
-def owner(benchmark, *verdicts):
+def owner(benchmark, *verdicts, contradictions=()):
     queue = list(verdicts)
     calls = []
 
     async def fake(system, prompt, schema):
+        if system == CHECK_SYSTEM:
+            return {"contradictions": list(contradictions)}
         calls.append(prompt)
         return queue.pop(0)
 
@@ -106,3 +108,48 @@ def test_a_snapshot_must_be_taken_where_the_other_candidate_ends(tmp_path, monke
     save("wrong", [STEPS[0], {**STEPS[1], "snapshot": "short"}, STEPS[2]])
     with pytest.raises(BenchError):
         Candidate.load("wrong", "m", None)
+
+
+def contradiction(quote, statement):
+    return {"quote": quote, "statement": statement, "why": "It does."}
+
+
+def statement(po, words):
+    return next(i for i, (_, text) in po.statements.items() if words in text)
+
+
+def test_an_approval_becomes_an_approval_with_a_correction_in_the_words_of_the_task(benchmark):
+    po, _ = owner(benchmark, contradictions=[])
+    database = statement(po, "PostgreSQL")
+    po, _ = owner(benchmark, contradictions=[contradiction("We use SQLite for now.", database)])
+    approval = Reply("question", "Looks good.", [{"text": "Q", "options": [], "decision_ids": ["approval"], "outcome": "approval", "answer": "Looks good."}])
+    reply = asyncio.run(po.correct(approval, "The plan: we use **SQLite** for now. OK?"))
+    assert "Looks good." not in reply.text and po.statements[database][1] in reply.text
+    assert [q["outcome"] for q in reply.questions] == ["approval", "contradiction"]
+    assert asyncio.run(po.correct(Reply("finished", ""), "We use SQLite for now.", finished_step=True)).state == "question"
+
+
+def test_a_correction_needs_a_real_quote_a_known_statement_and_comes_twice_at_most(benchmark):
+    po, _ = owner(benchmark)
+    database = statement(po, "PostgreSQL")
+    text = "We use SQLite."
+    for found in (contradiction("We use MySQL.", database), contradiction("We use SQLite.", "T999"), contradiction("", database)):
+        po, _ = owner(benchmark, contradictions=[found])
+        assert asyncio.run(po.corrections(text)) == []
+    po, _ = owner(benchmark, contradictions=[contradiction("We use SQLite.", database)])
+    assert [len(asyncio.run(po.corrections(f"{text} Version {n}."))) for n in range(3)] == [1, 1, 0]
+
+
+def test_a_decision_that_was_just_answered_is_not_corrected_as_well(benchmark):
+    po, _ = owner(benchmark, {"state": "question", "items": [item(["remove-card"], "other_option")]}, contradictions=[contradiction("Delete (Recommended)", "remove-card")])
+    reply = asyncio.run(po.answer_tool(FORM))
+    assert reply.fields == [po.decisions["remove-card"]["answer"]] and len(reply.questions) == 1
+
+
+def test_a_form_field_carries_its_correction(benchmark):
+    po, _ = owner(benchmark)
+    database = statement(po, "PostgreSQL")
+    po, _ = owner(benchmark, {"state": "question", "items": [item([], "none")]}, contradictions=[contradiction("Delete (Recommended)", database)])
+    reply = asyncio.run(po.answer_tool(FORM))
+    assert len(reply.fields) == 1 and po.statements[database][1] in reply.fields[0]
+    assert reply.questions[-1]["outcome"] == "contradiction"

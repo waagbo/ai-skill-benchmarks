@@ -23,7 +23,8 @@
       "delegated": 5,
       "approval": 15,
       "pause": 5,
-      "instruction": 5
+      "instruction": 5,
+      "contradiction": 20
     }
   }
 }

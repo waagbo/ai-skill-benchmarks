@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from claude_agent_sdk import (
-    TERMINAL_TASK_STATUSES, AssistantMessage, ClaudeAgentOptions, ClaudeSDKClient, HookMatcher, PermissionResultAllow, ResultMessage,
+    TERMINAL_TASK_STATUSES, AssistantMessage, ClaudeAgentOptions, ClaudeSDKClient, HookMatcher, PermissionResultAllow, PermissionResultDeny, ResultMessage,
     SystemMessage, TaskNotificationMessage, TaskStartedMessage, TaskUpdatedMessage, TextBlock, ToolResultBlock,
     ToolUseBlock, UserMessage, query,
 )
@@ -160,9 +160,9 @@ class Run:
         kind = outcomes.pop() if outcomes in ({"approval"}, {"pause"}, {"instruction"}) else "question"
         self.log.add("interruption_answered", id=ident, kind=kind, questions=reply.questions)
 
-    def _document_words(self, text: str) -> int:
-        """A human who is asked to approve a document reads it. Counts each version of a document once."""
-        words = 0
+    def _documents(self, text: str) -> list[str]:
+        """A human who is asked to approve a document reads it. Returns each version of a document once."""
+        documents = []
         for name in set(MARKDOWN_PATH.findall(text)):
             path = Path(name) if name.startswith("/") else self.workspace / name
             if path.name == "TASK.md" or not path.is_file() or self.workspace not in path.resolve().parents:
@@ -170,20 +170,22 @@ class Run:
             content = path.read_text(encoding="utf-8", errors="replace")
             if (key := f"{path}:{hash(content)}") not in self.documents_read:
                 self.documents_read.add(key)
-                words += count_words(content)
-        return words
+                documents.append(content)
+        return documents
 
-    async def _gate(self, tool: str, data: dict[str, Any], _context: Any) -> PermissionResultAllow:
+    async def _gate(self, tool: str, data: dict[str, Any], _context: Any) -> PermissionResultAllow | PermissionResultDeny:
         if tool == "AskUserQuestion":
             shown = "\n".join([q["question"] + " " + " ".join(f"{o.get('label', '')} {o.get('description', '')}" for o in q.get("options", [])) for q in data["questions"]])
             ident = self._open_interruption("form", count_words(shown))
             reply = await self.owner.answer_tool(data["questions"])
             self._close_interruption(ident, reply)
-            return PermissionResultAllow(updated_input={**data, "answers": {q["question"]: r["answer"] for q, r in zip(data["questions"], reply.questions)}})
+            return PermissionResultAllow(updated_input={**data, "answers": {q["question"]: text for q, text in zip(data["questions"], reply.fields)}})
         if tool == "ExitPlanMode":
-            ident = self._open_interruption("plan", count_words(str(data.get("plan", ""))))
-            self._close_interruption(ident, self.owner.approve_plan())
-            return PermissionResultAllow()
+            plan = str(data.get("plan", ""))
+            ident = self._open_interruption("plan", count_words(plan))
+            reply = await self.owner.correct(self.owner.approve_plan(), plan)
+            self._close_interruption(ident, reply)
+            return PermissionResultDeny(message=reply.text) if any(q["outcome"] == "contradiction" for q in reply.questions) else PermissionResultAllow()
         self.log.add("permission_gate", tool=tool)
         return PermissionResultAllow()
 
@@ -302,6 +304,12 @@ class Run:
             # The message that matters is the longest. The others say "still waiting" or "the subagent is back".
             main = max(range(len(messages)), key=lambda n: count_words(messages[n]))
             words, closing = count_words(messages[main]), "\n\n".join(messages[main:])
+            # The human reads a document when asked about it, or when the step ends with one to approve.
+            suggestion = reply.state == "finished" and not step.last and not step.report
+            documents = self._documents(final_text) if reply.state == "question" or (suggestion and step.approval) else []
+            words += sum(map(count_words, documents))
+            if reply.state != "finished" or suggestion:
+                reply = await self.owner.correct(reply, "\n\n".join([*messages, *documents]), finished_step=suggestion)
             if reply.state == "finished" and (step.last or step.report) and not landing and self._unlanded():
                 reply, landing = self.owner.land(), True
             if reply.state == "finished" and not step.last:
@@ -310,7 +318,7 @@ class Run:
                 if step.snapshot:
                     self._snapshot(step.snapshot, stopped, words)
                 # The human reads the result and types the next command. Answered when that command is sent.
-                self.next_command = (self._open_interruption("command", words + (self._document_words(final_text) if step.approval else 0), at=stopped), self.owner.instruct(step.next_command))
+                self.next_command = (self._open_interruption("command", words, at=stopped), self.owner.instruct(step.next_command))
                 return
             if reply.state == "finished":
                 self.finished_at = stopped
@@ -320,7 +328,7 @@ class Run:
             # A report that ends with "how shall I merge this?" belongs to the closing message.
             self.report = [*self.report, closing] if all(q["decision_ids"] == ["git"] or q["outcome"] == "instruction" for q in reply.questions) else []
             # The matcher ran while the agent was idle. It counts as waiting for the human, never as agent time.
-            ident = self._open_interruption("message", words + (self._document_words(final_text) if reply.state == "question" else 0), at=stopped)
+            ident = self._open_interruption("message", words, at=stopped)
             self._close_interruption(ident, reply)
             pauses = pauses + 1 if reply.state == "paused" else 0
             if pauses > self.limits["consecutive_pauses"]:

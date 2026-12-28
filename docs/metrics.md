@@ -45,13 +45,20 @@ Each question gets one outcome:
 | `open_question` | The agent suggested nothing | No |
 | `delegated` | The product owner has no position | No |
 
-What the human says without being asked is logged as `instruction` and is not a question: the next command of a workflow, or the reminder to leave the finished work on the branch that is checked out.
+What the human says without being asked is not a question. It costs developer time, and does not count for accuracy:
+
+| Outcome | Meaning |
+| --- | --- |
+| `instruction` | The next command of a workflow, or the reminder to leave the finished work on the branch that is checked out |
+| `contradiction` | The agent suggested something that clearly contradicts `TASK.md` or a position of the product owner, and the human corrected it |
+
+The human looks for contradictions in everything the agent shows before the work is finished: questions and their options, messages, plans, and the documents it is asked to approve. A small model points at the sentence and at the statement it contradicts. The program checks that the agent really wrote that sentence, and sends the statement word for word. The same statement is corrected twice at most. The human does not read code, and does not comment on the finished work.
 
 ### From value to score
 
 Time, interruptions and cost use two fixed points for each benchmark (`curves` in `benchmark.json`): 10 at the target or better, 1 at the ceiling or worse, and logarithmic in between. Going from 40 to 20 minutes then counts as much as going from 80 to 40. The points are fixed, so a score does not change when another skill joins the comparison.
 
-> The points for `csharp-task-board` are estimates. No full run has been made yet. Set them after the first complete comparison, and raise the version of the test case.
+> The points for `csharp-task-board` were set after one pilot run. Check them after the first complete comparison, and raise the version of the test case if they change.
 
 ### Developer time
 

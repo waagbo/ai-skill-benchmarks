@@ -16,6 +16,7 @@ def collect(benchmark: Benchmark) -> dict[str, Any]:
     runs = [(f, r) for f, r in runs if r["benchmark"]["fingerprint"] == benchmark.fingerprint()]
     asked: Counter[str] = Counter()
     unmatched: list[dict[str, str]] = []
+    contradictions: list[dict[str, str]] = []
     pauses, limits, violations = [], [], []
     checks: dict[str, list[bool]] = defaultdict(list)
     verdicts: dict[str, Counter[str]] = defaultdict(Counter)
@@ -24,6 +25,7 @@ def collect(benchmark: Benchmark) -> dict[str, Any]:
         questions = [q for e in _events(folder) if e["type"] == "interruption_answered" for q in e["questions"]]
         asked.update({d for q in questions for d in q["decision_ids"]})
         unmatched += [{"run": run["run_id"], "question": q["text"]} for q in questions if q["outcome"] == "delegated"]
+        contradictions += [{"run": run["run_id"], "suggestion": q["text"], "statement": q["rule"]} for q in questions if q["outcome"] == "contradiction"]
         pauses += [run["run_id"] for q in questions if q["outcome"] == "pause"]
         if run["status"] != "completed":
             limits.append({"run": run["run_id"], "status": run["status"], "error": run["error"]})
@@ -42,6 +44,7 @@ def collect(benchmark: Benchmark) -> dict[str, Any]:
     return {
         "benchmark": benchmark.id, "version": benchmark.version, "runs": n,
         "answer_bank_gaps": unmatched,
+        "contradictions": contradictions,
         "asked_in_most_runs": {d: c for d, c in asked.most_common() if n > 1 and c / n > 0.5},
         "deliberate_gaps_never_asked": [d["id"] for d in bank if d.get("deliberate_gap") and not asked[d["id"]]],
         "checks_that_always_fail": [c for c, r in checks.items() if len(r) > 1 and not any(r)],

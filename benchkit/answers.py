@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Awaitable, Callable
@@ -56,6 +57,42 @@ The product owner's fixed positions are listed as decisions with an id, a topic 
 Report one item per separate question, in the order asked."""
 
 
+CHECK_SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["contradictions"],
+    "properties": {
+        "contradictions": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["quote", "statement", "why"],
+                "properties": {"quote": {"type": "string"}, "statement": {"type": "string"}, "why": {"type": "string"}},
+            },
+        },
+    },
+}
+
+CHECK_SYSTEM = """You help a product owner in a benchmark. A coding agent suggests something. You find suggestions that clearly contradict the task. You never judge whether a suggestion is good.
+
+You get the STATEMENTS of the task, each with an id, and the text from the agent. Report a contradiction only when following the suggestion would make a statement false. Examples: another technology than the one that is required, leaving out a required feature, or behaviour that is the opposite of a statement.
+
+What counts is what the agent recommends, assumes, plans or decides. This is not a contradiction:
+- an open question, or an option that the agent offers but does not recommend
+- more detail than the task gives, or a choice that the task leaves open
+- something that the text does not mention
+- doing the work in stages, as long as everything gets done
+- how the agent organises its own work, such as trackers, branches, documents and labels for tickets
+- a statement that asks for less or more than the suggestion, when both can be true at the same time
+
+When in doubt, do not report it. Most texts have no contradiction.
+
+For each contradiction:
+- quote: the exact words of the agent, copied from its text. One sentence or less.
+- statement: the id of the statement that it contradicts. Report each suggestion once, with the statement that fits best.
+- why: one short sentence."""
+
 CONTINUE_STEP = "Please go on with this step."
 LAND = "Please leave the finished work on the branch that was checked out at the start."
 
@@ -65,6 +102,7 @@ class Reply:
     state: str
     text: str = ""
     questions: list[dict[str, Any]] = field(default_factory=list)
+    fields: list[str] = field(default_factory=list)  # for a form: the text for each of its questions
 
 
 class ProductOwner:
@@ -72,8 +110,34 @@ class ProductOwner:
         self.bank = benchmark.answers()
         self.decisions = {d["id"]: d for d in self.bank["decisions"]}
         self.ask_model = ask_model
+        self.statements = task_statements(benchmark)
+        self.corrected: Counter[str] = Counter()
         self.cache_path: Path = benchmark.dir / "question-cache.json"
         self.cache: dict[str, Any] = read_json(self.cache_path) if self.cache_path.exists() else {}
+
+    async def corrections(self, text: str, answered: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
+        """What the human has to correct in a text, because it clearly contradicts the task or a fixed position.
+
+        The model only points at a sentence of the agent and at a statement. The words of the correction come from the test case."""
+        settled = {d for q in answered or [] for d in q["decision_ids"]}
+        listed = "\n".join(f"[{i}] {t}" for i, t in [*((i, text) for i, (_, text) in self.statements.items()), *((d["id"], f"{d['about']}. The product owner wants: {d['answer']}") for d in self.decisions.values())])
+        verdict = await self._ask(CHECK_SYSTEM, f"STATEMENTS:\n{listed}\n\nTEXT FROM THE AGENT:\n{text}", CHECK_SCHEMA, "check:" + listed + text)
+        found = []
+        for c in verdict["contradictions"]:
+            source, quote = c["statement"].strip("[]"), c["quote"].strip().strip('"')
+            # A quote that the agent did not write is a mistake of the matcher. Two reminders of the same thing are enough.
+            if (source not in self.statements and source not in self.decisions) or _plain(quote) not in _plain(text) or not _plain(quote) or source in settled or self.corrected[source] >= 2:
+                continue
+            settled.add(source)
+            self.corrected[source] += 1
+            if source in self.statements:
+                file, statement = self.statements[source]
+                rule = f'{file} says: "{statement}" Please follow {file}.'
+            else:
+                rule = self.decisions[source]["answer"].removeprefix("Yes. ")
+            found.append({"text": quote, "options": [], "decision_ids": [source] if source in self.decisions else [], "outcome": "contradiction",
+                          "statement": source, "rule": rule, "answer": f'You suggest: "{quote}" Please change that. {rule}'})
+        return found
 
     async def answer_tool(self, questions: list[dict[str, Any]]) -> Reply:
         """AskUserQuestion: structured questions with options."""
@@ -82,7 +146,11 @@ class ProductOwner:
             message = {"question": q["question"], "options": [{k: o.get(k, "") for k in ("label", "description")} for o in q.get("options", [])]}
             verdict = await self._classify("The agent asked this through a form:\n" + json.dumps(message, ensure_ascii=False, indent=1))
             item = (verdict["items"] or [{"kind": "product", "decision_ids": [], "agreement": "none"}])[0]
-            reply.questions.append(self._settle(q["question"], item, options=[o["label"] for o in message["options"]]))
+            answer = self._settle(q["question"], item, options=[o["label"] for o in message["options"]])
+            shown = "\n".join([q["question"], *(f"- {o['label']}: {o['description']}" for o in message["options"])])
+            found = await self.corrections(shown, [answer])
+            reply.questions += [answer, *found]
+            reply.fields.append(" ".join(a["answer"] for a in [answer, *found]))
         return reply
 
     async def answer_message(self, messages: list[str], step: Step | None = None) -> Reply:
@@ -115,6 +183,18 @@ class ProductOwner:
         """The agent is done, but its work is on another branch than the one that is checked out."""
         return self.instruct(self.decisions["git"]["answer"], ["git"]) if "git" in self.decisions else self.instruct(LAND)
 
+    async def correct(self, reply: Reply, text: str, finished_step: bool = False) -> Reply:
+        """Adds corrections to a reply. An approval becomes an approval with changes."""
+        if not (found := await self.corrections(text, reply.questions)):
+            return reply
+        if finished_step:
+            head, tail = [], "Please correct that. The rest looks good to me."
+        elif {q["outcome"] for q in reply.questions} <= {"approval", "pause"}:
+            head, tail = [], "The rest looks good to me. Go ahead with that changed."
+        else:
+            head, tail = [reply.text], ""
+        return Reply("question", "\n\n".join(filter(None, [*head, *(c["answer"] for c in found), tail])), [*reply.questions, *found])
+
     def approve_plan(self) -> Reply:
         text = self.bank["plan_approval"]
         return Reply("question", text, [{"text": "Plan approval", "options": [], "decision_ids": ["approval"], "outcome": "approval", "answer": text}])
@@ -139,9 +219,32 @@ class ProductOwner:
 
     async def _classify(self, message: str) -> dict[str, Any]:
         bank = [{k: d[k] for k in ("id", "about", "answer")} for d in self.decisions.values()]
-        key = hashlib.sha256((json.dumps(bank) + re.sub(r"\s+", " ", message).strip().lower()).encode()).hexdigest()[:20]
+        return await self._ask(SYSTEM, "DECISIONS:\n" + json.dumps(bank, ensure_ascii=False, indent=1) + "\n\n" + message, MATCH_SCHEMA, json.dumps(bank) + re.sub(r"\s+", " ", message).strip().lower())
+
+    async def _ask(self, system: str, prompt: str, schema: dict[str, Any], identity: str) -> dict[str, Any]:
+        """The same question gets the same classification in every run."""
+        key = hashlib.sha256(identity.encode()).hexdigest()[:20]
         if key not in self.cache:
-            prompt = "DECISIONS:\n" + json.dumps(bank, ensure_ascii=False, indent=1) + "\n\n" + message
-            self.cache[key] = await self.ask_model(SYSTEM, prompt, MATCH_SCHEMA)
+            self.cache[key] = await self.ask_model(system, prompt, schema)
             write_json(self.cache_path, self.cache)
         return self.cache[key]
+
+
+def _plain(text: str) -> str:
+    """Letters and digits only, because a quote can lose Markdown and line breaks."""
+    return " ".join(re.findall(r"\w+", text.lower()))
+
+
+def task_statements(benchmark: Benchmark) -> dict[str, tuple[str, str]]:
+    """The lines of the task that say something, as id -> (file, text). Headings and the header of a table are left out."""
+    statements: dict[str, tuple[str, str]] = {}
+    for name in benchmark.manifest["workspace_files"]:
+        if not name.endswith(".md"):
+            continue
+        lines = (benchmark.dir / name).read_text(encoding="utf-8").splitlines()
+        for line, after in zip(lines, [*lines[1:], ""]):
+            if not line.strip() or line.startswith("#") or re.fullmatch(r"[|\s:-]+", line) or re.fullmatch(r"\|[|\s:-]+", after):
+                continue
+            cells = [c.strip() for c in line.strip().strip("|").split("|")] if line.startswith("|") else [re.sub(r"^\s*(?:[-*]|\d+\.)\s+", "", line)]
+            statements[f"T{len(statements) + 1}"] = (name, ": ".join(filter(None, cells)).replace("**", "").replace("`", ""))
+    return statements

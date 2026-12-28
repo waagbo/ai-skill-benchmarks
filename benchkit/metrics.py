@@ -122,7 +122,7 @@ def interaction(events: list[dict[str, Any]], model: dict[str, Any]) -> dict[str
     scored = sum(outcomes[o] for o in SCORED_OUTCOMES)
 
     words_read = sum(e.get("words_read", 0) for e in events)
-    words_typed = sum(count_words(q["answer"]) for q in questions if q["outcome"] in ("corrected", "open_question", "instruction"))
+    words_typed = sum(count_words(q["answer"]) for q in questions if q["outcome"] in ("corrected", "open_question", "instruction", "contradiction"))
     decide = model["decision_seconds"]
     deciding = sum(decide[q["outcome"]] for q in questions)
     reading = words_read / model["reading_wpm"] * 60
@@ -134,6 +134,7 @@ def interaction(events: list[dict[str, Any]], model: dict[str, Any]) -> dict[str
         "outcomes": {o: outcomes[o] for o in OUTCOMES},
         "question_accuracy": round(outcomes["default_accepted"] / scored, 3) if scored else None,
         "questions_scored_for_accuracy": scored,
+        "contradictions": sum(1 for q in questions if q["outcome"] == "contradiction"),
         "unmatched_questions": sum(1 for q in questions if q["outcome"] in OUTCOMES and not q["decision_ids"]),
         "developer_seconds": round(reading + deciding + typing, 1),
         "developer_breakdown": {"reading": round(reading, 1), "deciding": round(deciding, 1), "typing": round(typing, 1)},

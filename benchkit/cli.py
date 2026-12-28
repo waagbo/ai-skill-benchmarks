@@ -88,7 +88,7 @@ def _print_run(benchmark: Benchmark, record: dict[str, Any]) -> None:
     m = read_json(RESULTS / benchmark.id / record["run_id"] / "metrics.json")
     print(f"  {record['status']}{': ' + record['error'] if record['error'] else ''}  {record['run_id']}" + (f", taken from {record['taken_from']}" if "taken_from" in record else ""))
     print(f"  agent {m['time']['agent_seconds'] / 60:.1f} min, developer {m['interaction']['developer_seconds'] / 60:.1f} min, "
-          f"{m['interaction']['interruptions']} interruptions, {m['interaction']['questions']} questions, ${m['cost']['cost_usd']}, "
+          f"{m['interaction']['interruptions']} interruptions, {m['interaction']['questions']} questions, {m['interaction']['contradictions']} contradictions, ${m['cost']['cost_usd']}, "
           f"served by {', '.join(map(model_name, m['observed']['models']))} at {', '.join(m['observed']['efforts']) or 'unknown'} effort", flush=True)
 
 

@@ -1,6 +1,6 @@
 from benchkit.metrics import categorise_tool, compute, time_breakdown
 
-MODEL = {"reading_wpm": 60, "typing_wpm": 60, "decision_seconds": {"default_accepted": 5, "alternative_chosen": 10, "corrected": 20, "open_question": 20, "delegated": 5, "approval": 15, "pause": 5, "instruction": 5}}
+MODEL = {"reading_wpm": 60, "typing_wpm": 60, "decision_seconds": {"default_accepted": 5, "alternative_chosen": 10, "corrected": 20, "open_question": 20, "delegated": 5, "approval": 15, "pause": 5, "instruction": 5, "contradiction": 20}}
 
 
 def question(outcome, answer="one two three", decisions=("d",)):

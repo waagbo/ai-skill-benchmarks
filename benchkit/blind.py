@@ -97,7 +97,7 @@ def bundle_candidate(run_dirs: list[Path], similarity: dict[str, Any]) -> tuple[
 
 def answers_given(run_dir: Path) -> list[str]:
     events = [json.loads(line) for line in (run_dir / "events.jsonl").read_text(encoding="utf-8").splitlines()]
-    return list(dict.fromkeys(q["answer"] for e in events if e["type"] == "interruption_answered" for q in e["questions"] if q["decision_ids"] and q["outcome"] != "approval"))
+    return list(dict.fromkeys(q.get("rule", q["answer"]) for e in events if e["type"] == "interruption_answered" for q in e["questions"] if q["decision_ids"] and q["outcome"] != "approval"))
 
 
 def _verify(folder: Path, hidden: re.Pattern[str]) -> None:
