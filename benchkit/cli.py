@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import contextlib
+import fcntl
 import json
 import shutil
 import signal
@@ -12,9 +14,9 @@ import sys
 import tempfile
 from itertools import product
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
-from .config import BENCHMARKS, CANDIDATES, RESULTS, BenchError, Benchmark, Candidate, criteria, finished_runs, harness_config, identified, model_name, read_json, scoring_config, started_from, submission, write_json
+from .config import BENCHMARKS, CACHE, CANDIDATES, RESULTS, BenchError, Benchmark, Candidate, criteria, finished_runs, harness_config, identified, model_name, read_json, scoring_config, started_from, submission, write_json
 
 DEFAULT_RUNS = 3
 
@@ -29,6 +31,18 @@ def run_dirs(benchmark: Benchmark, selection: list[str]) -> list[Path]:
         return chosen
     runs = [(p.parent, read_json(p)) for p in sorted(folder.glob("*/run.json"))]
     return [f for f, r in runs if r["status"] != "error" and r["benchmark"]["fingerprint"] == benchmark.fingerprint()]
+
+
+@contextlib.contextmanager
+def alone() -> Iterator[None]:
+    """Runs and evaluations use the same port and remove the database containers that appeared meanwhile, so only one at a time."""
+    CACHE.mkdir(exist_ok=True)
+    with (CACHE / "lock").open("w") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as e:
+            raise BenchError("Another run or evaluation is in progress. Wait until it is finished.") from e
+        yield
 
 
 def cmd_doctor(_args: argparse.Namespace) -> None:
@@ -79,8 +93,9 @@ def cmd_run(args: argparse.Namespace) -> None:
     for number in range(args.runs):
         for c in candidates:
             print(f"\n[{number + 1}/{args.runs}] {c.key}", flush=True)
-            run = Run(benchmark, c, new_run_id(c), starts[c.key][number % len(starts[c.key])] if starts else None)
-            record = asyncio.run(run.execute())
+            with alone():
+                run = Run(benchmark, c, new_run_id(c), starts[c.key][number % len(starts[c.key])] if starts else None)
+                record = asyncio.run(run.execute())
             for record in [*run.snapshots, record]:
                 _print_run(benchmark, record)
 
@@ -108,7 +123,8 @@ def cmd_evaluate(args: argparse.Namespace) -> None:
         write_json(folder / "static-analysis.json", report)
         write_json(folder / "instructions.json", check_instructions(workspace, benchmark.instructions()))
         with tempfile.TemporaryDirectory(prefix="bench-evaluate-") as tmp:
-            result = accept(benchmark, workspace, Path(tmp), started_from(benchmark, run))
+            with alone():
+                result = accept(benchmark, workspace, Path(tmp), started_from(benchmark, run))
             shutil.rmtree(folder / "screenshots", ignore_errors=True)
             for image in Path(tmp).glob("*.png"):
                 (folder / "screenshots").mkdir(exist_ok=True)

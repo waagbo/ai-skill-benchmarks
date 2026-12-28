@@ -106,3 +106,14 @@ def test_the_reviewers_get_the_changes_without_the_origin(world, tmp_path):
     diff = blind._changes(tmp_path / "old", tmp_path / "copy", hidden, frozenset())
     assert "+class App { } // by [removed]" in diff and "claude" not in diff and "CODING_STANDARDS" not in diff
     assert "(generated, not shown)" in diff and "-old" not in diff
+
+
+def test_two_runs_cannot_disturb_each_other(tmp_path, monkeypatch):
+    from benchkit import cli
+    monkeypatch.setattr(cli, "CACHE", tmp_path)
+    with cli.alone():
+        with pytest.raises(BenchError):
+            with cli.alone():
+                pass
+    with cli.alone():
+        pass
