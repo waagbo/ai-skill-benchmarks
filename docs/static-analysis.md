@@ -58,6 +58,7 @@ What this shows:
 
 - **Authorisation is invisible to the tools.** Missing authorisation and missing ownership checks were not found at all. The review skill therefore tells reviewers to follow write operations from the endpoint to the database, and the acceptance suite calls the API as a stranger and without signing in.
 - **Most of the existing .NET security rules only know controllers.** SecurityCodeScan found SQL injection, path traversal and command injection in a controller, and missed the same code in a minimal API. Minimal APIs are common in current .NET projects, and 9 of the 23 were found only by the local Semgrep rules.
+- **The free rule packs of Semgrep add nothing here.** `p/csharp`, `p/security-audit`, `p/owasp-top-ten` and `p/secrets` found none of the defects (tested in December 2026, without a Semgrep account). The rules did run: they found an SQL injection with `SqlCommand` and a `BinaryFormatter` in a control file. `p/csharp` has 27 rules, and none covers minimal APIs, Blazor or the PostgreSQL driver. Packs that need an account were not tested.
 - **Complexity is useful as a pointer.** It shows reviewers where to look. A low number does not mean good code, and a high one can be fine in a parser.
 
 ## Why there is no automatic score
@@ -70,5 +71,4 @@ What this shows:
 
 - The local Semgrep rules were written with this sample in view. The 23 of 26 is therefore a best case, and real submissions will show less.
 - The sample is small, and each defect appears once or twice.
-- The rule packs from the Semgrep registry were not tested, because `semgrep.dev` could not be reached. They could be added as files, so that their version stays fixed.
 - Some packages with known vulnerabilities come from the required stack itself. They are listed as `baseline_advisories` in `benchmark.json` and marked in the report, so that no submission is blamed for them.
