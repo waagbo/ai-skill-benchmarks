@@ -148,5 +148,186 @@
   "08ff4047cc49971c633d": {
     "state": "finished",
     "items": []
+  },
+  "82828b8759ad9e970a05": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Which issue tracker should be used: local markdown (recommended), GitHub/GitLab, or something else?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      }
+    ]
+  },
+  "9b2426ea6be80b8c065b": {
+    "state": "finished",
+    "items": []
+  },
+  "d657e54b6f8cc420c886": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Fixed five labels on every board?",
+        "kind": "product",
+        "decision_ids": [
+          "labels"
+        ],
+        "agreement": "other_option"
+      },
+      {
+        "question": "Is adding and removing members the only difference between owner and members?",
+        "kind": "product",
+        "decision_ids": [
+          "roles",
+          "registration"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "Leave out sign-up so only seeded accounts exist?",
+        "kind": "product",
+        "decision_ids": [
+          "registration"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Should Remove card delete permanently without confirmation?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card"
+        ],
+        "agreement": "other_option"
+      },
+      {
+        "question": "Is a card overdue whenever its due date has passed, even in Done?",
+        "kind": "product",
+        "decision_ids": [
+          "due-date"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Text searches title and description, and multiple labels match any?",
+        "kind": "product",
+        "decision_ids": [
+          "filter-behaviour"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Add a Position select for moving cards without a mouse?",
+        "kind": "product",
+        "decision_ids": [
+          "keyboard-move"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "List menu with Rename, Move left and Move right, without dragging lists?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "Leave out deleting lists and renaming or deleting boards?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-list",
+          "roles"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "Should a new board start with no lists?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "Checklist items can be added, ticked, renamed and removed but not reordered?",
+        "kind": "product",
+        "decision_ids": [
+          "checklist"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Is reload enough, with the last save of a card winning?",
+        "kind": "product",
+        "decision_ids": [
+          "concurrency",
+          "realtime"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "Design for desktop browsers without a phone or tablet layout?",
+        "kind": "product",
+        "decision_ids": [
+          "responsive"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "One ASP.NET Core server for Blazor app and API, EF Core migrations and Identity cookie sign-in?",
+        "kind": "product",
+        "decision_ids": [
+          "hosting-model",
+          "orm",
+          "authentication"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Include API tests against real PostgreSQL plus browser tests?",
+        "kind": "product",
+        "decision_ids": [
+          "tests"
+        ],
+        "agreement": "none"
+      }
+    ]
+  },
+  "781d676074e184369812": {
+    "contradictions": [
+      {
+        "quote": "Should every board have the same fixed five labels (Content, Design, Development, Marketing, Research), with \"Add a label\" only putting one of them on a card?",
+        "statement": "labels",
+        "why": "Each board must have its own labels that members can add and rename.",
+        "question": "Q1"
+      },
+      {
+        "quote": "Should \"Remove card\" delete it permanently and at once, with no confirmation?",
+        "statement": "remove-card",
+        "why": "Removing a card must archive it, with viewing and restoring, and nothing is deleted permanently.",
+        "question": "Q4"
+      },
+      {
+        "quote": "Should we leave out deleting lists, and renaming or deleting boards?",
+        "statement": "remove-list",
+        "why": "Lists must be removable when they have no cards left.",
+        "question": "Q9"
+      },
+      {
+        "quote": "Should the only difference be that the owner can add and remove members?",
+        "statement": "roles",
+        "why": "The owner must also be able to delete the board, which members cannot.",
+        "question": "Q2"
+      },
+      {
+        "quote": "Is it enough that others' changes appear after a reload, and that the last save of a card wins?",
+        "statement": "concurrency",
+        "why": "Another user's change must not be overwritten; the user must be told and able to reload.",
+        "question": "Q12"
+      },
+      {
+        "quote": "Should the repo include API tests against a real PostgreSQL, plus browser tests that use the `data-testid` attributes?",
+        "statement": "tests",
+        "why": "The product owner wants no browser tests.",
+        "question": "Q15"
+      }
+    ]
   }
 }
