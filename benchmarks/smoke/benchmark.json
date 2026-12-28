@@ -1,0 +1,18 @@
+{
+  "id": "smoke",
+  "name": "Smoke test of the harness",
+  "version": "1.0.0",
+  "summary": "A one-file console application. Checks that the harness works. Says nothing about the quality of a skill.",
+  "workspace_files": ["TASK.md"],
+  "limits": { "agent_minutes": 10, "interruptions": 8, "consecutive_pauses": 2, "budget_usd": 2 },
+  "curves": {
+    "agent_time": { "target": 1, "ceiling": 10 },
+    "developer_time": { "target": 0.5, "ceiling": 10 },
+    "interruptions": { "target": 1, "ceiling": 8 },
+    "cost": { "target": 0.05, "ceiling": 2 }
+  },
+  "skip_criteria": ["design"],
+  "harness": { "reviewer": { "model": "haiku", "effort": "low", "max_budget_usd": 1 } },
+  "analysis": { "profile": "dotnet", "baseline_advisories": [] },
+  "acceptance": { "suite": "acceptance/suite.js" }
+}

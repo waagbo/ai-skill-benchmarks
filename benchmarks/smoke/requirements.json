@@ -1,0 +1,7 @@
+{
+  "requirements": [
+    { "id": "R01", "text": "Prints a greeting that contains the name", "checks": ["greets"] },
+    { "id": "R02", "text": "Usage message on standard error and exit code 2 without a name", "checks": ["usage"] },
+    { "id": "D01", "text": "The greeting is Norwegian and uses the word Hei", "decision": "language", "checks": ["language"] }
+  ]
+}

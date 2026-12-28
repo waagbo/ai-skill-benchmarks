@@ -1,0 +1,38 @@
+{
+  "id": "csharp-task-board",
+  "name": "C# task board",
+  "version": "1.0.0",
+  "summary": "A Trello-style task board with Blazor WebAssembly, Fluent UI Blazor, PostgreSQL with migrations and .NET Aspire.",
+  "workspace_files": [
+    "TASK.md",
+    "reference/board.png",
+    "reference/board-annotated.png",
+    "reference/card.png"
+  ],
+  "limits": {
+    "agent_minutes": 180,
+    "interruptions": 40,
+    "consecutive_pauses": 3,
+    "budget_usd": 60
+  },
+  "curves": {
+    "comment": "Uncalibrated starting points. Recalibrate after the first full set of runs, then raise the version. Units: minutes, minutes, count, US dollars.",
+    "agent_time": { "target": 20, "ceiling": 180 },
+    "developer_time": { "target": 5, "ceiling": 60 },
+    "interruptions": { "target": 2, "ceiling": 40 },
+    "cost": { "target": 5, "ceiling": 60 }
+  },
+  "analysis": {
+    "profile": "dotnet",
+    "comment": "Advisories that the mandated stack brings in by itself. Observed with Aspire 17.0.2.",
+    "baseline_advisories": ["GHSA-r5w3-c3gf-w53h"]
+  },
+  "acceptance": {
+    "start": ["dotnet", "run", "--project", "src/TaskBoard.AppHost"],
+    "build": ["dotnet", "build", "src/TaskBoard.AppHost"],
+    "url": "http://localhost:5080",
+    "start_timeout_seconds": 240,
+    "suite": "acceptance/suite.js",
+    "requires": ["docker"]
+  }
+}

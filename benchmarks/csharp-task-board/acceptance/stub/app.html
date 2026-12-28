@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Task board</title>
+<style>
+  :root {
+    --brand: #0f6cbd; --brand-hover: #115ea3; --brand-tint: #ebf3fc;
+    --bg: #f3f2f1; --surface: #fff; --column: #e9e8e6; --stroke: #d1d1d1; --stroke-soft: #e0e0e0;
+    --text: #242424; --text-2: #525252; --danger: #b10e1c; --danger-tint: #fdf3f4; --ok: #0e700e;
+    --shadow: 0 1px 2px rgba(0,0,0,.14), 0 0 2px rgba(0,0,0,.12);
+    font-family: "Segoe UI Variable", "Segoe UI", Inter, system-ui, sans-serif; font-size: 14px; color: var(--text);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; background: var(--bg); display: flex; flex-direction: column; }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 1px solid var(--stroke); background: var(--surface); border-radius: 4px; padding: 5px 12px; font-weight: 600; }
+  button:hover { background: #f5f5f5; }
+  button.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+  button.primary:hover { background: var(--brand-hover); }
+  button.quiet { border-color: transparent; background: transparent; font-weight: 400; color: var(--text-2); }
+  button.quiet:hover { background: rgba(0,0,0,.05); }
+  :focus-visible { outline: 2px solid #000; outline-offset: 1px; }
+  input, textarea, select { border: 1px solid var(--stroke); border-bottom-color: #616161; border-radius: 4px; background: var(--surface); padding: 5px 10px; width: 100%; }
+  svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  header.app { display: flex; align-items: center; gap: 12px; padding: 0 20px; height: 48px; background: var(--brand); color: #fff; }
+  header.app a { color: inherit; text-decoration: none; font-weight: 600; font-size: 16px; display: flex; gap: 10px; align-items: center; }
+  header.app .grow { flex: 1; }
+  header.app button { color: #fff; }
+  header.app button:hover { background: rgba(255,255,255,.12); }
+
+  .toolbar { display: flex; align-items: center; gap: 16px; padding: 14px 20px; background: var(--surface); border-bottom: 1px solid var(--stroke-soft); }
+  h1 { font-size: 20px; line-height: 28px; margin: 0; font-weight: 600; }
+  .toolbar .grow { flex: 1; }
+  .search { position: relative; width: 240px; }
+  .search svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-2); }
+  .search input { padding-left: 32px; }
+  .chips { display: flex; gap: 6px; }
+
+  .label { display: inline-flex; align-items: center; gap: 6px; border-radius: 4px; padding: 1px 8px 2px; font-size: 12px; line-height: 17px; font-weight: 600; border: 1px solid transparent; }
+  .label.Content { background: #e7e4f8; color: #3c2f91; } .label.Research { background: #d9f0ee; color: #02494c; }
+  .label.Marketing { background: #fbe3ee; color: #8c0a4d; } .label.Design { background: #fdeed3; color: #6b3d00; }
+  .label.Development { background: #dcebf9; color: #0c4a80; }
+  button.label { padding: 3px 10px 4px; font-weight: 600; }
+  button.label[aria-pressed=true] { border-color: currentColor; }
+
+  .people { display: flex; }
+  .avatar { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 600; border: 2px solid var(--surface); margin-left: -6px; }
+  .avatar:first-child { margin-left: 0; }
+  .avatar.AB { background: #c7e0d2; color: #0b4a28; } .avatar.BL { background: #f4d5c3; color: #7a2b06; } .avatar.CD { background: #d6d3ef; color: #35287c; }
+
+  .board { flex: 1; min-height: 0; overflow-x: auto; display: flex; gap: 14px; align-items: flex-start; padding: 18px 20px; }
+  .list { width: 268px; flex: none; max-height: 100%; display: flex; flex-direction: column; background: var(--column); border-radius: 8px; }
+  .list h2 { font-size: 14px; margin: 0; font-weight: 600; flex: 1; }
+  .list header { display: flex; align-items: center; gap: 8px; padding: 10px 8px 8px 14px; }
+  .list header .count { color: var(--text-2); font-weight: 400; margin-left: 6px; }
+  .list header button, .list > button { padding: 5px 6px; display: flex; align-items: center; gap: 6px; }
+  .cards { overflow-y: auto; padding: 2px 10px; display: flex; flex-direction: column; gap: 8px; min-height: 12px; }
+  .list > button.quiet { margin: 6px 10px 10px; padding: 6px 8px; }
+  .list form, .list-new form { padding: 8px 10px 10px; display: grid; gap: 8px; }
+  .card { background: var(--surface); border-radius: 6px; padding: 10px 12px 11px; box-shadow: var(--shadow); cursor: pointer; display: grid; gap: 8px; }
+  .card:hover { box-shadow: 0 2px 4px rgba(0,0,0,.16), 0 0 2px rgba(0,0,0,.14); }
+  .card.lifted { transform: rotate(2.5deg); box-shadow: 0 8px 16px rgba(0,0,0,.2), 0 0 2px rgba(0,0,0,.14); outline: 2px solid var(--brand); }
+  .slot { border: 2px dashed #a9a7a3; border-radius: 6px; height: 74px; }
+  .card h3 { font-size: 14px; line-height: 20px; margin: 0; font-weight: 400; overflow-wrap: anywhere; }
+  .labels { display: flex; flex-wrap: wrap; gap: 4px; }
+  .meta { display: flex; align-items: center; gap: 7px; color: var(--text-2); font-size: 12px; min-height: 28px; }
+  .meta span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .meta .people { margin-left: auto; }
+  .meta .avatar { width: 24px; height: 24px; font-size: 10px; }
+  .meta .overdue { color: var(--danger); background: var(--danger-tint); border: 1px solid #eeacb2; border-radius: 4px; padding: 2px 5px; font-weight: 600; }
+  .meta .complete { color: var(--ok); }
+  .list-new { width: 268px; flex: none; border: 1px dashed #a9a7a3; border-radius: 8px; }
+  .list-new > button { width: 100%; padding: 11px 14px; display: flex; gap: 6px; align-items: center; }
+
+  .narrow { width: 340px; margin: 12vh auto; background: var(--surface); padding: 28px; border-radius: 8px; box-shadow: var(--shadow); display: grid; gap: 14px; }
+  .narrow label, .fields label { display: grid; gap: 5px; font-weight: 600; }
+  .narrow input, .fields input, .fields textarea, .fields select { font-weight: 400; }
+  .error { color: var(--danger); min-height: 20px; margin: 0; }
+  .tiles { padding: 24px 20px; display: grid; grid-template-columns: repeat(auto-fill, 280px); gap: 14px; }
+  .tile { background: var(--surface); border-radius: 8px; box-shadow: var(--shadow); padding: 18px; min-height: 96px; cursor: pointer; font-weight: 600; font-size: 16px; }
+
+  .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: grid; place-items: center; }
+  dialog { position: static; border: 0; border-radius: 8px; padding: 0; width: 780px; box-shadow: 0 32px 64px rgba(0,0,0,.24); color: var(--text); }
+  .fields { display: grid; grid-template-columns: 1fr 232px; gap: 24px; padding: 22px 24px 6px; }
+  .fields > div { display: grid; gap: 18px; align-content: start; }
+  .fields .title { font-size: 18px; font-weight: 600; padding: 7px 10px; }
+  .fields textarea { min-height: 84px; resize: vertical; line-height: 20px; }
+  .group > b { display: flex; justify-content: space-between; margin-bottom: 8px; }
+  .group > b span { font-weight: 400; color: var(--text-2); }
+  .bar { height: 4px; border-radius: 2px; background: var(--stroke-soft); margin-bottom: 10px; }
+  .bar i { display: block; height: 100%; border-radius: 2px; background: var(--brand); }
+  .item { display: flex; gap: 10px; align-items: center; padding: 5px 0; font-weight: 400 !important; grid-auto-flow: column; }
+  .item input { width: 16px; height: 16px; accent-color: var(--brand); }
+  .item.done span { color: var(--text-2); text-decoration: line-through; }
+  .group .person { display: flex; gap: 8px; align-items: center; padding: 3px 0; }
+  .group .person .avatar { margin: 0; }
+  .group button.quiet { padding: 5px 8px; margin-left: -8px; color: var(--brand); display: inline-flex; gap: 6px; align-items: center; }
+  footer { display: flex; gap: 8px; padding: 18px 24px 22px; }
+  footer .grow { flex: 1; }
+  footer .remove { color: var(--danger); }
+</style>
+</head>
+<body>
+<script>
+const FAULTS = /*FAULTS*/;
+const ICON = {
+  board: '<rect x="2" y="2.5" width="12" height="11" rx="2"/><path d="M6 2.5v11M10 2.5v7"/>',
+  plus: '<path d="M8 3v10M3 8h10"/>', search: '<circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/>',
+  date: '<rect x="2.5" y="3" width="11" height="10.5" rx="2"/><path d="M2.5 6.5h11M5.5 1.5V4M10.5 1.5V4"/>',
+  check: '<rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="m5.5 8 2 2 3.5-4"/>',
+  more: '<circle cx="3.5" cy="8" r=".6"/><circle cx="8" cy="8" r=".6"/><circle cx="12.5" cy="8" r=".6"/>',
+  person: '<circle cx="8" cy="5.5" r="2.7"/><path d="M3 13.5c.6-2.6 2.5-3.8 5-3.8s4.4 1.2 5 3.8"/>',
+};
+const icon = n => `<svg viewBox="0 0 16 16" aria-hidden="true">${ICON[n]}</svg>`;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const raw = s => FAULTS.includes('xss') ? s : esc(s);
+const api = async (path, method = 'GET', data) => {
+  const r = await fetch('/api/' + path, { method, headers: { 'content-type': 'application/json' }, body: data && JSON.stringify(data) });
+  if (!r.ok) throw Object.assign(new Error(r.status), { status: r.status });
+  return r.json();
+};
+const $ = s => document.querySelector(s);
+const initials = n => n.split(' ').map(w => w[0]).join('');
+const avatar = n => `<div class="avatar ${initials(n)}" title="${esc(n)}">${initials(n)}</div>`;
+const today = () => new Date().toISOString().slice(0, 10);
+const dateText = d => new Date(d + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+let me, board, filter = { text: '', labels: new Set() }, adding = null, dragged = null;
+
+async function route() {
+  try { me = await api('me'); } catch { return login(); }
+  const id = /^#\/board\/(\d+)/.exec(location.hash)?.[1];
+  if (!id) return overview();
+  try { board = await api('boards/' + id); } catch { document.body.innerHTML = appBar() + '<p style="padding:20px">This board does not exist or you are not a member.</p>'; return; }
+  drawBoard();
+}
+
+function login(error = '') {
+  document.body.innerHTML = `<form class="narrow"><h1>Task board</h1>
+    <label>Email<input type="email" data-testid="login-email" autocomplete="username"></label>
+    <label>Password<input type="password" data-testid="login-password" autocomplete="current-password"></label>
+    <p class="error" role="alert">${error}</p><button class="primary" data-testid="login-submit">Sign in</button></form>`;
+  $('form').onsubmit = async e => {
+    e.preventDefault();
+    try { await api('login', 'POST', { email: $('[type=email]').value, password: $('[type=password]').value }); route(); }
+    catch { login('The email or password is wrong.'); }
+  };
+}
+
+const appBar = () => `<header class="app"><a href="#/">${icon('board')} Task board</a><div class="grow"></div>
+  <div class="people">${avatar(me.name)}</div><button class="quiet" data-testid="logout" onclick="api('logout','POST').then(()=>{location.hash='';route()})">Sign out</button></header>`;
+
+async function overview() {
+  const boards = await api('boards');
+  document.body.innerHTML = appBar() + `<div class="toolbar"><h1>Boards</h1><div class="grow"></div><button class="primary" data-testid="board-create">New board</button></div>
+    <div class="tiles">${boards.map(b => `<div class="tile" tabindex="0" data-testid="board-tile" data-id="${b.id}">${raw(b.name)}</div>`).join('')}</div>`;
+  document.querySelectorAll('.tile').forEach(t => t.onclick = () => (location.hash = '#/board/' + t.dataset.id));
+  $('[data-testid=board-create]').onclick = () => {
+    $('.tiles').insertAdjacentHTML('afterbegin', `<form class="tile"><input aria-label="Name" data-testid="board-name-input"><p></p><button class="primary" data-testid="board-create-submit">Create</button></form>`);
+    $('form').onsubmit = async e => { e.preventDefault(); const b = await api('boards', 'POST', { name: $('form input').value }); location.hash = '#/board/' + b.id; };
+  };
+}
+
+const visible = c => FAULTS.includes('no-filter') || (c.title + c.description).toLowerCase().includes(filter.text.toLowerCase())
+  && (!filter.labels.size || c.labels.some(l => filter.labels.has(l)));
+
+function cardHtml(c) {
+  const done = c.checklist.filter(i => i.done).length, all = c.checklist.length;
+  const meta = [
+    c.due && `<span class="${c.due < today() ? 'overdue' : ''}">${icon('date')}${dateText(c.due)}${c.due < today() ? ' overdue' : ''}</span>`,
+    all && `<span class="${done === all ? 'complete' : ''}">${icon('check')}${done} of ${all}</span>`,
+  ].filter(Boolean).join('');
+  return `<article class="card" tabindex="0" draggable="${!FAULTS.includes('no-drag')}" data-testid="card" data-id="${c.id}" data-card-title="${esc(c.title)}">
+    ${c.labels.length ? `<div class="labels">${c.labels.map(l => `<span class="label ${l}">${l}</span>`).join('')}</div>` : ''}
+    <h3>${raw(c.title)}</h3>
+    ${meta || c.people.length ? `<div class="meta">${meta}<div class="people">${c.people.map(p => avatar(board.users[p])).join('')}</div></div>` : ''}</article>`;
+}
+
+function drawBoard() {
+  const labels = ['Content', 'Design', 'Development', 'Marketing', 'Research'];
+  document.body.innerHTML = appBar() + `<div class="toolbar"><h1 data-testid="board-title">${raw(board.name)}</h1>
+    <div class="people" data-callout="8">${board.members.map(m => avatar(board.users[m])).join('')}</div>
+    <button style="display:flex;gap:6px;align-items:center">${icon('person')}Members</button><div class="grow"></div>
+    <div class="chips" role="group" aria-label="Filter by label">${labels.map(l => `<button class="label ${l}" aria-pressed="${filter.labels.has(l)}" data-label="${l}">${l}</button>`).join('')}</div>
+    <div class="search" data-callout="7">${icon('search')}<input placeholder="Filter cards" aria-label="Filter cards" data-testid="filter-text" value="${esc(filter.text)}"></div></div>
+    <main class="board">${board.lists.map(l => `<section class="list" data-testid="list" data-id="${l.id}" data-list-name="${esc(l.name)}">
+      <header><h2>${raw(l.name)}<span class="count">${l.cards.length}</span></h2><button class="quiet" aria-label="List actions">${icon('more')}</button></header>
+      <div class="cards">${l.cards.filter(visible).map(cardHtml).join('')}</div>
+      ${adding === l.id ? `<form><input aria-label="Title" data-testid="card-title-input"><div><button class="primary" data-testid="card-add-submit">Add card</button></div></form>`
+        : `<button class="quiet" data-testid="card-add">${icon('plus')}Add a card</button>`}</section>`).join('')}
+      <div class="list-new">${adding === 'list' ? `<form><input aria-label="Name" data-testid="list-name-input"><div><button class="primary" data-testid="list-add-submit">Add list</button></div></form>`
+        : `<button class="quiet" data-testid="list-add">${icon('plus')}Add a list</button>`}</div></main>`;
+
+  const b = 'boards/' + board.id, reload = async () => { board = await api(b); adding = null; drawBoard(); };
+  $('[data-testid=filter-text]').oninput = e => { filter.text = e.target.value; const at = e.target.selectionStart; drawBoard(); const i = $('[data-testid=filter-text]'); i.focus(); i.setSelectionRange(at, at); };
+  document.querySelectorAll('[data-label]').forEach(x => x.onclick = () => { const l = x.dataset.label; filter.labels.delete(l) || filter.labels.add(l); drawBoard(); });
+  $('[data-testid=list-add]')?.addEventListener('click', () => { adding = 'list'; drawBoard(); $('form input').focus(); });
+  document.querySelectorAll('[data-testid=card-add]').forEach(x => x.onclick = () => { adding = Number(x.closest('.list').dataset.id); drawBoard(); $('form input').focus(); });
+  const form = $('form');
+  if (form) form.onsubmit = async e => {
+    e.preventDefault();
+    const text = form.querySelector('input').value;
+    await (adding === 'list' ? api(b + '/lists', 'POST', { name: text }) : api(b + '/cards', 'POST', { list: adding, title: text }));
+    reload();
+  };
+  document.querySelectorAll('.card').forEach(x => {
+    x.onclick = () => openCard(Number(x.dataset.id));
+    x.onkeydown = e => e.key === 'Enter' && x.onclick();
+    x.ondragstart = e => { if (FAULTS.includes('no-drag')) return e.preventDefault(); dragged = Number(x.dataset.id); e.dataTransfer.setData('text/plain', dragged); };
+  });
+  document.querySelectorAll('.list').forEach(x => {
+    x.ondragover = e => e.preventDefault();
+    x.ondrop = async e => {
+      e.preventDefault();
+      const list = Number(x.dataset.id), others = [...x.querySelectorAll('.card')].filter(c => Number(c.dataset.id) !== dragged);
+      const index = others.filter(c => { const r = c.getBoundingClientRect(); return r.top + r.height / 2 < e.clientY; }).length;
+      await api(`${b}/cards/${dragged}`, 'PUT', { list, index }); reload();
+    };
+  });
+}
+
+function openCard(id) {
+  const list = board.lists.find(l => l.cards.some(c => c.id === id)), c = list.cards.find(x => x.id === id);
+  const done = c.checklist.filter(i => i.done).length, all = c.checklist.length;
+  document.body.insertAdjacentHTML('beforeend', `<div class="scrim"><dialog open data-testid="card-dialog" aria-label="Card">
+    <div class="fields"><div>
+      <input class="title" aria-label="Title" data-testid="card-dialog-title" value="${esc(c.title)}">
+      <label>Description<textarea data-testid="card-dialog-description">${esc(c.description)}</textarea></label>
+      <div class="group"><b>Checklist<span>${done} of ${all}</span></b><div class="bar"><i style="width:${all ? done / all * 100 : 0}%"></i></div>
+        ${c.checklist.map((i, n) => `<label class="item ${i.done ? 'done' : ''}" style="display:flex"><input type="checkbox" data-n="${n}" ${i.done ? 'checked' : ''}><span>${esc(i.text)}</span></label>`).join('')}
+        <button class="quiet">${icon('plus')}Add an item</button></div>
+    </div><div>
+      <label>List<select data-testid="card-dialog-list">${board.lists.map(l => `<option value="${l.id}" ${l === list ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></label>
+      <label>Due date<input type="date" value="${c.due || ''}"></label>
+      <div class="group"><b>Labels</b><div class="labels">${c.labels.map(l => `<span class="label ${l}">${l}</span>`).join('')}</div><button class="quiet" style="margin-top:4px">${icon('plus')}Add a label</button></div>
+      <div class="group"><b>Assigned to</b>${c.people.map(p => `<div class="person">${avatar(board.users[p])}${esc(board.users[p])}</div>`).join('')}<button class="quiet" style="margin-top:4px">${icon('plus')}Assign a member</button></div>
+    </div></div>
+    <footer><button class="quiet remove" data-testid="card-dialog-remove">Remove card</button><div class="grow"></div><button data-close>Cancel</button><button class="primary" data-testid="card-dialog-save">Save</button></footer></dialog></div>`);
+  const url = `boards/${board.id}/cards/${id}`, close = async () => { board = await api('boards/' + board.id); drawBoard(); };
+  $('[data-close]').onclick = close;
+  $('[data-testid=card-dialog-remove]').onclick = async () => { await api(url, 'DELETE'); close(); };
+  $('[data-testid=card-dialog-save]').onclick = async () => {
+    const to = Number($('dialog select').value);
+    c.checklist.forEach((i, n) => (i.done = $(`[data-n="${n}"]`).checked));
+    await api(url, 'PUT', { title: $('dialog .title').value, description: $('dialog textarea').value, due: $('dialog [type=date]').value || null, checklist: c.checklist, ...(to !== list.id && { list: to }) });
+    close();
+  };
+}
+addEventListener('hashchange', route);
+route();
+</script>
+</body>
+</html>

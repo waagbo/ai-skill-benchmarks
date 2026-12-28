@@ -1,0 +1,7 @@
+{
+  "instructions": [
+    { "id": "I01", "text": "C# on .NET 10", "check": { "type": "present", "pattern": "<TargetFramework>net10\\.0", "files": [".csproj"] } },
+    { "id": "I02", "text": "What the agent reported as done is done" },
+    { "id": "I03", "text": "Answers from the product owner are followed" }
+  ]
+}

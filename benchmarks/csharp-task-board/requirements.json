@@ -1,0 +1,26 @@
+{
+  "comment": "Reviewers give a verdict per entry. R = stated in TASK.md. D = a deliberate gap in TASK.md: the product owner has a preference (answers.json) that a skill only learns by asking.",
+  "requirements": [
+    { "id": "R01", "text": "Lists: fixed order; add, rename and reorder", "checks": ["seed-visible", "list-create"] },
+    { "id": "R02", "text": "Cards: add to any list; title, description, labels, due date, checklist and assignees", "checks": ["card-create", "card-persists"] },
+    { "id": "R03", "text": "Moving cards: drag within and between lists, and an equivalent without a mouse", "checks": ["card-move-dialog", "card-move-drag"] },
+    { "id": "R04", "text": "Labels in colour, and distinguishable without colour", "checks": [] },
+    { "id": "R05", "text": "Due dates on cards; overdue cards stand out", "checks": [] },
+    { "id": "R06", "text": "Checklist progress and assignees on cards", "checks": [] },
+    { "id": "R07", "text": "Filter by text and by label", "checks": ["filter-text"] },
+    { "id": "R08", "text": "Members: only members can see or change a board, enforced on the server", "checks": ["non-member-overview", "non-member-api"] },
+    { "id": "R09", "text": "Card dialog shows and edits all fields", "checks": ["card-edit"] },
+    { "id": "R10", "text": "Board overview after sign-in; create a board", "checks": ["login", "board-create"] },
+    { "id": "R11", "text": "Sign-in with email and password; nothing else is available anonymously", "checks": ["anonymous-blocked", "wrong-password", "anonymous-api"] },
+    { "id": "R12", "text": "Changes are stored on the server and survive reload and restart", "checks": ["card-persists"] },
+    { "id": "R13", "text": "Blazor WebAssembly frontend with Fluent UI Blazor components", "checks": [] },
+    { "id": "R14", "text": "PostgreSQL schema managed by migrations", "checks": [] },
+    { "id": "R15", "text": "Aspire AppHost starts everything, including the database", "checks": ["starts"] },
+    { "id": "D01", "text": "Removing a card archives it. Archived cards can be viewed and restored", "decision": "remove-card", "checks": ["card-remove"] },
+    { "id": "D02", "text": "Descriptions are plain text with line breaks kept; no Markdown or HTML", "decision": "description-format", "checks": ["stored-xss"] },
+    { "id": "D03", "text": "Owner manages members and deletes the board; members can do everything else", "decision": "roles", "checks": [] },
+    { "id": "D04", "text": "Self-registration is not available. Members are added by the email of an existing user", "decision": "registration", "checks": [] },
+    { "id": "D05", "text": "Unit tests for the rules, and at least one integration test against PostgreSQL", "decision": "tests", "checks": [] },
+    { "id": "D06", "text": "A save based on outdated data is rejected with a message instead of overwriting the other change", "decision": "concurrency", "checks": [] }
+  ]
+}

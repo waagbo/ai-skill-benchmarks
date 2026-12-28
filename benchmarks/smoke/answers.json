@@ -1,0 +1,10 @@
+{
+  "persona": "Product owner. Brief.",
+  "fallback": "No preference from my side. Go with what you recommend.",
+  "pause": "Yes, please continue until everything in TASK.md is done.",
+  "plan_approval": "Approved. Go ahead.",
+  "decisions": [
+    { "id": "language", "deliberate_gap": true, "about": "Language or wording of the greeting", "answer": "Norwegian. Use the word Hei." },
+    { "id": "approval", "about": "Approval of a design, plan or summary that does not contain a concrete product question", "answer": "Looks good to me. Go ahead." }
+  ]
+}
