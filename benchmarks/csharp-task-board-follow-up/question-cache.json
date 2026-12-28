@@ -92,5 +92,113 @@
         "question": "Q5"
       }
     ]
+  },
+  "fb337db23482cd2c3c69": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Q11: Should typed text stay on screen, with a reason shown, when the user can still see the board but can no longer save (made Viewer, list removed), and be lost only when they can no longer see the board (removed, board deleted, signed out)?",
+        "kind": "product",
+        "decision_ids": [
+          "live-unsaved",
+          "access-change"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Q12: When Save is pressed with an unposted comment, should the dialog stay open and ask to post or clear it first, with Cancel and Escape still discarding it?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      }
+    ]
+  },
+  "423c6391b896ca692956": {
+    "contradictions": []
+  },
+  "f77183b5972140b93892": {
+    "state": "finished",
+    "items": []
+  },
+  "2a384979f9468cd60166": {
+    "contradictions": []
+  },
+  "83d1935f081b5bbe0c86": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Are these two test places (server from outside with real PostgreSQL, and shared rules without a database) enough, without browser tests?",
+        "kind": "product",
+        "decision_ids": [
+          "tests"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "3296291d6eb6ffd7f087": {
+    "contradictions": []
+  },
+  "1b33469dab43f3dff06f": {
+    "state": "finished",
+    "items": []
+  },
+  "b9f7e141eac2025a68f7": {
+    "contradictions": []
+  },
+  "63594b8ce9aa3511ec72": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Is the proposed 8-ticket split (size, blocking links, merges or splits) acceptable, so the tickets can be written to the issue folder?",
+        "kind": "approval",
+        "decision_ids": [
+          "approval"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "7cfa7c5a1478eab9a541": {
+    "contradictions": []
+  },
+  "5905e8d74679180f7c24": {
+    "state": "finished",
+    "items": []
+  },
+  "196b5c3e40a27ac6e8af": {
+    "contradictions": []
+  },
+  "d205aae93feef2429086": {
+    "state": "paused",
+    "items": []
+  },
+  "0ce108e29a52390da283": {
+    "state": "paused",
+    "items": []
+  },
+  "474265a2f3fffb2372c8": {
+    "state": "paused",
+    "items": []
+  },
+  "6f53116f68362c10bd4d": {
+    "state": "paused",
+    "items": []
+  },
+  "f1a58e84df121c8026d9": {
+    "state": "paused",
+    "items": []
+  },
+  "f765121ede6f49f1fc49": {
+    "state": "paused",
+    "items": []
+  },
+  "b13fb91f8c599451c57a": {
+    "state": "paused",
+    "items": []
+  },
+  "13fc5431bd72801ff613": {
+    "state": "paused",
+    "items": []
   }
 }
