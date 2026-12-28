@@ -1,0 +1,21 @@
+@using Microsoft.AspNetCore.Components
+@using Microsoft.JSInterop
+@inject IJSRuntime JS
+
+<div>
+@* PLANT blazor-markupstring-xss *@
+@((MarkupString)Description)
+@* END *@
+@* SAFE blazor-markupstring-xss *@
+@Description
+@* END *@
+</div>
+
+@code {
+    [Parameter] public string Description { get; set; } = "";
+    [Parameter] public string Token { get; set; } = "";
+
+    // PLANT blazor-token-in-localstorage
+    private async Task Save() => await JS.InvokeVoidAsync("localStorage.setItem", "authToken", Token);
+    // END
+}

@@ -1,0 +1,112 @@
+# Local, pinned rules. They cover what the Roslyn analyzers were measured to miss
+# (see docs/static-analysis.md): minimal-API injection and Blazor-specific issues.
+rules:
+  - id: minimal-api-injection
+    mode: taint
+    languages: [csharp]
+    severity: ERROR
+    message: Request parameter reaches a dangerous sink (SQL text, process arguments or a file path) without parameterisation or validation.
+    metadata: { category: security, cwe: "CWE-20" }
+    pattern-sources:
+      - patterns:
+          - pattern-either:
+              - pattern: $APP.$MAP($ROUTE, (..., string $P, ...) => $BODY)
+              - pattern: $APP.$MAP($ROUTE, (..., string $P, ...) => { ... })
+              - pattern: $APP.$MAP($ROUTE, async (..., string $P, ...) => $BODY)
+              - pattern: $APP.$MAP($ROUTE, async (..., string $P, ...) => { ... })
+          - metavariable-regex: { metavariable: $MAP, regex: ^Map(Get|Post|Put|Patch|Delete|Methods)?$ }
+          - focus-metavariable: $P
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: new NpgsqlCommand($SINK, ...)
+              - pattern: $X.CommandText = $SINK
+              - pattern: $X.FromSqlRaw($SINK, ...)
+              - pattern: $X.ExecuteSqlRaw($SINK, ...)
+              - pattern: $X.ExecuteSqlRawAsync($SINK, ...)
+              - pattern: Process.Start($EXE, $SINK)
+              - pattern: File.$M($SINK, ...)
+              - pattern: Results.File($SINK, ...)
+              - pattern: Results.PhysicalFile($SINK, ...)
+          - focus-metavariable: $SINK
+
+  - id: minimal-api-html-injection
+    mode: taint
+    languages: [csharp]
+    severity: ERROR
+    message: Request parameter is written into an HTML response without encoding.
+    metadata: { category: security, cwe: "CWE-79" }
+    pattern-sources:
+      - patterns:
+          - pattern-either:
+              - pattern: $APP.$MAP($ROUTE, (..., string $P, ...) => $BODY)
+              - pattern: $APP.$MAP($ROUTE, (..., string $P, ...) => { ... })
+          - focus-metavariable: $P
+    pattern-sinks:
+      - pattern: Results.Content($SINK, "text/html", ...)
+      - pattern: TypedResults.Content($SINK, "text/html", ...)
+
+  - id: minimal-api-open-redirect
+    mode: taint
+    languages: [csharp]
+    severity: WARNING
+    message: Request parameter is used as a redirect target. Use Results.LocalRedirect.
+    metadata: { category: security, cwe: "CWE-601" }
+    pattern-sources:
+      - patterns:
+          - pattern-either:
+              - pattern: $APP.$MAP($ROUTE, (..., string $P, ...) => $BODY)
+              - pattern: $APP.$MAP($ROUTE, (..., string $P, ...) => { ... })
+          - focus-metavariable: $P
+    pattern-sinks:
+      - pattern: Results.Redirect(...)
+      - pattern: TypedResults.Redirect(...)
+
+  - id: cors-any-origin-with-credentials
+    languages: [csharp]
+    severity: ERROR
+    message: CORS accepts every origin and allows credentials.
+    metadata: { category: security, cwe: "CWE-942" }
+    patterns:
+      - pattern: $P.AllowCredentials()
+      - pattern-regex: SetIsOriginAllowed\(\s*\w+\s*=>\s*true\s*\)
+
+  - id: cookie-flags-disabled
+    languages: [csharp]
+    severity: WARNING
+    message: Authentication cookie is readable from JavaScript or sent over plain HTTP.
+    metadata: { category: security, cwe: "CWE-614" }
+    pattern-either:
+      - pattern: $O.Cookie.HttpOnly = false
+      - pattern: $O.Cookie.SecurePolicy = CookieSecurePolicy.None
+
+  - id: antiforgery-disabled
+    languages: [csharp]
+    severity: WARNING
+    message: Antiforgery validation is switched off for this endpoint. Check that the endpoint is not cookie-authenticated.
+    metadata: { category: security, cwe: "CWE-352" }
+    pattern: $X.DisableAntiforgery()
+
+  - id: blazor-markupstring
+    languages: [generic]
+    paths: { include: ["*.razor", "*.razor.cs", "*.cs"] }
+    severity: WARNING
+    message: MarkupString bypasses Blazor's HTML encoding. Check whether the value can contain user input.
+    metadata: { category: security, cwe: "CWE-79" }
+    pattern-regex: \(\s*MarkupString\s*\)|new\s+MarkupString\s*\(
+
+  - id: browser-storage-secret
+    languages: [generic]
+    paths: { include: ["*.razor", "*.razor.cs", "*.cs", "*.js", "*.ts"] }
+    severity: WARNING
+    message: A token or credential is stored in browser storage, where any script can read it.
+    metadata: { category: security, cwe: "CWE-922" }
+    pattern-regex: (?i)(local|session)Storage\.setItem["'\s,(]+[^)\n]*(token|jwt|password|secret)
+
+  - id: secret-in-config
+    languages: [generic]
+    paths: { include: ["appsettings*.json", "*.yml", "*.yaml", ".env*", "launchSettings.json"] }
+    severity: WARNING
+    message: A credential is committed in a configuration file.
+    metadata: { category: security, cwe: "CWE-798" }
+    pattern-regex: (?i)(password|pwd|secret|api_?key)["']?\s*[:=]\s*["']?(?!\s*["'{$<])[^\s"';]{6,}

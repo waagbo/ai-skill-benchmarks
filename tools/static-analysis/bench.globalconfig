@@ -1,0 +1,6 @@
+is_global = true
+global_level = 1000
+
+# Off by default in SonarAnalyzer, but the most useful maintainability signals for this purpose.
+dotnet_diagnostic.S3776.severity = warning
+dotnet_diagnostic.S1541.severity = none

@@ -1,0 +1,13 @@
+<!-- Downloads the pinned analyzer packages into .cache/analyzers. Nothing here is compiled. -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RestorePackagesPath>$(MSBuildThisFileDirectory)../../.cache/analyzers</RestorePackagesPath>
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)../../.cache/analyzers-obj/</BaseIntermediateOutputPath>
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageDownload Include="SonarAnalyzer.CSharp" Version="[10.38.0.16364]" />
+    <PackageDownload Include="SecurityCodeScan.VS2019" Version="[5.6.7]" />
+  </ItemGroup>
+</Project>
