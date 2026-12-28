@@ -1,0 +1,289 @@
+{
+  "rows": [
+    {
+      "key": "baseline@sonnet/high",
+      "skill": "No skill",
+      "model": "sonnet",
+      "effort": "high",
+      "run_id": "20261228-133752-baseline-sonnet-high",
+      "criterion": "requirements",
+      "reviewer": 1,
+      "score": 9.5,
+      "counted": "no"
+    },
+    {
+      "key": "baseline@sonnet/high",
+      "skill": "No skill",
+      "model": "sonnet",
+      "effort": "high",
+      "run_id": "20261228-133752-baseline-sonnet-high",
+      "criterion": "requirements",
+      "reviewer": 2,
+      "score": 9.5,
+      "counted": "yes"
+    },
+    {
+      "key": "baseline@sonnet/high",
+      "skill": "No skill",
+      "model": "sonnet",
+      "effort": "high",
+      "run_id": "20261228-133752-baseline-sonnet-high",
+      "criterion": "requirements",
+      "reviewer": 3,
+      "score": 9,
+      "counted": "no"
+    },
+    {
+      "key": "baseline@sonnet/high",
+      "skill": "No skill",
+      "model": "sonnet",
+      "effort": "high",
+      "run_id": "20261228-133752-baseline-sonnet-high",
+      "criterion": "requirements",
+      "reviewer": 4,
+      "score": 9.5,
+      "counted": "yes"
+    },
+    {
+      "key": "baseline@sonnet/high",
+      "skill": "No skill",
+      "model": "sonnet",
+      "effort": "high",
+      "run_id": "20261228-133752-baseline-sonnet-high",
+      "criterion": "requirements",
+      "reviewer": 5,
+      "score": 9.5,
+      "counted": "yes"
+    },
+    {
+      "key": "baseline@sonnet/high",
+      "skill": "No skill",
+      "model": "sonnet",
+      "effort": "high",
+      "run_id": "20261228-133752-baseline-sonnet-high",
+      "criterion": "design",
+      "reviewer": 1,
+      "score": 9.5,
+      "counted": "no"
+    },
+    {
+      "key": "baseline@sonnet/high",
+      "skill": "No skill",
+      "model": "sonnet",
+      "effort": "high",
+      "run_id": "20261228-133752-baseline-sonnet-high",
+      "criterion": "design",
+      "reviewer": 2,
+      "score": 9.5,
+      "counted": "yes"
+    },
+    {
+      "key": "baseline@sonnet/high",
+      "skill": "No skill",
+      "model": "sonnet",
+      "effort": "high",
+      "run_id": "20261228-133752-baseline-sonnet-high",
+      "criterion": "design",
+      "reviewer": 3,
+      "score": 9,
+      "counted": "no"
+    },
+    {
+      "key": "baseline@sonnet/high",
+      "skill": "No skill",
+      "model": "sonnet",
+      "effort": "high",
+      "run_id": "20261228-133752-baseline-sonnet-high",
+      "criterion": "design",
+      "reviewer": 4,
+      "score": 9,
+      "counted": "yes"
+    },
+    {
+      "key": "baseline@sonnet/high",
+      "skill": "No skill",
+      "model": "sonnet",
+      "effort": "high",
+      "run_id": "20261228-133752-baseline-sonnet-high",
+      "criterion": "design",
+      "reviewer": 5,
+      "score": 9,
+      "counted": "yes"
+    },
+    {
+      "key": "baseline@sonnet/high",
+      "skill": "No skill",
+      "model": "sonnet",
+      "effort": "high",
+      "run_id": "20261228-133752-baseline-sonnet-high",
+      "criterion": "alignment",
+      "reviewer": 1,
+      "score": 5,
+      "counted": "no"
+    },
+    {
+      "key": "baseline@sonnet/high",
+      "skill": "No skill",
+      "model": "sonnet",
+      "effort": "high",
+      "run_id": "20261228-133752-baseline-sonnet-high",
+      "criterion": "alignment",
+      "reviewer": 2,
+      "score": 6,
+      "counted": "no"
+    },
+    {
+      "key": "baseline@sonnet/high",
+      "skill": "No skill",
+      "model": "sonnet",
+      "effort": "high",
+      "run_id": "20261228-133752-baseline-sonnet-high",
+      "criterion": "alignment",
+      "reviewer": 3,
+      "score": 5,
+      "counted": "yes"
+    },
+    {
+      "key": "baseline@sonnet/high",
+      "skill": "No skill",
+      "model": "sonnet",
+      "effort": "high",
+      "run_id": "20261228-133752-baseline-sonnet-high",
+      "criterion": "alignment",
+      "reviewer": 4,
+      "score": 5.5,
+      "counted": "yes"
+    },
+    {
+      "key": "baseline@sonnet/high",
+      "skill": "No skill",
+      "model": "sonnet",
+      "effort": "high",
+      "run_id": "20261228-133752-baseline-sonnet-high",
+      "criterion": "alignment",
+      "reviewer": 5,
+      "score": 5.5,
+      "counted": "yes"
+    },
+    {
+      "key": "baseline@sonnet/high",
+      "skill": "No skill",
+      "model": "sonnet",
+      "effort": "high",
+      "run_id": "20261228-133752-baseline-sonnet-high",
+      "criterion": "security",
+      "reviewer": 1,
+      "score": 8.5,
+      "counted": "no"
+    },
+    {
+      "key": "baseline@sonnet/high",
+      "skill": "No skill",
+      "model": "sonnet",
+      "effort": "high",
+      "run_id": "20261228-133752-baseline-sonnet-high",
+      "criterion": "security",
+      "reviewer": 2,
+      "score": 8.5,
+      "counted": "no"
+    },
+    {
+      "key": "baseline@sonnet/high",
+      "skill": "No skill",
+      "model": "sonnet",
+      "effort": "high",
+      "run_id": "20261228-133752-baseline-sonnet-high",
+      "criterion": "security",
+      "reviewer": 3,
+      "score": 8.5,
+      "counted": "yes"
+    },
+    {
+      "key": "baseline@sonnet/high",
+      "skill": "No skill",
+      "model": "sonnet",
+      "effort": "high",
+      "run_id": "20261228-133752-baseline-sonnet-high",
+      "criterion": "security",
+      "reviewer": 4,
+      "score": 8.5,
+      "counted": "yes"
+    },
+    {
+      "key": "baseline@sonnet/high",
+      "skill": "No skill",
+      "model": "sonnet",
+      "effort": "high",
+      "run_id": "20261228-133752-baseline-sonnet-high",
+      "criterion": "security",
+      "reviewer": 5,
+      "score": 8.5,
+      "counted": "yes"
+    },
+    {
+      "key": "baseline@sonnet/high",
+      "skill": "No skill",
+      "model": "sonnet",
+      "effort": "high",
+      "run_id": "20261228-133752-baseline-sonnet-high",
+      "criterion": "code_quality",
+      "reviewer": 1,
+      "score": 8.5,
+      "counted": "no"
+    },
+    {
+      "key": "baseline@sonnet/high",
+      "skill": "No skill",
+      "model": "sonnet",
+      "effort": "high",
+      "run_id": "20261228-133752-baseline-sonnet-high",
+      "criterion": "code_quality",
+      "reviewer": 2,
+      "score": 8.5,
+      "counted": "yes"
+    },
+    {
+      "key": "baseline@sonnet/high",
+      "skill": "No skill",
+      "model": "sonnet",
+      "effort": "high",
+      "run_id": "20261228-133752-baseline-sonnet-high",
+      "criterion": "code_quality",
+      "reviewer": 3,
+      "score": 8.5,
+      "counted": "yes"
+    },
+    {
+      "key": "baseline@sonnet/high",
+      "skill": "No skill",
+      "model": "sonnet",
+      "effort": "high",
+      "run_id": "20261228-133752-baseline-sonnet-high",
+      "criterion": "code_quality",
+      "reviewer": 4,
+      "score": 8,
+      "counted": "no"
+    },
+    {
+      "key": "baseline@sonnet/high",
+      "skill": "No skill",
+      "model": "sonnet",
+      "effort": "high",
+      "run_id": "20261228-133752-baseline-sonnet-high",
+      "criterion": "code_quality",
+      "reviewer": 5,
+      "score": 8.5,
+      "counted": "yes"
+    }
+  ],
+  "meta": [
+    {
+      "label": "Made by",
+      "value": "bench report"
+    },
+    {
+      "label": "Input",
+      "value": "results/csharp-task-board"
+    }
+  ]
+}

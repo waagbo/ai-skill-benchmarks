@@ -1,0 +1,104 @@
+{
+  "title": "C# task board: skill benchmark",
+  "datasets": {
+    "leaderboard": {
+      "title": "Leaderboard",
+      "description": "Total and score per criterion for every combination of skill, model and effort.",
+      "source": {
+        "kind": "file",
+        "url": "",
+        "name": "leaderboard.json",
+        "format": "json"
+      },
+      "fixed": true
+    },
+    "measured": {
+      "title": "Time, questions and cost",
+      "description": "Averages per run, measured by the harness.",
+      "source": {
+        "kind": "file",
+        "url": "",
+        "name": "measured.json",
+        "format": "json"
+      },
+      "fixed": true
+    },
+    "activity": {
+      "title": "Agent time by activity",
+      "description": "Average minutes per run and activity, from the event log.",
+      "source": {
+        "kind": "file",
+        "url": "",
+        "name": "activity.json",
+        "format": "json"
+      },
+      "fixed": true
+    },
+    "reviews": {
+      "title": "Individual reviews",
+      "description": "Every score from every blind reviewer, and whether it counted.",
+      "source": {
+        "kind": "file",
+        "url": "",
+        "name": "reviews.json",
+        "format": "json"
+      },
+      "fixed": true
+    },
+    "requirements": {
+      "title": "Unmet requirements",
+      "description": "Requirements that most reviewers judged partial or missing.",
+      "source": {
+        "kind": "file",
+        "url": "",
+        "name": "requirements.json",
+        "format": "json"
+      },
+      "fixed": true
+    },
+    "deviations": {
+      "title": "Deviations from instructions",
+      "description": "Explicit instructions that most reviewers judged not followed.",
+      "source": {
+        "kind": "file",
+        "url": "",
+        "name": "deviations.json",
+        "format": "json"
+      },
+      "fixed": true
+    },
+    "similarity": {
+      "title": "Similarity between runs",
+      "description": "Measured overlap between repeated runs, in percent.",
+      "source": {
+        "kind": "file",
+        "url": "",
+        "name": "similarity.json",
+        "format": "json"
+      },
+      "fixed": true
+    },
+    "runs": {
+      "title": "Runs",
+      "description": "Every run with its total, acceptance checks, and the model and effort that served it.",
+      "source": {
+        "kind": "file",
+        "url": "",
+        "name": "runs.json",
+        "format": "json"
+      },
+      "fixed": true
+    },
+    "excluded": {
+      "title": "Runs left out",
+      "description": "Runs that are not comparable, with the reason.",
+      "source": {
+        "kind": "file",
+        "url": "",
+        "name": "excluded.json",
+        "format": "json"
+      },
+      "fixed": true
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "rows": [
+    {
+      "key": "baseline@sonnet/high",
+      "skill": "No skill",
+      "model": "sonnet",
+      "effort": "high",
+      "run_id": "20261228-133752-baseline-sonnet-high",
+      "instruction": "Interactive elements are Fluent UI components, not hand-made HTML that looks like them",
+      "verdict": "Not reported by the agent",
+      "votes": "5 of 5"
+    }
+  ],
+  "meta": [
+    {
+      "label": "Made by",
+      "value": "bench report"
+    },
+    {
+      "label": "Input",
+      "value": "results/csharp-task-board"
+    }
+  ]
+}

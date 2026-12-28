@@ -1,0 +1,13 @@
+{
+  "rows": [],
+  "meta": [
+    {
+      "label": "Made by",
+      "value": "bench report"
+    },
+    {
+      "label": "Input",
+      "value": "results/csharp-task-board"
+    }
+  ]
+}

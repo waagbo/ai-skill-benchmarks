@@ -1,0 +1,38 @@
+{
+  "rows": [
+    {
+      "key": "baseline@sonnet/high",
+      "skill": "No skill",
+      "model": "sonnet",
+      "effort": "high",
+      "rank": 1,
+      "overall": 82.4,
+      "lowest_run": 82.4,
+      "highest_run": 82.4,
+      "runs": 1,
+      "status": "Provisional",
+      "lift": null,
+      "requirements": 9.5,
+      "design": 9.17,
+      "alignment": 5.33,
+      "security": 8.5,
+      "code_quality": 8.5,
+      "repeatability": null,
+      "agent_time": 6.83,
+      "developer_time": 10.0,
+      "interruptions": 10.0,
+      "question_accuracy": 4.0,
+      "cost": 10.0
+    }
+  ],
+  "meta": [
+    {
+      "label": "Made by",
+      "value": "bench report"
+    },
+    {
+      "label": "Input",
+      "value": "results/csharp-task-board"
+    }
+  ]
+}
