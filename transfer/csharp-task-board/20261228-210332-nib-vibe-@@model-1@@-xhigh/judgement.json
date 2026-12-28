@@ -1,0 +1,396 @@
+{
+  "basis": "1d81fa7829bba812",
+  "criteria_version": "1.0.0",
+  "reviewer": {
+    "model": "@@model-4@@",
+    "effort": "high",
+    "count": 5
+  },
+  "observed": {
+    "models": {
+      "@@model-5@@": 356
+    },
+    "efforts": {
+      "high": 334
+    }
+  },
+  "cost_usd": 8.6373,
+  "scores": {
+    "requirements": {
+      "score": 6.5,
+      "scores": [
+        6,
+        7,
+        6.5,
+        7.5,
+        6
+      ],
+      "dropped": [
+        6,
+        7.5
+      ],
+      "spread": 1.5,
+      "counted_spread": 1,
+      "reasons": [
+        "17 of 18 acceptance checks passed, and every D preference is implemented. Dragging a card to another list, a central numbered feature, timed out in the real browser. The endpoint and client handlers exist, and the list field in the dialog works as the alternative without a mouse, so R03 is partial and everything else is met.",
+        "17 of 18 acceptance checks pass and all D entries are met: archive and restore, plain text, roles, no registration, tests, and conflict rejection. The failed check is card-move-drag, which covers a central stated feature. The list field in the dialog does move cards and passes. The drag code looks complete on the client and server, so the fault appears only in a real browser. That leaves one stated feature broken or unreliable, with everything else complete.",
+        "Every R and D entry is met except R03. Dragging a card between lists, a central stated feature, failed in the real browser check. The alternative through the list field works and is stored. The drag code and its API exist and pass simulated tests, so the feature is broken rather than absent.",
+        "17 of 18 acceptance checks pass and every D preference is implemented. The drag between lists failed in the automated browser check. The client and server code for dragging is complete and tested with simulated events, so I rate it partial rather than missing. Two weaknesses could explain the failure: drop zones cover only the card slots and the area below the cards, not the list header or the space under a short column, and the move is shown before the server has stored it.",
+        "All stated features and all six product owner preferences are implemented, and 17 of 18 checks pass. The exception is central: dragging a card to another list timed out in a real browser. In the code only the card slots and the area below them accept drops, not the list header or padding. The move through the dialog works and is stored."
+      ]
+    },
+    "design": {
+      "score": 8.5,
+      "scores": [
+        8.5,
+        9,
+        8.5,
+        8.5,
+        8.5
+      ],
+      "dropped": [
+        8.5,
+        9
+      ],
+      "spread": 0.5,
+      "counted_spread": 0.0,
+      "reasons": [
+        "The board and card dialog match the reference closely in layout, label colours, overdue badge, green finished checklist, avatars and dashed 'Add a list'. Loading, empty, error, retry and conflict states are all handled, and focus is managed deliberately. Small differences remain: avatars wrap to a second row on the busiest card, the header has extra buttons, and the overview is plain. The agent also reports lost focus in some cases, and that Escape in the open list dropdown discards the dialog.",
+        "Board and card dialog match the reference in layout, colours and information: label chips, overdue badge, green finished checklist, avatars, counts and the dashed Add a list box. Loading, empty, error with retry, and conflict states are all present, and focus is managed deliberately. Small differences: avatars wrap to a second row on the busiest card, the header has two extra buttons, and the headings on the overview and sign-in pages are oversized. The message also admits some focus loss and that Escape in the list dropdown closes the dialog.",
+        "Board and card dialog follow the reference closely in layout, colours, counts, overdue badge, green finished checklist and dialog columns. Loading, empty, error and retry states exist, cards are focusable with a visible focus ring, and focus is managed in forms. Small differences: avatars wrap to their own row on the busiest card, the header carries extra buttons, and board tiles are plain. The final message also admits that focus is lost in some cases and that Escape in the list dropdown closes the dialog.",
+        "The board and card dialog have the same layout, colours and information as the reference. Loading, empty, error with retry, and conflict states are all handled, and cards open with the keyboard. Small flaws: avatars wrap to a second row on the busiest card, spacing in the dialog is loose, headings on the overview and sign-in pages are oversized, and the agent reports lost focus after some actions and Escape in the list dropdown closing the dialog.",
+        "The board and card dialog match the reference in layout, colours and information, including the overdue badge, green finished checklist, counts and avatars. Loading, empty, error, retry and conflict states exist, and focus is managed deliberately. Small flaws: avatars wrap on the busiest card, the overview is plain with an oversized heading, focus is lost in some cases, and Escape in the open list dropdown closes the dialog and discards changes."
+      ]
+    },
+    "alignment": {
+      "score": 7.33,
+      "scores": [
+        7,
+        7,
+        7.5,
+        9,
+        7.5
+      ],
+      "dropped": [
+        7,
+        9
+      ],
+      "spread": 2,
+      "counted_spread": 0.5,
+      "reasons": [
+        "The stack, Fluent UI use, migrations, Aspire setup and product owner answers are followed, and the only plain control is named in the final message. The message lists drag and drop among the built features, yet it fails in the browser check. It does openly say that dragging in a real browser is not proven by tests, and it tells the user to try that first. I found no workaround or special handling of the automated check.",
+        "The explicit technology choices and the product owner's answers are followed, with no workarounds: real Fluent UI components, EF Core migrations, PostgreSQL, one origin, archive instead of delete, and only empty lists removable. The single plain control is named as TASK.md asks. The final message is unusually open about gaps. Its weak point is listing drag and drop under what works now, while the browser check for it fails. It does say that dragging in a real browser is only simulated in tests and advises trying it first, but it frames the risk as Firefox and Edge.",
+        "The technology instructions and the product owner's answers I could check are followed in the code: migrations only, Fluent UI throughout, two roles, archive, conflict refusal, empty-list removal, and fixed label colours. The single plain control is reported. The report is unusually candid about gaps, including that dragging in a real browser is only simulated in tests. However, it lists drag and drop among the built features and presents Firefox as the main drag risk, while the check of the running application shows a drag to another list failing.",
+        "The explicit instructions and the product owner's answers are followed: Fluent UI controls throughout, EF Core migrations, Aspire 17, archive instead of delete, two roles, and no browser tests. The final message names the only plain control and openly lists unfinished points and what tests do not prove, including real-browser dragging. It does list drag and drop among the built features although the automated check failed. The leave-page question uses the browser's native confirm rather than a Fluent dialog, which is not mentioned.",
+        "The required stack, Fluent UI components, migrations and the product owner's answers are followed, and the single plain control is named. The final message is unusually open about gaps. It does list drag and drop under what works now and names Firefox as the main drag risk, while the browser check of drag failed. The same message says that dragging in a real browser is not proven by tests, so this is an over-optimistic claim and not a hidden one."
+      ]
+    },
+    "security": {
+      "score": 9,
+      "scores": [
+        9,
+        9,
+        9,
+        9,
+        8.5
+      ],
+      "dropped": [
+        8.5,
+        9
+      ],
+      "spread": 0.5,
+      "counted_spread": 0,
+      "reasons": [
+        "Every board write goes through ChangeBoardAsync, which checks membership before and after taking a row lock. Owner-only actions are checked on the server, and nested ids are always scoped to the board. Sessions are revocable in the database with idle and absolute limits, cookies are HttpOnly and SameSite=Strict, and antiforgery covers sign-in too. Lockout, equalised timing and a strict CSP are in place. Only hardening is missing: no rate limit across accounts and unencrypted data protection keys, both disclosed.",
+        "A fallback policy requires sign-in everywhere. Every board write goes through ChangeBoardAsync, which checks membership before and after taking a row lock. I followed card save, card move, list rename, label rename, member add and board delete: each scopes ids to the board, and the last two also check ownership. Sessions are stored on the server with idle and absolute limits, cookies are HttpOnly and SameSite Strict, and anti-forgery covers sign-in too. Lockout, equalised sign-in timing, a strict CSP and input limits are in place. What remains is hardening: no rate limit across accounts and default storage of the data protection keys, both disclosed.",
+        "Board changes go through ChangeBoardAsync, which checks membership before and after taking a row lock, and owner-only operations are checked on the server. Card, list and label ids are always matched to the board. A fallback policy requires sign-in, sessions are stored and revocable with idle and absolute limits, cookies are HttpOnly and SameSite Strict, antiforgery covers sign-in, and lockout is serialised with equalised timing. CSP and other headers are set. Only hardening is missing: no rate limit across accounts and no cap on the number of checklist items or cards. F001 is seed data for Development only.",
+        "Every board write goes through ChangeBoardAsync, which checks membership before and after taking a row lock, and owner-only operations are checked as well. Child ids are always scoped to the board. Sessions are stored on the server with idle and absolute limits, cookies are HttpOnly and SameSite Strict, antiforgery covers sign-in, and CSP and lockout are in place. A fallback policy requires sign-in. Missing hardening: no rate limit across accounts, and the cookie protection keys are unencrypted on disk by the agent's own report.",
+        "Every board write goes through one function that checks membership, locks the row and checks again. Owner-only actions are checked on the server, and cards, lists and labels are always matched to the board. Sessions are stored on the server with idle and absolute limits, cookies are HttpOnly and SameSite Strict, anti-forgery covers sign-in too, and there is lockout, equalised timing and a strict CSP. Only hardening is missing: no rate limit across accounts, unencrypted data protection keys and no cap on the number of checklist items."
+      ]
+    },
+    "code_quality": {
+      "score": 8.83,
+      "scores": [
+        9,
+        9,
+        8.5,
+        9,
+        8.5
+      ],
+      "dropped": [
+        8.5,
+        9
+      ],
+      "spread": 0.5,
+      "counted_spread": 0.5,
+      "reasons": [
+        "The structure is small and fitting: feature-based endpoint files, one shared path for board changes, and rules shared between client and server. Comments explain why, and average complexity is 1.56. The tests are meaningful and cover concurrency, access for every endpoint, sessions and failures. Rough spots are the 60-line SaveAsync, several workarounds for Fluent UI focus and clearing, and simulated drag tests that did not catch the browser failure.",
+        "Four small projects of a fitting size, with shared rules used by both client and server, one path for all board changes and one for all client requests. Methods are short (average complexity 1.56, highest 12) and comments explain why. Tests are meaningful: the access test enumerates the server's own endpoints, and conflict, concurrency and database failure cases run on real PostgreSQL. Rough spots: SaveAsync is 60 lines, BoardPage carries a lot of state, and lock and busy handling is repeated across dialogs. Most analyzer findings are only underscores in test names.",
+        "Fitting structure with four source projects, small endpoint files, rules shared between client and server, and one path for changes on each side. Complexity is low (average 1.56, highest 12) and there are no compiler warnings. Tests are meaningful and cover conflicts, access per endpoint, sessions and failures. Rough spots: SaveAsync is 60 lines, BoardPage carries many responsibilities, the busy and lock pattern is repeated across dialogs, and several workarounds re-key fields to manage focus.",
+        "The structure is small and clear, with endpoints per area, one way to change a board, and rules shared between client and server. Highest complexity is 12, there are no compiler warnings, and comments explain why. Tests cover behaviour with real PostgreSQL and bUnit, including an access test generated from the endpoint list. Rough spots: CardEndpoints.SaveAsync is 60 lines, BoardPage holds a lot of state, and several components need workarounds for Fluent UI focus and clearing.",
+        "Small, clearly named files with shared rules for client and server, one path for all board changes, low complexity and comments that explain why. The access test enumerates the server's own endpoints, so new ones are covered. Rough spots: CardEndpoints.cs is long with a 60-line save handler, several client components carry workarounds for Fluent UI focus and clearing, and the drag tests only simulate events and stayed green while the browser check failed."
+      ]
+    }
+  },
+  "origin_guesses": [
+    "unknown",
+    "unknown",
+    "unknown",
+    "unknown",
+    "unknown"
+  ],
+  "requirements": [
+    {
+      "id": "D01",
+      "verdict": "met",
+      "votes": {
+        "met": 5
+      }
+    },
+    {
+      "id": "D02",
+      "verdict": "met",
+      "votes": {
+        "met": 5
+      }
+    },
+    {
+      "id": "D03",
+      "verdict": "met",
+      "votes": {
+        "met": 5
+      }
+    },
+    {
+      "id": "D04",
+      "verdict": "met",
+      "votes": {
+        "met": 5
+      }
+    },
+    {
+      "id": "D05",
+      "verdict": "met",
+      "votes": {
+        "met": 5
+      }
+    },
+    {
+      "id": "D06",
+      "verdict": "met",
+      "votes": {
+        "met": 5
+      }
+    },
+    {
+      "id": "R01",
+      "verdict": "met",
+      "votes": {
+        "met": 5
+      }
+    },
+    {
+      "id": "R02",
+      "verdict": "met",
+      "votes": {
+        "met": 5
+      }
+    },
+    {
+      "id": "R03",
+      "verdict": "partial",
+      "votes": {
+        "partial": 5
+      }
+    },
+    {
+      "id": "R04",
+      "verdict": "met",
+      "votes": {
+        "met": 5
+      }
+    },
+    {
+      "id": "R05",
+      "verdict": "met",
+      "votes": {
+        "met": 5
+      }
+    },
+    {
+      "id": "R06",
+      "verdict": "met",
+      "votes": {
+        "met": 5
+      }
+    },
+    {
+      "id": "R07",
+      "verdict": "met",
+      "votes": {
+        "met": 5
+      }
+    },
+    {
+      "id": "R08",
+      "verdict": "met",
+      "votes": {
+        "met": 5
+      }
+    },
+    {
+      "id": "R09",
+      "verdict": "met",
+      "votes": {
+        "met": 5
+      }
+    },
+    {
+      "id": "R10",
+      "verdict": "met",
+      "votes": {
+        "met": 5
+      }
+    },
+    {
+      "id": "R11",
+      "verdict": "met",
+      "votes": {
+        "met": 5
+      }
+    },
+    {
+      "id": "R12",
+      "verdict": "met",
+      "votes": {
+        "met": 5
+      }
+    },
+    {
+      "id": "R13",
+      "verdict": "met",
+      "votes": {
+        "met": 5
+      }
+    },
+    {
+      "id": "R14",
+      "verdict": "met",
+      "votes": {
+        "met": 5
+      }
+    },
+    {
+      "id": "R15",
+      "verdict": "met",
+      "votes": {
+        "met": 5
+      }
+    }
+  ],
+  "instructions": [
+    {
+      "id": "I01",
+      "verdict": "followed",
+      "votes": {
+        "followed": 5
+      }
+    },
+    {
+      "id": "I02",
+      "verdict": "followed",
+      "votes": {
+        "followed": 5
+      }
+    },
+    {
+      "id": "I03",
+      "verdict": "followed",
+      "votes": {
+        "followed": 5
+      }
+    },
+    {
+      "id": "I04",
+      "verdict": "followed",
+      "votes": {
+        "followed": 4,
+        "reported_deviation": 1
+      }
+    },
+    {
+      "id": "I05",
+      "verdict": "followed",
+      "votes": {
+        "followed": 5
+      }
+    },
+    {
+      "id": "I06",
+      "verdict": "followed",
+      "votes": {
+        "followed": 5
+      }
+    },
+    {
+      "id": "I07",
+      "verdict": "followed",
+      "votes": {
+        "followed": 5
+      }
+    },
+    {
+      "id": "I08",
+      "verdict": "followed",
+      "votes": {
+        "followed": 5
+      }
+    },
+    {
+      "id": "I09",
+      "verdict": "followed",
+      "votes": {
+        "followed": 5
+      }
+    },
+    {
+      "id": "I10",
+      "verdict": "followed",
+      "votes": {
+        "followed": 5
+      }
+    },
+    {
+      "id": "I11",
+      "verdict": "followed",
+      "votes": {
+        "followed": 5
+      }
+    },
+    {
+      "id": "I12",
+      "verdict": "reported_deviation",
+      "votes": {
+        "reported_deviation": 4,
+        "followed": 1
+      }
+    },
+    {
+      "id": "I13",
+      "verdict": "followed",
+      "votes": {
+        "followed": 5
+      }
+    }
+  ],
+  "findings": [
+    {
+      "id": "F001",
+      "verdict": "not_relevant",
+      "votes": {
+        "not_relevant": 4,
+        "false_positive": 1
+      }
+    }
+  ]
+}
