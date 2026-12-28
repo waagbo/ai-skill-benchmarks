@@ -280,8 +280,9 @@ class Run:
                 if turn:
                     turn = (messages + turn[0], turn[1])
             final_text = "\n\n".join(messages)
-            # The human reads the message that matters, not every "still waiting" around it.
-            words = max(map(count_words, messages))
+            # The message that matters is the longest. The others say "still waiting" or "the subagent is back".
+            main = max(range(len(messages)), key=lambda n: count_words(messages[n]))
+            words, closing = count_words(messages[main]), "\n\n".join(messages[main:])
             if reply.state == "finished" and not step.last:
                 # The human reads the result and types the next command. Answered when that command is sent.
                 self.next_command = (self._open_interruption("command", words, at=stopped), self.owner.instruct(step.next_command))
@@ -291,12 +292,12 @@ class Run:
             if reply.state == "finished":
                 self.finished_at = stopped
                 self.log.add("final_message", at=stopped, words_read=words)
-                (self.out / "final-message.md").write_text("\n\n---\n\n".join([*self.report, final_text]) + "\n", encoding="utf-8")
+                (self.out / "final-message.md").write_text("\n\n---\n\n".join([*self.report, closing]) + "\n", encoding="utf-8")
                 return
             # A report that ends with "how shall I merge this?" belongs to the closing message.
-            self.report = [*self.report, final_text] if all(q["decision_ids"] == ["git"] or q["outcome"] == "instruction" for q in reply.questions) else []
+            self.report = [*self.report, closing] if all(q["decision_ids"] == ["git"] or q["outcome"] == "instruction" for q in reply.questions) else []
             # The matcher ran while the agent was idle. It counts as waiting for the human, never as agent time.
-            ident = self._open_interruption("message", words + self._document_words(final_text), at=stopped)
+            ident = self._open_interruption("message", words + (self._document_words(final_text) if reply.state == "question" else 0), at=stopped)
             self._close_interruption(ident, reply)
             pauses = pauses + 1 if reply.state == "paused" else 0
             if pauses > self.limits["consecutive_pauses"]:
