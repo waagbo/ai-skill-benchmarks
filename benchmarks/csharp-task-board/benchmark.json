@@ -10,14 +10,14 @@
     "reference/card.png"
   ],
   "limits": {
-    "agent_minutes": 180,
+    "agent_minutes": 300,
     "interruptions": 40,
     "consecutive_pauses": 3,
     "budget_usd": 60
   },
   "curves": {
     "comment": "Set after one pilot run without a skill (43 minutes, 3.4 minutes, 1 interruption, $4.02), with targets that leave room to be better. Check them again after the first full comparison. Units: minutes, minutes, count, US dollars.",
-    "agent_time": { "target": 20, "ceiling": 180 },
+    "agent_time": { "target": 20, "ceiling": 300 },
     "developer_time": { "target": 2, "ceiling": 60 },
     "interruptions": { "target": 1, "ceiling": 40 },
     "cost": { "target": 2, "ceiling": 60 }

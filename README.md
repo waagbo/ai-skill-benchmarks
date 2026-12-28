@@ -39,7 +39,7 @@ Without `--dry-run`, the last command starts the runs. After that come `evaluate
 
 To check the harness itself for a few cents, use the small test case `smoke` with `-m haiku -e low -n 2`.
 
-> **Use a container or a virtual machine that you can throw away.** The agent under test may run any command without asking. A full run of `csharp-task-board` may take up to 180 minutes and cost up to 60 US dollars. The dry run shows the limit for your selection.
+> **Use a container or a virtual machine that you can throw away.** The agent under test may run any command without asking. A full run of `csharp-task-board` may take up to 300 minutes and cost up to 60 US dollars. The dry run shows the limit for your selection.
 
 ### Requirements
 

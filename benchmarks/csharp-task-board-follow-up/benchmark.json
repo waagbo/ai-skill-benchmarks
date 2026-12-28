@@ -6,7 +6,7 @@
   "continues": "csharp-task-board",
   "workspace_files": ["FOLLOW-UP.md"],
   "limits": {
-    "agent_minutes": 120,
+    "agent_minutes": 300,
     "interruptions": 40,
     "consecutive_pauses": 3,
     "budget_usd": 40
