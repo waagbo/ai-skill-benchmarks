@@ -14,7 +14,7 @@ from itertools import product
 from pathlib import Path
 from typing import Any
 
-from .config import BENCHMARKS, CANDIDATES, RESULTS, BenchError, Benchmark, Candidate, candidate_key, criteria, harness_config, read_json, scoring_config, submission, write_json
+from .config import BENCHMARKS, CANDIDATES, RESULTS, BenchError, Benchmark, Candidate, criteria, harness_config, identified, model_name, read_json, scoring_config, submission, write_json
 
 DEFAULT_RUNS = 3
 
@@ -84,7 +84,7 @@ def cmd_run(args: argparse.Namespace) -> None:
             print(f"  {record['status']}{': ' + record['error'] if record['error'] else ''}  {record['run_id']}")
             print(f"  agent {m['time']['agent_seconds'] / 60:.1f} min, developer {m['interaction']['developer_seconds'] / 60:.1f} min, "
                   f"{m['interaction']['interruptions']} interruptions, {m['interaction']['questions']} questions, ${m['cost']['cost_usd']}, "
-                  f"served by {', '.join(m['observed']['models'])} at {', '.join(m['observed']['efforts']) or 'unknown'} effort", flush=True)
+                  f"served by {', '.join(map(model_name, m['observed']['models']))} at {', '.join(m['observed']['efforts']) or 'unknown'} effort", flush=True)
 
 
 def cmd_evaluate(args: argparse.Namespace) -> None:
@@ -144,7 +144,7 @@ def cmd_repeatability(args: argparse.Namespace) -> None:
     groups: dict[str, list[Path]] = {}
     for folder in run_dirs(benchmark, []):
         if (folder / "acceptance.json").exists():
-            groups.setdefault(read_json(folder / "run.json")["candidate"]["key"], []).append(folder)
+            groups.setdefault(identified(read_json(folder / "run.json")["candidate"])["key"], []).append(folder)
     for key, folders in groups.items():
         target = group_dir(benchmark.id, key) / "repeatability.json"
         ids = [f.name for f in folders]

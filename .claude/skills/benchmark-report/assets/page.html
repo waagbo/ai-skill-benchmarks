@@ -137,7 +137,7 @@
     </details>
     <details>
       <summary>All runs, with the model and effort that served them</summary>
-      <div class="sb-scroll"><table data-source="runs" data-row-key="run_id"><thead><tr><th class="sb-l" data-field="run_id">Run</th><th data-field="overall">Total</th><th class="sb-l" data-field="ended">Ended</th><th data-field="checks_passed">Checks passed</th><th class="sb-l" data-field="served_model">Served model</th><th class="sb-l" data-field="served_effort">Served effort</th></tr></thead><tbody data-draw="runs"></tbody></table></div>
+      <div class="sb-scroll"><table data-source="runs" data-row-key="run_id"><thead><tr><th class="sb-l" data-field="run_id">Run</th><th data-field="overall">Total</th><th class="sb-l" data-field="ended">Ended</th><th data-field="checks_passed">Checks passed</th><th class="sb-l" data-field="served_model">Served model</th><th class="sb-l" data-field="served_effort">Served effort</th><th class="sb-l" data-field="reviewer">Reviewed by</th></tr></thead><tbody data-draw="runs"></tbody></table></div>
     </details>
     <details>
       <summary>Runs that are left out</summary>
@@ -266,7 +266,7 @@
     return el('tr', {}, name(mine[0]), ...aspects(data).map(a => { const v = mine.find(r => r.aspect === a)?.similarity; return el('td', {}, v === undefined ? '–' : `${v}%`); }));
   })));
 
-  draw('runs', 'runs', (box, data) => box.replaceChildren(...data.map(r => el('tr', {}, el('td', { class: 'sb-l' }, r.run_id), el('td', {}, num(r.overall)), el('td', { class: 'sb-l' }, r.ended), el('td', {}, `${r.checks_passed} of ${r.checks}`), el('td', { class: 'sb-l' }, r.served_model), el('td', { class: 'sb-l' }, r.served_effort)))));
+  draw('runs', 'runs', (box, data) => box.replaceChildren(...data.map(r => el('tr', {}, el('td', { class: 'sb-l' }, r.run_id), el('td', {}, num(r.overall)), el('td', { class: 'sb-l' }, r.ended), el('td', {}, `${r.checks_passed} of ${r.checks}`), el('td', { class: 'sb-l' }, r.served_model), el('td', { class: 'sb-l' }, r.served_effort), el('td', { class: 'sb-l' }, r.reviewer)))));
   draw('excluded', 'excluded', (box, data) => box.replaceChildren(...(data.length ? data.map(r => el('tr', {}, el('td', { class: 'sb-l' }, r.run_id), el('td', { class: 'sb-l sb-wrap' }, r.reason))) : [el('tr', {}, el('td', { class: 'sb-l' }, 'None'), el('td'))])));
 }
 </script>

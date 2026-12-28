@@ -11,17 +11,17 @@ from benchkit.config import BenchError, Benchmark, write_json
 BASIS = Benchmark.load("smoke").review_basis()
 
 
-def add_run(root, number, skill="baseline", score=8.0, status="completed", basis=BASIS, fingerprint=None):
+def add_run(root, number, skill="baseline", score=8.0, status="completed", basis=BASIS, fingerprint=None, model="claude-example-4-2", reviewer="claude-judge-7-20990101"):
     benchmark = Benchmark.load("smoke")
     folder = root / "smoke" / f"run-{number}"
-    key = f"{skill}@sonnet/high"
-    candidate = {"key": key, "skill": skill, "skill_name": skill.title(), "requested_model": "sonnet", "requested_effort": "high", "observed": {"models": {"served-model": 3}, "efforts": {"medium": 2}}}
+    key = f"{skill}@example/high"
+    candidate = {"key": key, "skill": skill, "skill_name": skill.title(), "requested_model": "example", "requested_effort": "high", "observed": {"models": {model: 3}, "efforts": {"medium": 2}}}
     write_json(folder / "run.json", {"run_id": folder.name, "status": status, "error": "boom" if status == "error" else None, "candidate": candidate, "benchmark": {"version": "1", "fingerprint": fingerprint or benchmark.fingerprint()}})
     write_json(folder / "metrics.json", {"time": {"agent_seconds": 120, "by_activity": {"model": 60, "browser": 20, "run_app": 10, "mystery": 30}}, "interaction": {"developer_seconds": 30, "interruptions": 1, "questions": 2, "question_accuracy": 0.5}, "cost": {"cost_usd": 0.1}, "isolation_violations": 0})
     write_json(folder / "acceptance.json", {"started": True, "passed": 2, "total": 3, "checks": [{"id": "a", "passed": True}, {"id": "b", "passed": False}]})
     write_json(folder / "instructions.json", [{"id": "I01", "text": "Use the library"}])
     marks = {"score": score, "scores": [score, score, score, 1, 10], "dropped": [1, 10], "counted_spread": 0}
-    write_json(folder / "judgement.json", {"basis": basis, "scores": {"requirements": marks, "security": marks}, "instructions": [{"id": "I01", "verdict": "unreported_deviation", "votes": {"unreported_deviation": 4, "followed": 1}}], "requirements": [{"id": "R01", "verdict": "missing", "votes": {"missing": 5}}]})
+    write_json(folder / "judgement.json", {"basis": basis, "reviewer": {"model": "judge", "effort": "high", "count": 5}, "observed": {"models": {reviewer: 5}}, "scores": {"requirements": marks, "security": marks}, "instructions": [{"id": "I01", "verdict": "unreported_deviation", "votes": {"unreported_deviation": 4, "followed": 1}}], "requirements": [{"id": "R01", "verdict": "missing", "votes": {"missing": 5}}]})
     (folder / "events.jsonl").write_text(json.dumps({"type": "interruption_answered", "questions": [{"text": "Which colour?", "decision_ids": [], "outcome": "delegated"}]}) + "\n")
     return folder.name, key
 
@@ -40,10 +40,10 @@ def test_report_keeps_only_comparable_runs(results):
     add_run(results, 5, basis="old")
     add_run(results, 6, fingerprint="old")
     rows = report.datasets(Benchmark.load("smoke"))
-    assert [(r["runs"], r["status"], r["model"], r["effort"]) for r in rows["leaderboard"]] == [(3, "Provisional", "sonnet", "high")]
+    assert [(r["runs"], r["status"], r["model"], r["effort"]) for r in rows["leaderboard"]] == [(3, "Provisional", "Example 4.2", "high")]
     assert {e["run_id"]: e["reason"].split(":")[0].split(",")[0] for e in rows["excluded"]} == {
         "run-4": "The run failed", "run-5": "Reviewed with other criteria", "run-6": "Made with another version of the test case (1)"}
-    assert {(r["served_model"], r["served_effort"]) for r in rows["runs"]} == {("served-model", "medium")}
+    assert {(r["served_model"], r["served_effort"], r["reviewer"]) for r in rows["runs"]} == {("Example 4.2", "medium", "Judge 7 at high effort")}
     assert {a["activity"]: a["minutes"] for a in rows["activity"]} == {"Thinking and writing": 1.0, "Running the app": 0.5, "Other": 0.5}
     assert [r["counted"] for r in rows["reviews"] if r["run_id"] == "run-1" and r["criterion"] == "security"] == ["yes", "yes", "yes", "no", "no"]
     assert rows["deviations"][0]["votes"] == "4 of 5"
@@ -51,8 +51,8 @@ def test_report_keeps_only_comparable_runs(results):
 
 def test_repeatability_counts_only_for_the_runs_it_compared(results):
     names = [add_run(results, n)[0] for n in (1, 2, 3)]
-    file = results / "smoke" / "candidates" / "baseline-sonnet-high" / "repeatability.json"
-    entry = {"key": "baseline@sonnet/high", "basis": BASIS, "run_ids": names, "scores": {"repeatability": {"score": 6.0}}, "similarity": {"aspects": {"code": 0.42, "tables": None}}}
+    file = results / "smoke" / "candidates" / "baseline-example-4-2-high" / "repeatability.json"
+    entry = {"key": "baseline@example-4.2/high", "basis": BASIS, "run_ids": names, "scores": {"repeatability": {"score": 6.0}}, "similarity": {"aspects": {"code": 0.42, "tables": None}}}
     write_json(file, entry)
     rows = report.datasets(Benchmark.load("smoke"))
     row = rows["leaderboard"][0]
@@ -69,6 +69,28 @@ def test_lift_compares_with_the_same_model_without_a_skill(results):
     rows = report.datasets(Benchmark.load("smoke"))["leaderboard"]
     assert [(r["skill"], r["lift"] is None) for r in rows] == [("Helper", False), ("Baseline", True)]
     assert rows[0]["lift"] == round(rows[0]["overall"] - rows[1]["overall"], 1) > 0
+
+
+def test_another_model_version_gets_its_own_row(results):
+    add_run(results, 1)
+    add_run(results, 2, model="claude-example-5-0", reviewer="claude-judge-8-0")
+    rows = report.datasets(Benchmark.load("smoke"))
+    assert sorted((r["key"], r["model"], r["runs"]) for r in rows["leaderboard"]) == [("baseline@example-4.2/high", "Example 4.2", 1), ("baseline@example-5.0/high", "Example 5.0", 1)]
+    assert "reviewed by different models (Judge 7 at high effort, Judge 8.0 at high effort)" in report.draft_summary(rows)
+
+
+@pytest.mark.parametrize(("requested", "observed", "name"), [
+    ("example", {"claude-example-4-2": 9}, "Example 4.2"),
+    ("example", {"claude-example-4-20990101": 9}, "Example 4"),
+    ("example", {"vendor.claude-example-4-2-20990101-v1:0": 9}, "Example 4.2"),
+    ("example", {"claude-3-5-example-20990101": 9}, "Example 3.5"),
+    ("example", {"claude-other-1-0": 9, "claude-example-4-2": 1}, "Example 4.2"),  # fell back for a part of the run
+    ("example", {"claude-other-1-0": 9}, "Other 1.0"),
+    ("example", {}, "example"),
+    ("example", {"something-else": 1}, "something-else"),
+])
+def test_model_names_carry_the_version(requested, observed, name):
+    assert config.served_model(requested, observed) == name
 
 
 def test_page_escapes_content_and_marks_samples(results, tmp_path):

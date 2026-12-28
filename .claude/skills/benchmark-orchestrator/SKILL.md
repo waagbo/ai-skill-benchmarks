@@ -21,7 +21,7 @@ Clarify these points if the user has not given them:
 | --- | --- |
 | Test case | `csharp-task-board` |
 | Skills | The skills the user names, plus `baseline`, which shows what a skill adds |
-| Models and effort levels | One combination. More combinations show how models react to a skill, and multiply time and cost |
+| Models and effort levels | One combination. When you talk about a model, include its version. Before the first run that is the version you expect, afterwards the one that `run.json` shows. More combinations show how models react to a skill, and multiply time and cost |
 | Runs | 3 for each combination of skill, model and effort. Repeatability needs them |
 
 If a skill has no file in `candidates/`, create one as described in `candidates/README.md`. Fix it to a commit.

@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from .config import RESULTS, SKILLS, BenchError, Benchmark, criteria, harness_config, read_json, scoring_config, write_json
+from .config import RESULTS, SKILLS, BenchError, Benchmark, criteria, harness_config, identified, model_name, read_json, scoring_config, served_model, write_json
 from .scoring import leaderboard, measured_scores
 
 ASSETS = SKILLS / "benchmark-report" / "assets"
@@ -45,6 +45,7 @@ def load_runs(benchmark: Benchmark) -> tuple[list[dict[str, Any]], list[dict[str
     runs, excluded = [], []
     for file in sorted((RESULTS / benchmark.id).glob("*/run.json")):
         folder, run = file.parent, read_json(file)
+        run["candidate"] = identified(run["candidate"])
         reason = None
         if run["benchmark"]["fingerprint"] != benchmark.fingerprint():
             reason = f"Made with another version of the test case ({run['benchmark']['version']})"
@@ -77,15 +78,15 @@ def datasets(benchmark: Benchmark) -> dict[str, list[dict[str, Any]]]:
         raise BenchError("No reviewed runs to report. " + "; ".join(f"{e['run_id']}: {e['reason']}" for e in excluded))
     repeat = {r["key"]: r for f in (RESULTS / benchmark.id / "candidates").glob("*/repeatability.json") if _covers(r := read_json(f), runs, benchmark.review_basis())}
     board = leaderboard(runs, {k: r["scores"]["repeatability"] for k, r in repeat.items()}, scoring_config()["weights"], EXPECTED_RUNS)
-    by_config = {(b["candidate"]["skill"], b["candidate"]["requested_model"], b["candidate"]["requested_effort"]): b for b in board}
+    by_config = {(b["candidate"]["skill"], b["candidate"]["model"], b["candidate"]["requested_effort"]): b for b in board}
 
     rows: dict[str, list[dict[str, Any]]] = {n: [] for n in DATASETS}
     rows["excluded"] = excluded
     for b in board:
         c = b["candidate"]
         members = [r for r in runs if r["candidate"]["key"] == b["key"]]
-        base = by_config.get(("baseline", c["requested_model"], c["requested_effort"]))
-        identity = {"key": b["key"], "skill": c["skill_name"], "model": c["requested_model"], "effort": c["requested_effort"] or "default"}
+        base = by_config.get(("baseline", c["model"], c["requested_effort"]))
+        identity = {"key": b["key"], "skill": c["skill_name"], "model": c["model"], "effort": c["requested_effort"] or "default"}
         rows["leaderboard"].append({**identity, "rank": b["rank"], "overall": b["overall"], "lowest_run": min(b["run_totals"].values()), "highest_run": max(b["run_totals"].values()), "runs": b["runs"],
                                     "status": "Provisional" if b["provisional"] else "Complete",
                                     "lift": round(b["overall"] - base["overall"], 1) if base and base is not b else None, **{n: b["scores"].get(n) for n in scoring_config()["weights"]}})
@@ -101,7 +102,7 @@ def datasets(benchmark: Benchmark) -> dict[str, list[dict[str, Any]]]:
             acceptance = read_json(r["folder"] / "acceptance.json")
             observed = r["candidate"]["observed"]
             rows["runs"].append({**identity, "run_id": r["run_id"], "overall": b["run_totals"][r["run_id"]], "ended": r["status"].replace("_", " "), "checks_passed": acceptance["passed"], "checks": acceptance["total"],
-                                 "served_model": ", ".join(observed["models"]), "served_effort": ", ".join(observed["efforts"]) or "not reported"})
+                                 "served_model": ", ".join(map(model_name, observed["models"])), "served_effort": ", ".join(observed["efforts"]) or "not reported", "reviewer": _reviewer(r["judgement"])})
             for name, s in r["judgement"]["scores"].items():
                 dropped = Counter(s["dropped"])
                 for n, value in enumerate(s["scores"], 1):
@@ -114,6 +115,11 @@ def datasets(benchmark: Benchmark) -> dict[str, list[dict[str, Any]]]:
             wanted = {q["id"]: q["text"] for q in benchmark.requirements()}
             rows["requirements"] += [{**identity, "run_id": r["run_id"], "requirement": wanted[q["id"]], "verdict": q["verdict"]} for q in r["judgement"]["requirements"] if q["id"] in wanted and q["verdict"] != "met"]
     return rows
+
+
+def _reviewer(judged: dict[str, Any]) -> str:
+    who = judged["reviewer"]
+    return f"{served_model(who['model'], judged['observed']['models'])} at {who['effort']} effort"
 
 
 def _covers(repeatability: dict[str, Any], runs: list[dict[str, Any]], basis: str) -> bool:
@@ -133,6 +139,8 @@ def draft_summary(rows: dict[str, list[dict[str, Any]]]) -> str:
         parts.append(f"{name(board[1])} follows {gap} points behind." + (" Their individual runs overlap, so the order of these two is not settled." if overlap else ""))
     if any(r["status"] == "Provisional" for r in board):
         parts.append(f"Rows marked provisional have fewer than {EXPECTED_RUNS} runs or no repeatability score.")
+    if len(reviewers := {r["reviewer"] for r in rows["runs"]}) > 1:
+        parts.append(f"The runs were reviewed by different models ({', '.join(sorted(reviewers))}), so their scores are not fully comparable.")
     if n := sum(d["verdict"].startswith("Not") for d in rows["deviations"]):
         parts.append(f"Reviewers found {n} deviation{'s' if n > 1 else ''} from explicit instructions that the agent did not report.")
     return "\n\n".join(parts)
@@ -165,7 +173,7 @@ def write_report(benchmark: Benchmark, rows: dict[str, list[dict[str, Any]]], su
         "BENCHMARK": html.escape(f"{benchmark.manifest['summary']} Test case version {benchmark.version}."),
         "SAMPLE": '<p class="sb-sample">Sample data. The skills and all numbers on this page are invented to show the layout.</p>' if sample else "",
         "SUMMARY": markdown(summary),
-        "REVIEWER": f"{reviewer['count']} blind reviews by {reviewer['model']} at {reviewer['effort']} effort",
+        "REVIEWER": f"{reviewer['count']} blind reviews by {' or '.join(sorted({r['reviewer'] for r in rows['runs']}))}",
         "WEIGHTS": "".join(f"<li>{names[k]} {v:g}%</li>" for k, v in weights.items() if k in names),
         "CURVES": "".join(f"<li>{names[k]}: 10 at {curves[k]['target']:g} {u} or less, 1 at {curves[k]['ceiling']:g} {u} or more</li>" for k, u in {"agent_time": "minutes", "developer_time": "minutes", "interruptions": "interruptions", "cost": "US dollars"}.items()),
         "DATE": datetime.now(timezone.utc).strftime("%Y-%m-%d"),

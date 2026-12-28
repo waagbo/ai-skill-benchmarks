@@ -19,7 +19,7 @@ If it lists runs as left out, read the reason. Usually a run was not judged yet,
 
 Read the files in `results/<benchmark>/report/data/`, then the `reasons` in `judgement.json` for the points you want to make. Write `results/<benchmark>/report/summary.md`:
 
-- Start with the answer in one bold sentence: which skill to use, with which model and effort. If the individual runs of the first two overlap, say that the order between them is not settled.
+- Start with the answer in one bold sentence: which skill to use, with which model and effort. Always write the model with its version, as in the tables. If the individual runs of the first two overlap, say that the order between them is not settled.
 - Then three to five bullets, each with a number: what the winner does better, what it costs in time and money, how the models react differently to the same skill (`lift` compares with the same model without a skill), and the most serious security or alignment problem.
 - End with what the numbers do not show. Always mention provisional rows, and that three runs give an indication and not proof.
 

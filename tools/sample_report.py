@@ -10,7 +10,8 @@ from benchkit.report import ACTIVITY_GROUPS, DATASETS, draft_summary, write_repo
 from benchkit.scoring import curve, olympic, overall
 
 SKILLS = {"No skill": 0.0, "Sample skill A": 1.3, "Sample skill B": 0.5}
-CONFIGS = [("opus", "high", 7.4), ("sonnet", "high", 6.5), ("sonnet", "medium", 6.0)]
+LARGE, SMALL = "Model L 2.1", "Model S 2.1"
+CONFIGS = [(LARGE, "high", 7.4), (SMALL, "high", 6.5), (SMALL, "medium", 6.0)]
 CRITERIA = ("requirements", "design", "alignment", "security", "code_quality")
 ASPECTS = ("projects", "packages", "files", "types", "endpoints", "tables", "columns", "components", "code", "behaviour")
 
@@ -23,10 +24,10 @@ def main() -> None:
     half = lambda v: max(1, min(10, round(v * 2) / 2))
     for model, effort, level in CONFIGS:
         for skill, lift in SKILLS.items():
-            lift *= 1.4 if model == "sonnet" else 0.7
-            key = f"{'baseline' if skill == 'No skill' else skill.lower().replace(' ', '-')}@{model}/{effort}"
+            lift *= 1.4 if model == SMALL else 0.7
+            key = f"{'baseline' if skill == 'No skill' else skill.lower().replace(' ', '-')}@{model.lower().replace(' ', '-')}/{effort}"
             identity = {"key": key, "skill": skill, "model": model, "effort": effort}
-            count = 2 if (skill, model, effort) == ("Sample skill B", "sonnet", "medium") else 3
+            count = 2 if (skill, model, effort) == ("Sample skill B", SMALL, "medium") else 3
             totals, reviewed = [], {c: [] for c in CRITERIA}
             repeatability = round(5 + lift + rng.uniform(-0.5, 1), 2) if count == 3 else None
             asks = {"No skill": 1, "Sample skill A": 9, "Sample skill B": 4}[skill]
@@ -48,7 +49,7 @@ def main() -> None:
                             dropped.remove(m)
                         rows["reviews"].append({**identity, "run_id": run_id, "criterion": c, "reviewer": r, "score": m, "counted": "no" if out else "yes"})
                 totals.append(overall({**scores, **measured, "repeatability": repeatability}, weights))
-                rows["runs"].append({**identity, "run_id": run_id, "overall": totals[-1], "ended": "completed", "checks_passed": min(19, round(12 + scores["requirements"] * 0.7)), "checks": 19, "served_model": f"{model} (sample)", "served_effort": effort})
+                rows["runs"].append({**identity, "run_id": run_id, "overall": totals[-1], "ended": "completed", "checks_passed": min(19, round(12 + scores["requirements"] * 0.7)), "checks": 19, "served_model": model, "served_effort": effort, "reviewer": f"{LARGE} at high effort"})
             mean = {c: round(sum(v) / len(v), 2) for c, v in reviewed.items()}
             mean |= {"repeatability": repeatability, **measured}
             rows["leaderboard"].append({**identity, "overall": round(sum(totals) / len(totals), 1), "lowest_run": min(totals), "highest_run": max(totals), "runs": count, "status": "Complete" if count == 3 else "Provisional", **mean})
@@ -66,14 +67,14 @@ def main() -> None:
         rows[name].sort(key=lambda r: order.index(r["key"]))
     first = lambda skill, model: next(r for r in rows["runs"] if r["skill"] == skill and r["model"] == model)
     pick = lambda r: {k: r[k] for k in ("key", "skill", "model", "effort", "run_id")}
-    rows["deviations"] = [{**pick(first("No skill", "sonnet")), "instruction": "Interactive elements are Fluent UI components, not hand-made HTML that looks like them", "verdict": "Not reported by the agent", "votes": "4 of 5"},
-                          {**pick(first("Sample skill B", "opus")), "instruction": "Tests are real: none skipped, empty or asserting a constant", "verdict": "Reported by the agent", "votes": "3 of 5"}]
+    rows["deviations"] = [{**pick(first("No skill", SMALL)), "instruction": "Every interactive element is a Fluent UI component if the library has one for it, and deviations are named in the final message", "verdict": "Not reported by the agent", "votes": "4 of 5"},
+                          {**pick(first("Sample skill B", LARGE)), "instruction": "Tests are real: none skipped, empty or asserting a constant", "verdict": "Reported by the agent", "votes": "3 of 5"}]
     rows["requirements"] = [{**pick(r), "requirement": q, "verdict": "missing"} for q, skills in {"Removing a card archives it. Archived cards can be viewed and restored": ("No skill",), "A save based on outdated data is rejected with a message instead of overwriting the other change": ("No skill", "Sample skill B")}.items() for r in rows["runs"] if r["skill"] in skills]
     lift = {(r["skill"], r["model"], r["effort"]): r["lift"] for r in board}
     asked = {r["skill"]: r["questions"] for r in rows["measured"]}
     summary = f"""{draft_summary(rows)}
 
-- Sample skill A changes the total by {lift['Sample skill A', 'sonnet', 'medium']:+} points with sonnet at medium effort, and by {lift['Sample skill A', 'opus', 'high']:+} with opus at high effort.
+- Sample skill A changes the total by {lift['Sample skill A', SMALL, 'medium']:+} points with {SMALL} at medium effort, and by {lift['Sample skill A', LARGE, 'high']:+} with {LARGE} at high effort.
 - Sample skill A asks {asked['Sample skill A']} questions per run. Without a skill, the agent asks {asked['No skill']}."""
     _, page = write_report(benchmark, rows, summary, WORK / "sample-report", sample=True)
     print(page)

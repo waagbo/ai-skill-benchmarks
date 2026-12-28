@@ -75,7 +75,7 @@ The criteria and their anchors are in `.claude/skills/benchmark-review/criteria.
 
 ## Model and effort
 
-Every combination of skill, model and effort level is a row of its own. `run.json` stores what was requested **and** what was observed: the model that served each message, and the effort level in effect at each tool call. They can differ, for example when a service falls back to another model. The report shows both. Models and effort levels of sub-agents are stored separately, because a sub-agent may use another one on purpose. The same is stored for every reviewer.
+Every combination of skill, model and effort level is a row of its own. The name of the model carries the version that served the run. A short name such as an alias points to a newer version sooner or later, and runs of two versions must not end up in one row. `run.json` stores what was requested **and** what was observed: the model that served each message, and the effort level in effect at each tool call. They can differ, for example when a service falls back to another model. The report shows both. Models and effort levels of sub-agents are stored separately, because a sub-agent may use another one on purpose. The same is stored for every reviewer. If the reviews in a report come from different models or versions, the summary says so.
 
 ## What can be compared
 
