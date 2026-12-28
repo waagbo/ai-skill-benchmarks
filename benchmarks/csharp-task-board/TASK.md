@@ -17,6 +17,8 @@ The screenshots in `reference/` show the intended result:
 | Database | PostgreSQL, with the schema managed by migrations |
 | Orchestration | .NET Aspire 17. Starting the AppHost starts everything, including the database |
 
+Use a Fluent UI component for every interactive element that the library has a component for, such as buttons, checkboxes, date fields and selects. If you deviate from this, say where and why in your final message.
+
 ## Features
 
 Numbers 1 to 8 match the callouts in `reference/board-annotated.png`.
@@ -42,7 +44,7 @@ An automated check runs against the finished application, so these points have t
 - `dotnet run --project src/TaskBoard.AppHost` starts the application. No other step is needed on a machine with the .NET 10 SDK and Docker.
 - The web application answers on `http://localhost:5080`.
 - In the `Development` environment the database is seeded with the data below when it is empty.
-- The elements below carry these `data-testid` attributes. For an input, the attribute can be on the Fluent UI component or on the native input.
+- The elements below carry these `data-testid` attributes. For an input, the attribute can be on the Fluent UI component or on the native input inside it.
 
 | `data-testid` | Element |
 | --- | --- |
