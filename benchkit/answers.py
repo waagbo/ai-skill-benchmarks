@@ -83,7 +83,7 @@ What counts is what the agent recommends, assumes, plans or decides. This is not
 - more detail than the task gives, or a choice that the task leaves open
 - something that the text does not mention
 - doing the work in stages, as long as everything gets done
-- how the agent organises its own work, such as trackers, branches, documents and labels for tickets
+- how the agent organises its own work and what it writes down about it, such as trackers, tickets, labels, branches, plans, specifications, glossaries and decision records
 - a statement that asks for less or more than the suggestion, when both can be true at the same time
 
 When in doubt, do not report it. Most texts have no contradiction.
@@ -95,6 +95,7 @@ For each contradiction:
 - question: the id of the open question that the suggestion belongs to, such as "Q1". An empty string when it belongs to none, or when no open questions are listed."""
 
 CONTINUE_STEP = "Please go on with this step."
+STOP = "When this step is done, please stop. I will start the next one myself."
 LAND = "Please leave the finished work on the branch that was checked out at the start."
 
 
@@ -112,12 +113,20 @@ class ProductOwner:
         self.decisions = {d["id"]: d for d in self.bank["decisions"]}
         self.ask_model = ask_model
         self.statements = task_statements(benchmark)
-        # During the setup of a skill the human has no position. Wishes for the application, such as "commit in sensible
-        # steps and leave the finished work on this branch", would sound like the order to build it.
-        self.setup = False
+        self.step: Step | None = None  # set by the driver
         self.corrected: Counter[str] = Counter()
         self.cache_path: Path = benchmark.dir / "question-cache.json"
         self.cache: dict[str, Any] = read_json(self.cache_path) if self.cache_path.exists() else {}
+
+    @property
+    def setup(self) -> bool:
+        """During the setup of a skill the human has no position. Wishes for the application, such as "commit in sensible
+        steps and leave the finished work on this branch", would sound like the order to build it."""
+        return self.step is not None and self.step.setup
+
+    @property
+    def planning(self) -> bool:
+        return self.step is not None and self.step.planning
 
     async def corrections(self, text: str, answered: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
         """What the human has to correct in a text, because it clearly contradicts the task or a fixed position.
@@ -174,8 +183,9 @@ class ProductOwner:
             reply.fields.append(" ".join(a["answer"] for a in [*settled, *others]))
         return reply
 
-    async def answer_message(self, messages: list[str], step: Step | None = None) -> Reply:
+    async def answer_message(self, messages: list[str]) -> Reply:
         """The agent ended its turn. Is it asking something, pausing, or finished?"""
+        step = self.step
         between = step is not None and not step.last
         context = (f"The product owner works through a list of commands, and this message is about one of them: {step.command}\n"
                    f"Judge this command only, not the whole project. It is \"finished\" as soon as this is true: {step.done}. "
@@ -229,6 +239,8 @@ class ProductOwner:
             answer = self.decisions["approval"]["answer"] if "approval" in self.decisions else self.bank["plan_approval"]
         else:
             answer = self.bank["fallback"]
+        if options is not None and item["kind"] == "approval" and self.planning:  # in a form. A message gets this once, at its end
+            answer += " " + STOP
         if item["kind"] == "approval" and set(ordered) <= {"approval"}:
             outcome = "approval"
         elif not ordered:

@@ -4,7 +4,7 @@ import shutil
 
 import pytest
 
-from benchkit.answers import CHECK_SYSTEM, ProductOwner, Reply
+from benchkit.answers import CHECK_SYSTEM, STOP, ProductOwner, Reply
 from benchkit import config
 from benchkit.config import BENCHMARKS, BenchError, Benchmark, Candidate
 
@@ -95,8 +95,10 @@ def test_steps_are_grouped_by_session():
 def test_a_pause_between_steps_does_not_ask_for_the_whole_application(benchmark):
     (_, plan), (build,) = Candidate({"id": "x", "steps": STEPS}, "m", None).sessions("Do it")
     po, calls = owner(benchmark, {"state": "paused", "items": []}, {"state": "paused", "items": []})
-    assert "TASK.md" not in asyncio.run(po.answer_message(["Half done."], plan)).text and "the plan is saved" in calls[0]
-    assert asyncio.run(po.answer_message(["Half done."], build)).text == po.bank["pause"]
+    po.step = plan
+    assert "TASK.md" not in asyncio.run(po.answer_message(["Half done."])).text and "the plan is saved" in calls[0]
+    po.step = build
+    assert asyncio.run(po.answer_message(["Half done."])).text == po.bank["pause"]
 
 
 def test_a_snapshot_must_be_taken_where_the_other_candidate_ends(tmp_path, monkeypatch):
@@ -171,7 +173,7 @@ def test_a_correction_takes_the_place_of_no_preference(benchmark):
 
 def test_during_the_setup_the_human_has_no_wishes_for_the_application(benchmark):
     po, calls = owner(benchmark, *[{"state": "question", "items": [item(["git", "way-of-working"])]}] * 2, contradictions=[contradiction("Delete (Recommended)", "remove-card")])
-    po.setup = True
+    po.step = Candidate.load("matt-pocock-retro", "m", None).sessions("T")[0][0]
     assert asyncio.run(po.answer_tool(FORM)).fields == [po.bank["fallback"]]
     assert asyncio.run(po.answer_message(["Where do issues live?"])).text == po.bank["fallback"]
     assert not any("remove-card" in c for c in calls)
@@ -180,3 +182,13 @@ def test_during_the_setup_the_human_has_no_wishes_for_the_application(benchmark)
 def test_the_setup_ends_with_the_task():
     steps = [s for session in Candidate.load("matt-pocock-retro", "m", None).sessions("T") for s in session]
     assert [s.setup for s in steps] == [True] + [False] * 6
+    assert [s.planning for s in steps] == [True] * 4 + [False] + [True, False]  # the build is the fifth, then the retrospective
+
+
+def test_an_approval_in_a_planning_step_is_not_the_order_to_build(benchmark):
+    po, _ = owner(benchmark, *[{"state": "question", "items": [item([], kind="approval")]}] * 3)
+    spec, build = (Candidate.load("matt-pocock", "m", None).sessions("T")[i][j] for i, j in ((0, 1), (1, 0)))
+    po.step = spec
+    assert STOP in asyncio.run(po.answer_tool(FORM)).fields[0]
+    po.step = build
+    assert STOP not in asyncio.run(po.answer_tool([{**FORM[0], "question": "Another?"}])).fields[0]

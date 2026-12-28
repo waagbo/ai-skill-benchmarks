@@ -21,12 +21,14 @@ from claude_agent_sdk import (
 )
 
 from .accept import aspire_cleanup
-from .answers import ProductOwner, Reply
+from .answers import STOP, ProductOwner, Reply
 from .config import MAX_MESSAGE_BYTES, RESULTS, ROOT, BenchError, Benchmark, Candidate, Step, archive, harness_config, tree_hash, write_json
 from .metrics import categorise_tool, compute, cost, count_words
 
 HUMAN_TOOLS = {"AskUserQuestion", "ExitPlanMode"}
 # How long the human waits for work in the background before saying something. A shell command can be a server that never ends.
+SOURCE = (".cs", ".razor", ".csproj")
+MUCH_SOURCE = 5  # files. A single one can be a prototype or an example
 BACKGROUND_WAIT_SECONDS = {"local_bash": 600, "local_agent": 3600}
 MARKDOWN_PATH = re.compile(r"[\w./-]+\.md\b")
 
@@ -37,6 +39,11 @@ class LimitReached(Exception):
 
 class NoResult(RuntimeError):
     pass
+
+
+class RanAhead(RuntimeError):
+    """The agent does the work during a planning step. Then the later commands of the workflow would be meaningless.
+    Recorded as an error, because the cause can be an answer of the human that sounded like the order to build."""
 
 
 class EventLog:
@@ -155,6 +162,7 @@ class Run:
         self.owner = ProductOwner(benchmark, self._ask_matcher)
         self.start = start
         self.workspace = prepare_workspace(benchmark, candidate, start)
+        self.first_commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.workspace, capture_output=True, text=True, check=True).stdout.strip()
 
     async def _ask_matcher(self, system: str, prompt: str, schema: dict[str, Any]) -> dict[str, Any]:
         m = self.config["matcher"]
@@ -200,7 +208,11 @@ class Run:
             ident = self._open_interruption("plan", count_words(plan))
             reply = await self.owner.correct(self.owner.approve_plan(), plan)
             self._close_interruption(ident, reply)
-            return PermissionResultDeny(message=reply.text) if any(q["outcome"] == "contradiction" for q in reply.questions) else PermissionResultAllow()
+            if any(q["outcome"] == "contradiction" for q in reply.questions):
+                return PermissionResultDeny(message=reply.text)
+            if self.owner.planning:
+                return PermissionResultDeny(message=f"{reply.text.split('.')[0]}. {STOP}")  # allowing it would start the work
+            return PermissionResultAllow()
         self.log.add("permission_gate", tool=tool)
         return PermissionResultAllow()
 
@@ -303,7 +315,7 @@ class Run:
         if self.next_command:
             self._close_interruption(*self.next_command)
         self.report = []
-        self.owner.setup = step.setup
+        self.owner.step = step
         prompt, pauses, landing = step.prompt, 0, False
         while True:
             await client.query(prompt)
@@ -314,7 +326,7 @@ class Run:
                 if result.is_error:
                     raise (LimitReached if "max_budget" in result.subtype else RuntimeError)(result.subtype + ": " + str(result.result or result.errors or "")[:300])
                 stopped = self.log.now()
-                reply = await self.owner.answer_message(messages, step)
+                reply = await self.owner.answer_message(messages)
                 turn = await self._until_background_task(client) if reply.state == "paused" and self.background else None
                 if turn:
                     turn = (messages + turn[0], turn[1])
@@ -354,7 +366,11 @@ class Run:
                 raise LimitReached(f"paused {pauses} times in a row without a question")
             if self.interruptions >= self.limits["interruptions"]:
                 raise LimitReached(f"{self.interruptions} interruptions")
-            prompt = reply.text
+            prompt = f"{reply.text}\n\n{STOP}" if step.planning else reply.text
+
+    def _changed_source(self) -> list[str]:
+        git = lambda *a: subprocess.run(["git", *a], cwd=self.workspace, capture_output=True, text=True).stdout.splitlines()
+        return [f for f in [*git("diff", "--name-only", self.first_commit), *git("ls-files", "--others", "--exclude-standard")] if f.endswith(SOURCE)]
 
     def _unlanded(self) -> bool:
         """Is there a branch with everything that is checked out, and more?"""
@@ -401,6 +417,8 @@ class Run:
                 for block in message.content:
                     if isinstance(block, ToolResultBlock):
                         self.log.add("tool_end", id=block.tool_use_id, is_error=bool(block.is_error))
+                if self.owner.planning and len(files := self._changed_source()) >= MUCH_SOURCE:
+                    raise RanAhead(f"during {self.owner.step.command.split()[0]}: {', '.join(files[:MUCH_SOURCE])}")
             elif isinstance(message, SystemMessage) and message.subtype == "init":
                 self.log.add("session", tools=len(message.data.get("tools", [])), skills=message.data.get("skills"), plugins=message.data.get("plugins"),
                              cli_version=message.data.get("claude_code_version"))

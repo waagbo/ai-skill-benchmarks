@@ -178,6 +178,11 @@ class Step:
     def last(self) -> bool:
         return self.next_command is None
 
+    @property
+    def planning(self) -> bool:
+        """Comes before the work itself. Then "go ahead" must not sound like the order to build everything."""
+        return not self.last and not self.report
+
 
 @dataclass(frozen=True)
 class Candidate:

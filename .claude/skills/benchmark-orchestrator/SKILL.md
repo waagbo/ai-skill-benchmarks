@@ -47,7 +47,7 @@ While runs are in progress:
 - Do nothing else that is heavy on the machine. It would show up as agent time.
 - Do not help the agent, and do not edit anything in `benchmarks/<id>/`. Either makes the runs incomparable.
 
-Look at `events.jsonl` ten minutes after a workflow with several commands has started for the first time. If the agent does the work of a later command already, find out why before you let it go on. An answer of the human may have sounded like the order to build everything.
+A run ends as `error` with `RanAhead` when the agent starts the work during a planning step of a workflow. Read what the human said just before. It may have sounded like the order to build everything, which is a mistake in the harness and not in the skill.
 
 Each run ends as `completed`, `limit_reached` or `error`. The first two count. Repeat a run that ended with `error`, because that is a technical failure and not a result.
 

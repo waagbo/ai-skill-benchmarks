@@ -33,6 +33,7 @@ Some skills are a chain of commands that only a human can start. List them as `s
 
 - `{task}` stands for the prompt of the test case. Exactly one step contains it.
 - In the steps before that one, the human has no preferences. Wishes for the application would sound like the order to build it at once.
+- In every step before the work itself, the human adds that it starts the next step. Otherwise the agent takes "looks good to me" as the order to build everything.
 - `done` tells the matcher when a step is over, so the human can type the next command. The last step ends like any other run.
 - `fresh_session` starts the step without the conversation so far.
 - `approval` is for a step that ends with a document the human has to approve. Reading it then counts as developer time, and the next command is the approval.
