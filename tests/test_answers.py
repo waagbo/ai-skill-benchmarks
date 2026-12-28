@@ -185,11 +185,13 @@ def test_the_setup_ends_with_the_task():
     assert [s.planning for s in steps] == [True] * 4 + [False] + [True, False]  # the build is the fifth, then the retrospective
 
 
-def test_an_approval_in_a_planning_step_is_not_the_order_to_build(benchmark):
-    po, _ = owner(benchmark, *[{"state": "question", "items": [item([], kind="approval")]}] * 3)
+@pytest.mark.parametrize("asked", [item([], kind="approval"), item(["remove-card"])])
+def test_an_answer_in_a_planning_step_is_not_the_order_to_build(benchmark, asked):
+    po, _ = owner(benchmark, *[{"state": "question", "items": [asked]}] * 4)
     spec, build = (Candidate.load("matt-pocock", "m", None).sessions("T")[i][j] for i, j in ((0, 1), (1, 0)))
     po.step = spec
-    assert STOP in asyncio.run(po.answer_tool(FORM)).fields[0]
+    fields = asyncio.run(po.answer_tool([*FORM, {**FORM[0], "question": "And lists?"}])).fields
+    assert [STOP in f for f in fields] == [False, True]  # once is enough for a form
     po.step = build
     assert STOP not in asyncio.run(po.answer_tool([{**FORM[0], "question": "Another?"}])).fields[0]
 

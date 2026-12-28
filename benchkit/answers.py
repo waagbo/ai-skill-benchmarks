@@ -183,6 +183,8 @@ class ProductOwner:
             settled, others = self._with_corrections([answer], await self.corrections(shown, [answer]))
             reply.questions += [*settled, *others]
             reply.fields.append(" ".join(a["answer"] for a in [*settled, *others]))
+        if self.planning:  # also after a product question, because an agent can take the last answer as its start signal
+            reply.fields[-1] += " " + STOP
         return reply
 
     async def answer_message(self, messages: list[str]) -> Reply:
@@ -246,8 +248,6 @@ class ProductOwner:
             answer = self.decisions["approval"]["answer"] if "approval" in self.decisions else self.bank["plan_approval"]
         else:
             answer = self.bank["fallback"]
-        if options is not None and item["kind"] == "approval" and self.planning:  # in a form. A message gets this once, at its end
-            answer += " " + STOP
         if item["kind"] == "approval" and set(ordered) <= {"approval"}:
             outcome = "approval"
         elif not ordered:
