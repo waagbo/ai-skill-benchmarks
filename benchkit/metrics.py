@@ -160,8 +160,9 @@ def observed(events: list[dict[str, Any]]) -> dict[str, Any]:
     """Which models and effort levels actually served the run, as opposed to what was requested."""
     main = Counter(e["model"] for e in events if e["type"] == "model_seen" and not e.get("subagent"))
     sub = Counter(e["model"] for e in events if e["type"] == "model_seen" and e.get("subagent"))
-    efforts = Counter(e["level"] for e in events if e["type"] == "effort_seen")
-    return {"models": dict(main.most_common()), "subagent_models": dict(sub.most_common()), "efforts": dict(efforts.most_common())}
+    efforts = Counter(e["level"] for e in events if e["type"] == "effort_seen" and not e.get("subagent"))
+    sub_efforts = Counter(e["level"] for e in events if e["type"] == "effort_seen" and e.get("subagent"))
+    return {"models": dict(main.most_common()), "subagent_models": dict(sub.most_common()), "efforts": dict(efforts.most_common()), "subagent_efforts": dict(sub_efforts.most_common())}
 
 
 def compute(events: list[dict[str, Any]], developer_model: dict[str, Any]) -> dict[str, Any]:

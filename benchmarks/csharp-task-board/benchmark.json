@@ -1,7 +1,7 @@
 {
   "id": "csharp-task-board",
   "name": "C# task board",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "summary": "A Trello-style task board with Blazor WebAssembly, Fluent UI Blazor, PostgreSQL with migrations and .NET Aspire.",
   "workspace_files": [
     "TASK.md",

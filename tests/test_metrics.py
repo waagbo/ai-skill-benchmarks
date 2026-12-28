@@ -49,7 +49,8 @@ def test_interaction_and_developer_time():
         {"t": 90.0, "type": "final_message", "words_read": 30},
         {"t": 90.0, "type": "turn_end", "cost_usd": 1.25, "num_turns": 4, "model_usage": {"m": {"inputTokens": 1, "outputTokens": 2, "costUSD": 1.25}}},
         {"t": 5.0, "type": "model_seen", "model": "served", "subagent": False},
-        {"t": 5.0, "type": "effort_seen", "level": "high"},
+        {"t": 5.0, "type": "effort_seen", "level": "high", "subagent": False},
+        {"t": 5.0, "type": "effort_seen", "level": "medium", "subagent": True},
     )
     m = compute(log, MODEL)
     i = m["interaction"]
@@ -57,7 +58,7 @@ def test_interaction_and_developer_time():
     assert i["question_accuracy"] == 0.5  # delegated questions and approvals do not count
     assert i["developer_breakdown"] == {"reading": 120.0, "deciding": 45, "typing": 3.0}
     assert m["cost"]["cost_usd"] == 1.25
-    assert m["observed"] == {"models": {"served": 1}, "subagent_models": {}, "efforts": {"high": 1}}
+    assert m["observed"] == {"models": {"served": 1}, "subagent_models": {}, "efforts": {"high": 1}, "subagent_efforts": {"medium": 1}}
 
 
 def test_no_question_means_no_accuracy():

@@ -66,6 +66,8 @@ function expect(condition, message) { if (!condition) throw new Error(message); 
   };
   const list = (page, name) => page.locator(`[data-testid=list][data-list-name=${JSON.stringify(name)}]`);
   const card = (scope, title) => scope.locator(`[data-testid=card][data-card-title=${JSON.stringify(title)}]`);
+  // Reviewers compare these pictures with the reference, so a dialog must not be caught while it fades in.
+  const picture = async (page, name) => { await page.waitForTimeout(500); await page.screenshot({ path: path.join(out, name), animations: 'disabled' }); };
   const reload = async page => { if (blocked) return; await page.reload(); await id(page, 'list').first().waitFor({ timeout: 30000 }); };
   const addCard = async (page, listName, title) => {
     await id(list(page, listName), 'card-add').click();
@@ -104,7 +106,7 @@ function expect(condition, message) { if (!condition) throw new Error(message); 
   await check('starts', 'The application answers and shows the sign-in form', async () => {
     await open(alice);
     await id(alice, 'login-email').waitFor({ timeout: 45000 });
-    await alice.screenshot({ path: path.join(out, 'sign-in.png') });
+    await picture(alice, 'sign-in.png');
   });
 
   await check('anonymous-blocked', 'Boards are not visible without signing in', async () => {
@@ -123,7 +125,7 @@ function expect(condition, message) { if (!condition) throw new Error(message); 
   await check('login', 'Alice signs in and sees her board', async () => {
     await login(alice, 'alice@example.test');
     await id(alice, 'board-tile').filter({ hasText: 'Website relaunch' }).waitFor({ timeout: WAIT * 2 });
-    await alice.screenshot({ path: path.join(out, 'overview.png') });
+    await picture(alice, 'overview.png');
   });
   if (!results.at(-1).passed) blocked = 'not tested, because Alice could not sign in';
 
@@ -131,11 +133,15 @@ function expect(condition, message) { if (!condition) throw new Error(message); 
     seen.length = 0;
     await openBoard(alice);
     await card(alice, 'Accessibility audit').waitFor();
-    await alice.screenshot({ path: path.join(out, 'board.png') });
+    await picture(alice, 'board.png');
     const actual = await id(alice, 'list').evaluateAll(els => els.map(l => [l.dataset.listName, [...l.querySelectorAll('[data-testid=card]')].map(c => c.dataset.cardTitle)]));
     expect(JSON.stringify(actual) === JSON.stringify(Object.entries(SEED)), `found ${JSON.stringify(actual)}`);
   });
   const boardUrls = [...new Set(seen)];
+
+  // The same card as in reference/card.png. Not a check: a dialog that does not open fails 'card-edit' below.
+  if (!blocked) await dialog(alice, 'Design the pricing page').then(() => picture(alice, 'card.png')).catch(() => {});
+  await reload(alice).catch(() => {});
 
   const title = `Check ${tag}`;
   await check('card-create', 'A new card appears in its list', () => addCard(alice, 'Backlog', title));
@@ -148,7 +154,6 @@ function expect(condition, message) { if (!condition) throw new Error(message); 
   const edited = `Edited ${tag}`;
   await check('card-edit', 'Title and description can be edited and are stored', async () => {
     await dialog(alice, title);
-    await alice.screenshot({ path: path.join(out, 'card.png') });
     await fill(id(alice, 'card-dialog-title'), edited);
     await fill(id(alice, 'card-dialog-description'), 'First line\nSecond line');
     await save(alice);

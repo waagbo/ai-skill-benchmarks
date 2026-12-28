@@ -180,7 +180,7 @@ class Run:
         """Records the effort in effect, and keeps the agent away from the answers and the review criteria."""
         level = (data.get("effort") or {}).get("level")
         if level:
-            self.log.add("effort_seen", level=level)
+            self.log.add("effort_seen", level=level, subagent="agent_id" in data)
         if str(ROOT) in json.dumps(data.get("tool_input", {})):
             self.log.add("isolation_violation", tool=data.get("tool_name"))
             return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
