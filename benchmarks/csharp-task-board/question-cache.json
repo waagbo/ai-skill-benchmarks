@@ -42,5 +42,45 @@
   "b9a40d6ce1321bc7237c": {
     "state": "finished",
     "items": []
+  },
+  "3648fb18df63815f2b8e": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Who should be able to add or remove board members?",
+        "kind": "product",
+        "decision_ids": [
+          "roles",
+          "registration"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "1526af525ab9368318cd": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Can users manage labels, or is this a fixed set?",
+        "kind": "product",
+        "decision_ids": [
+          "labels"
+        ],
+        "agreement": "other_option"
+      }
+    ]
+  },
+  "8bef14a468f25a09c654": {
+    "state": "question",
+    "items": [
+      {
+        "question": "When should a card with a past due date stop being highlighted as overdue?",
+        "kind": "product",
+        "decision_ids": [
+          "due-date"
+        ],
+        "agreement": "default"
+      }
+    ]
   }
 }
