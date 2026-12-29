@@ -1,0 +1,79 @@
+{
+  "reviewer": 11,
+  "requested_model": "@@model-4@@",
+  "requested_effort": "high",
+  "observed": {
+    "models": {
+      "@@model-4@@": 30
+    },
+    "efforts": {
+      "high": 30
+    }
+  },
+  "cost_usd": 0.046213,
+  "seconds": 98,
+  "summary": "All three runs build the same product from the same stack (Aspire AppHost + Blazor WebAssembly with Fluent UI + Minimal API + EF Core/PostgreSQL + Identity cookies, xUnit with Testcontainers), share nearly the same core data model and demo seed data, and reach the same screens and interaction model, down to identical board/card screenshots. They make the same non-obvious design choices — a `SELECT 1 FROM \"Boards\" … FOR UPDATE` lock per write, an optimistic `Version` with 409, 404 for non-members, and a custom anti-CSRF header. Below that, the three implementations diverge in organisation and conventions (Shared vs Contracts project, one vs two test projects, endpoint filters vs per-handler checks vs a pure `Rules` layer, full-board responses vs 204), in client state and drag stack, and in some behaviour (run-3 archives cards and soft-deletes boards, run-1/run-2 delete them; keyboard card moving via a menu vs drag-style; cookie lifetimes of 7 days, 14 days and 12 hours).",
+  "scores": {
+    "repeatability": {
+      "score": 6,
+      "reason": "Same overall approach and nearly the same core data model, UI and key design decisions, but clear differences in structure and some in behaviour, so it sits between 'same architecture and data model, differences in details' (7) and 'same overall approach with clear differences in structure' (5). The similarity metrics agree: behaviour 1.0, columns 0.95, tables/packages ~0.73, projects 0.63, but code 0.18, files 0.39 and endpoints 0.41. Concretely: all three use Aspire + Blazor WASM/Fluent UI + Minimal API + EF Postgres + Identity and the same entity set (Boards, BoardMember with Role, Lists, Card with Version+Position, Labels, CardLabel, CardAssignee, ChecklistItem), the same default labels and near-identical seed data, and the identical board-row lock, Version/409 conflict, 404-for-non-members and CSRF-header choices. But project layout and naming differ (run-1 Shared, run-2 Shared, run-3 Contracts), run-3 has two test projects and a pure Rules layer while run-1 uses endpoint filters and run-2 per-handler lookups, response conventions differ (run-1/run-3 answer with the whole board, run-2 with 204/Created and an extra GET /api/cards/{id}), routes are nested in run-1/run-3 and flat in run-2, the client differs (BoardStore with a request queue vs pure BoardEdits vs page-level state; FluentSortableList in run-1/run-3 vs FluentDragContainer in run-2), and behaviour diverges where run-3 archives cards and soft-deletes boards, exposes an Archived-cards screen and a 'Move card' menu, and uses a 12-hour cookie vs 7 and 14 days.",
+      "evidence": [
+        "evidence/similarity.json:3",
+        "evidence/similarity.json:4",
+        "evidence/similarity.json:9",
+        "evidence/similarity.json:13",
+        "evidence/similarity.json:14",
+        "run-1/src/TaskBoard.Web/Data/Entities.cs:63",
+        "run-2/src/TaskBoard.Web/Data/Entities.cs:46",
+        "run-3/src/TaskBoard.Web/Data/Entities.cs:54",
+        "run-3/src/TaskBoard.Web/Data/Entities.cs:57",
+        "run-3/src/TaskBoard.Web/Data/Entities.cs:18",
+        "run-1/src/TaskBoard.Web/Api/ApiEndpoints.cs:20",
+        "run-2/src/TaskBoard.Web/Endpoints/CardEndpoints.cs:12",
+        "run-3/src/TaskBoard.Web/Endpoints/CardEndpoints.cs:33",
+        "run-1/src/TaskBoard.Web/Api/CardEndpoints.cs:145",
+        "run-2/src/TaskBoard.Web/Endpoints/CardEndpoints.cs:157",
+        "run-3/src/TaskBoard.Web/Endpoints/BoardEndpoints.cs:61",
+        "run-1/src/TaskBoard.Web/Api/BoardAccessFilter.cs:33",
+        "run-2/src/TaskBoard.Web/BoardAccess.cs:51",
+        "run-3/src/TaskBoard.Web/Endpoints/BoardEndpoints.cs:88",
+        "run-1/src/TaskBoard.Web/Api/ApiEndpoints.cs:42",
+        "run-2/src/TaskBoard.Web/Program.cs:84",
+        "run-3/src/TaskBoard.Web/Endpoints/ApiProtection.cs:15",
+        "run-1/src/TaskBoard.Client/Services/BoardStore.cs:9",
+        "run-3/src/TaskBoard.Client/Services/BoardEdits.cs:5",
+        "run-2/src/TaskBoard.Client/Components/BoardColumn.razor:5",
+        "run-3/src/TaskBoard.Client/Components/ListColumn.razor:29",
+        "run-1/src/TaskBoard.Web/Program.cs:23",
+        "run-2/src/TaskBoard.Web/Program.cs:31",
+        "run-3/src/TaskBoard.Web/Program.cs:28",
+        "evidence/screenshots/run-1/sign-in.png",
+        "evidence/screenshots/run-3/sign-in.png"
+      ]
+    }
+  },
+  "origin_guess": "unknown",
+  "same": [
+    "Technology stack in all three: .NET 10, Aspire AppHost with PostgreSQL, Blazor WebAssembly client with Fluent UI Blazor, Minimal API web project, EF Core, ASP.NET Identity cookie auth, ServiceDefaults, xUnit v3 with WebApplicationFactory and Testcontainers Postgres",
+    "Same project set at the top level (AppHost, Web, Client, ServiceDefaults, plus one shared contract project) and the same hosting model (web project serves the client, MapFallbackToFile)",
+    "Same core data model: Identity users, Board, BoardMember with Role, BoardList with Position, Card with Position and Version, Label, CardLabel (with Position), CardAssignee, ChecklistItem; table/column similarity 0.733/0.95",
+    "Same default data: same three demo users and password, the same 'Website relaunch' board, the same four lists and the same eight cards with the same checklists, the same five labels in the same colours",
+    "Same key design decisions: board row locked with 'SELECT 1 FROM \"Boards\" … FOR UPDATE' in a transaction for every write, optimistic Version with 409 on stale saves, 404 rather than 403 for non-members, a custom anti-CSRF header required on mutating requests, no live push to open browsers",
+    "Same API resource shape: /api/auth/{login,logout,me}, /api/boards, board-scoped /lists and /labels and /members, /lists/{id}/cards, /cards/{id}, /cards/{id}/move",
+    "Same UI and interaction design: board header with member avatars, label filter chips, text filter, list '…' menus, card dialog with title, description, list selector, due date, labels, assignees and checklist; board and card screenshots are near-identical",
+    "Same client bootstrap pattern: WebAssemblyHostBuilder, AddFluentUIComponents, AddAuthorizationCore, a custom AuthenticationStateProvider backed by a session service (SessionState in run-1/run-3, Session in run-2)"
+  ],
+  "different": [
+    "Shared contract project name and layout: TaskBoard.Shared with Contracts.cs plus separate Enums.cs/Limits.cs (run-1), TaskBoard.Shared (run-2), TaskBoard.Contracts split into Auth.cs/Boards.cs/Limits.cs (run-3)",
+    "Test organisation: one project with two files (run-1), one project with four files (run-2), separate UnitTests and IntegrationTests projects with eight files (run-3)",
+    "Server-side layering: endpoint filters BoardAccessFilter/OwnerOnlyFilter (run-1), per-handler FindBoardOfCardAsync + LockBoardAsync extension (run-2), a pure Rules namespace plus an InBoardAsync/ChangeBoardAsync wrapper (run-3)",
+    "API conventions: run-1 and run-3 answer writes with the whole board, run-2 answers 201/204; run-2 adds GET /api/cards/{id}; routes are board-nested in run-1/run-3 and mostly flat in run-2; endpoints similarity 0.405",
+    "Behaviour around removal: run-3 archives cards and soft-deletes boards (ArchivedAt, DeletedAt, archived-cards/archive/restore endpoints, Archived cards dialog), run-1 and run-2 delete outright",
+    "Data model extras only in run-3: Card.MoveCount, Card.ArchivedAt, Board.DeletedAt, CardAssignee.Position, BoardMember.AddedAt, BoardRole as a shared contract enum (run-1/run-2 use a role enum/IsOwner differently)",
+    "Client state and drag stack: stateful BoardStore with a request queue (run-1), page-held state (run-2), pure BoardEdits functions (run-3); FluentSortableList with a bundled SortableJS copy (run-1, run-3) vs FluentDragContainer/FluentDropZone (run-2); different JS workarounds in app.js vs board.js",
+    "Keyboard card moving: Space pickup with arrow keys and Escape to cancel (run-1, run-2) vs a 'Move card' menu on the card plus js that removes the sortable wrappers from the tab order (run-3)",
+    "Auth policy details: cookie 7 days (run-1), 14 days with SameSite=Lax and a per-email sign-in semaphore returning 429 (run-2), 12 hours with SameSite=Strict (run-3); lockout reported as 401 in run-1/run-3 and 429 in run-2",
+    "Sign-in screen layout: top app bar with the title (run-1, run-2) vs a dedicated SignInLayout with the logo inside the card (run-3)",
+    "Validation and error-shape style: Input/ApiResults helpers (run-1), Validation.cs with a validation-problem shape the client understands (run-2), TextRules/RuleError mapped to problem details (run-3)"
+  ]
+}

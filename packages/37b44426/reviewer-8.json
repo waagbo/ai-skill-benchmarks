@@ -1,0 +1,65 @@
+{
+  "reviewer": 8,
+  "requested_model": "@@model-3@@",
+  "requested_effort": "high",
+  "observed": {
+    "models": {
+      "@@model-3@@": 16
+    },
+    "efforts": {
+      "high": 16
+    }
+  },
+  "cost_usd": 0.041859,
+  "seconds": 75,
+  "summary": "The three runs are recognisably the same TaskBoard application: .NET/Aspire, Blazor WebAssembly with Fluent UI, EF Core/PostgreSQL/Identity, the same core schema, cookie-backed client sessions, board-row locking and similar tests. Repeatability is moderate because run 2 changes the API, client-state and dragging approaches, while run 3 adds archiving, soft deletion, move-conflict tracking and different keyboard and management interactions; runs 1 and 3 are closer to each other than either is to run 2.",
+  "scores": {
+    "repeatability": {
+      "score": 5.5,
+      "reason": "The overall architecture and base data model are shared, but there are clear differences in API structure, client state, UI interaction and behaviour, not merely names or formatting. That fits anchor 5; the strong common stack/schema and especially close run-1/run-3 resemblance place it slightly above that anchor. The aggregate similarity of 0.577, with low code and endpoint similarity, is consistent with this moderate rating, although the source also shows behavioural differences behind the reported behaviour score of 1.0.",
+      "evidence": [
+        "evidence/similarity.json:3-15",
+        "run-1/TaskBoard.slnx:2-10",
+        "run-2/TaskBoard.slnx:2-10",
+        "run-3/TaskBoard.slnx:2-11",
+        "run-1/src/TaskBoard.Web/Data/Entities.cs:13-120",
+        "run-2/src/TaskBoard.Web/Data/Entities.cs:11-101",
+        "run-3/src/TaskBoard.Web/Data/Entities.cs:11-95",
+        "run-1/src/TaskBoard.Web/Api/ApiEndpoints.cs:16-25",
+        "run-2/src/TaskBoard.Web/Endpoints/CardEndpoints.cs:10-17",
+        "run-3/src/TaskBoard.Web/Endpoints/BoardEndpoints.cs:20-43",
+        "run-1/src/TaskBoard.Client/Services/BoardStore.cs:67-97",
+        "run-2/src/TaskBoard.Web/Endpoints/CardEndpoints.cs:155-157",
+        "run-3/src/TaskBoard.Web/Endpoints/BoardEndpoints.cs:46-63",
+        "run-2/src/TaskBoard.Client/Pages/BoardPage.razor:66-103",
+        "run-1/src/TaskBoard.Client/Components/ListColumn.razor:35-49",
+        "run-3/src/TaskBoard.Client/Components/ListColumn.razor:27-38",
+        "run-3/src/TaskBoard.Client/Components/CardTile.razor:59-71",
+        "run-3/src/TaskBoard.Web/Data/Entities.cs:17-18",
+        "run-3/src/TaskBoard.Web/Data/Entities.cs:53-57",
+        "run-3/src/TaskBoard.Contracts/Boards.cs:81-89",
+        "run-1/src/TaskBoard.Web/Api/BoardAccessFilter.cs:29-47",
+        "run-2/src/TaskBoard.Web/BoardAccess.cs:44-52",
+        "run-3/src/TaskBoard.Web/Endpoints/BoardEndpoints.cs:74-105"
+      ]
+    }
+  },
+  "origin_guess": "unknown",
+  "same": [
+    "All three use the same high-level project architecture: an Aspire AppHost with persistent PostgreSQL, an ASP.NET Core Web project serving a Blazor WebAssembly client, a ServiceDefaults project and a shared contracts project (run-1/TaskBoard.slnx:2-10, run-2/TaskBoard.slnx:2-10, run-3/TaskBoard.slnx:2-11; run-1/src/TaskBoard.AppHost/AppHost.cs:3-12, run-2/src/TaskBoard.AppHost/AppHost.cs:4-11, run-3/src/TaskBoard.AppHost/AppHost.cs:4-13).",
+    "The core EF model is substantially the same: GUID-identified boards, board members with owner/member roles, lists and cards with integer positions, labels, checklist items, card-label joins and card-assignee joins; cards also have a Version for stale-edit detection (run-1/src/TaskBoard.Web/Data/Entities.cs:13-120, run-2/src/TaskBoard.Web/Data/Entities.cs:11-101, run-3/src/TaskBoard.Web/Data/Entities.cs:11-95).",
+    "All three server programs use Npgsql EF Core, ASP.NET Identity cookies, database migration and development seeding, and serve the client through a SPA fallback (run-1/src/TaskBoard.Web/Program.cs:8-17, run-1/src/TaskBoard.Web/Program.cs:40-60, run-2/src/TaskBoard.Web/Program.cs:11-24, run-2/src/TaskBoard.Web/Program.cs:57-67, run-2/src/TaskBoard.Web/Program.cs:105-107, run-3/src/TaskBoard.Web/Program.cs:7-21, run-3/src/TaskBoard.Web/Program.cs:57-69).",
+    "The user-facing core is similar: a Your boards overview, board pages with text and label filters, list rename/reorder menus, add-list/add-card forms, and card dialogs containing title, description, list, due date, labels, assignees and checklist (run-1/src/TaskBoard.Client/Pages/BoardPage.razor:25-92, run-2/src/TaskBoard.Client/Pages/BoardPage.razor:25-103, run-3/src/TaskBoard.Client/Pages/Board.razor:25-117; run-1/src/TaskBoard.Client/Components/CardDialog.razor:7-209, run-2/src/TaskBoard.Client/Components/CardDialog.razor:21-201, run-3/src/TaskBoard.Client/Components/CardDialog.razor:7-175).",
+    "All three mirror the server cookie in a client AuthenticationStateProvider and protect state-changing API calls with a custom header (run-1/src/TaskBoard.Client/Services/SessionState.cs:8-75, run-2/src/TaskBoard.Client/Services/Session.cs:8-44, run-3/src/TaskBoard.Client/Services/SessionState.cs:7-44; run-1/src/TaskBoard.Web/Api/ApiEndpoints.cs:32-45, run-2/src/TaskBoard.Web/Program.cs:71-92, run-3/src/TaskBoard.Web/Endpoints/ApiProtection.cs:7-23).",
+    "All three serialise board writes using a PostgreSQL SELECT ... FOR UPDATE board-row lock and reject stale card content edits through Version checks (run-1/src/TaskBoard.Web/Api/BoardAccessFilter.cs:29-47, run-2/src/TaskBoard.Web/BoardAccess.cs:44-52, run-2/src/TaskBoard.Web/Endpoints/CardEndpoints.cs:90-101, run-3/src/TaskBoard.Web/Endpoints/BoardEndpoints.cs:74-105).",
+    "The testing approach is also shared: xUnit, Microsoft.AspNetCore.Mvc.Testing and Testcontainers PostgreSQL, with corresponding test intentions for authentication/access, card movement, editing and concurrency (run-1/tests/TaskBoard.Tests/TaskBoard.Tests.csproj:9-20, run-2/tests/TaskBoard.Tests/TaskBoard.Tests.csproj:11-25, run-3/tests/TaskBoard.IntegrationTests/TaskBoard.IntegrationTests.csproj:3-6; run-1/tests/TaskBoard.Tests/ApiTests.cs:164-207, run-2/tests/TaskBoard.Tests/CardTests.cs:11-53, run-3/tests/TaskBoard.IntegrationTests/StorageTests.cs:151-167)."
+  ],
+  "different": [
+    "Run 2 exposes flat /api/cards and /api/lists routes plus a separate GET card endpoint, whereas runs 1 and 3 nest card/list operations under /api/boards/{boardId}; run 2 mutations generally return Created/NoContent followed by client reloads, while runs 1 and 3 return the updated BoardDto (run-2/src/TaskBoard.Web/Endpoints/CardEndpoints.cs:10-17, run-2/src/TaskBoard.Web/Endpoints/CardEndpoints.cs:155-157, run-1/src/TaskBoard.Web/Api/ApiEndpoints.cs:16-25, run-3/src/TaskBoard.Web/Endpoints/BoardEndpoints.cs:46-63).",
+    "Client state management differs: run 1 centralises queued full-board updates in BoardStore, run 3 places a similar queue and optimistic BoardEdits flow in the board page, and run 2 mutates the page's board directly then reloads after NoContent responses (run-1/src/TaskBoard.Client/Services/BoardStore.cs:5-97, run-3/src/TaskBoard.Client/Pages/Board.razor:207-268, run-2/src/TaskBoard.Client/Pages/BoardPage.razor:193-220, run-2/src/TaskBoard.Client/Pages/BoardPage.razor:347-387).",
+    "Run 2 drags with FluentDragContainer/FluentDropZone; runs 1 and 3 use FluentSortableList with a locally served SortableJS. Runs 1 and 2 implement Space/arrow keyboard dragging, whereas run 3 replaces that mode with a per-card Move card menu (run-2/src/TaskBoard.Client/Pages/BoardPage.razor:66-103, run-1/src/TaskBoard.Client/Components/ListColumn.razor:35-49, run-3/src/TaskBoard.Client/Components/ListColumn.razor:27-38, run-3/src/TaskBoard.Client/Components/CardTile.razor:59-71, run-1/README.md:48-53, run-2/README.md:60-64, run-3/README.md:54-61).",
+    "Run 3 alone adds card archive/restore endpoints and UI, soft board deletion through DeletedAt, and MoveCount-based protection against overwriting another user's move; runs 1 and 2 physically delete cards and have no MoveCount (run-3/src/TaskBoard.Web/Endpoints/CardEndpoints.cs:56-71, run-3/src/TaskBoard.Web/Data/Entities.cs:17-18, run-3/src/TaskBoard.Web/Data/Entities.cs:53-57, run-3/src/TaskBoard.Contracts/Boards.cs:81-89, run-1/src/TaskBoard.Web/Api/CardEndpoints.cs:168-180, run-2/src/TaskBoard.Web/Endpoints/CardEndpoints.cs:160-171).",
+    "Label and board management are organised differently: run 1 creates/renames labels inside the card dialog and deletes boards from the overview; run 2 only creates labels from the card dialog; run 3 has separate Labels and Archived cards dialogs and places board deletion in the board menu (run-1/src/TaskBoard.Client/Components/CardDialog.razor:92-161, run-1/src/TaskBoard.Client/Pages/Boards.razor:31-46, run-2/src/TaskBoard.Client/Components/CardDialog.razor:103-148, run-3/src/TaskBoard.Client/Pages/Board.razor:35-46, run-3/src/TaskBoard.Client/Pages/Board.razor:384-429).",
+    "Run 3 renames Shared to Contracts, separates unit and integration test projects, and adds a larger Rules layer with many granular rule tests; runs 1 and 2 each have one Shared project and one test project (run-3/TaskBoard.slnx:2-11, run-3/README.md:28-38, run-1/TaskBoard.slnx:2-10, run-2/TaskBoard.slnx:2-10)."
+  ]
+}

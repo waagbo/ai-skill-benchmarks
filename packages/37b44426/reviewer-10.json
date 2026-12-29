@@ -1,0 +1,80 @@
+{
+  "reviewer": 10,
+  "requested_model": "@@model-4@@",
+  "requested_effort": "high",
+  "observed": {
+    "models": {
+      "@@model-4@@": 28
+    },
+    "efforts": {
+      "high": 28
+    }
+  },
+  "cost_usd": 0.046295,
+  "seconds": 85,
+  "summary": "All three runs build the same product on the same stack — Aspire AppHost with PostgreSQL, an ASP.NET Core minimal-API Web project serving a Blazor WebAssembly + Fluent UI client, a shared DTO project, EF Core/Identity cookie auth, the same board/list/card data model with an optimistic Version and a board-row lock. The visible result is nearly interchangeable (board, card dialog and overview screenshots match closely; behaviour score 1.0, columns 0.95), but the code is organised quite differently: flat vs board-scoped API routes, endpoint filters vs DbContext helpers vs a Rules library, page-local state vs a BoardStore vs an edits service, FluentDragContainer vs FluentSortableList, and run-3 adds card/board archiving that the other two do not have. So same architecture and data model, but more than detail-level differences in structure and a few behaviours.",
+  "scores": {
+    "repeatability": {
+      "score": 6.5,
+      "reason": "Identical architecture (Aspire + Web API + Blazor WASM/Fluent UI + shared contracts + EF Core PostgreSQL + Identity cookie with 401/403 instead of redirects) and an almost identical data model and UI; screenshots of the board, card dialog and overview line up across runs and behaviour similarity is 1.0. Below a 7 because several central parts are built differently: run-2 exposes flat routes (/api/cards/{id}, /api/lists/{id}) returning 204 while run-1 and run-3 use board-scoped routes returning the refreshed board; access control is an endpoint filter (run-1), DbContext extension helpers (run-2) or a Rules library with an in-transaction wrapper (run-3); drag-and-drop is FluentDragContainer (run-2) vs FluentSortableList (run-1, run-3); client state is a BoardStore (run-1), page-local with a move queue (run-2) or a BoardEdits/CardView service (run-3); and run-3 adds card/board archiving (ArchiveCardRequest, DeletedAt, MoveCount) that the others do not have. Project layout and test layout also differ (Shared vs Contracts, single test project vs unit+integration split, central package management in 1 and 3 only).",
+      "evidence": [
+        "evidence/similarity.json:3 (mean 0.577)",
+        "evidence/similarity.json:12 (code 0.181)",
+        "evidence/similarity.json:9 (endpoints 0.405)",
+        "evidence/similarity.json:10 (tables 0.733)",
+        "evidence/similarity.json:13 (columns 0.95)",
+        "evidence/similarity.json:14 (behaviour 1.0)",
+        "run-1/src/TaskBoard.Web/Program.cs:10",
+        "run-2/src/TaskBoard.Web/Program.cs:97",
+        "run-3/src/TaskBoard.Web/Program.cs:59",
+        "run-1/src/TaskBoard.Web/Api/ApiEndpoints.cs:20",
+        "run-2/src/TaskBoard.Web/Endpoints/CardEndpoints.cs:12",
+        "run-3/src/TaskBoard.Web/Endpoints/BoardEndpoints.cs:27",
+        "run-1/src/TaskBoard.Client/Pages/BoardPage.razor:63",
+        "run-2/src/TaskBoard.Client/Pages/BoardPage.razor:66",
+        "run-3/src/TaskBoard.Client/Pages/Board.razor:79",
+        "run-1/src/TaskBoard.Web/Data/Entities.cs:63",
+        "run-2/src/TaskBoard.Web/Data/Entities.cs:46",
+        "run-3/src/TaskBoard.Web/Data/Entities.cs:44",
+        "evidence/screenshots/run-1/board.png",
+        "evidence/screenshots/run-2/board.png",
+        "evidence/screenshots/run-3/board.png",
+        "evidence/screenshots/run-1/card.png",
+        "evidence/screenshots/run-2/card.png",
+        "evidence/screenshots/run-3/card.png",
+        "evidence/screenshots/run-1/overview.png",
+        "evidence/screenshots/run-2/overview.png",
+        "evidence/screenshots/run-3/overview.png",
+        "evidence/screenshots/run-1/sign-in.png",
+        "evidence/screenshots/run-3/sign-in.png"
+      ]
+    }
+  },
+  "origin_guess": "unknown",
+  "same": [
+    "Solution shape: Aspire AppHost with a PostgreSQL data volume plus AddDotnetProject(\"web\"), Web API project, Blazor WebAssembly client, ServiceDefaults, shared DTO project (run-1/src/TaskBoard.AppHost/AppHost.cs:3, run-2/src/TaskBoard.AppHost/AppHost.cs:4, run-3/src/TaskBoard.AppHost/AppHost.cs:4)",
+    "Auth: ASP.NET Identity cookies, same cookie name pattern, OnRedirectToLogin/OnRedirectToAccessDenied mapped to 401/403, login/logout/me endpoints (run-1/src/TaskBoard.Web/Program.cs:19, run-2/src/TaskBoard.Web/Program.cs:34, run-3/src/TaskBoard.Web/Program.cs:30)",
+    "Data model: AppUser(DisplayName), Board, BoardMember(BoardRole Owner/Member), BoardList(Position), Card(Title, Description, DueDate, Position, Version), Label(LabelColor), CardLabel(Position), CardAssignee, ChecklistItem — plus the Identity tables (run-1/src/TaskBoard.Web/Data/Entities.cs, run-2/...:11, run-3/...:11)",
+    "Concurrency: optimistic card Version that a stale edit fails on, plus a SELECT ... FOR UPDATE lock on the Boards row for writes (run-1/src/TaskBoard.Web/Api/BoardAccessFilter.cs:33, run-2/src/TaskBoard.Web/BoardAccess.cs:51, run-3/src/TaskBoard.Web/Endpoints/BoardEndpoints.cs:88)",
+    "CSRF protection through a custom request header required on non-GET /api calls (run-1/src/TaskBoard.Web/Api/ApiEndpoints.cs:42, run-2/src/TaskBoard.Web/Program.cs:83, run-3/src/TaskBoard.Web/Endpoints/ApiProtection.cs:15)",
+    "Client auth: a custom AuthenticationStateProvider mirroring the cookie via /api/auth/me plus a typed ApiClient (run-1/src/TaskBoard.Client/Services/SessionState.cs, run-2/src/TaskBoard.Client/Services/Session.cs, run-3/src/TaskBoard.Client/Services/SessionState.cs)",
+    "UI structure and look: top bar, board header with avatars, Members button, label filter chips and card filter, four lists with Add a card / Add a list tiles, card dialog with checklist progress, list select, due date, labels, assignees, Remove card (evidence/screenshots/run-*/board.png, card.png)",
+    "Seed data: alice/bob/carol with Passw0rd!, board 'Website relaunch', lists Backlog/In progress/Review/Done and the same cards and checklist wording (run-1/src/TaskBoard.Web/Data/SeedData.cs:97, run-2/src/TaskBoard.Web/Data/SeedData.cs:62)",
+    "DTO set: BoardSummaryDto, BoardDto, MemberDto, LabelDto, ListDto, CardDto/CardSummaryDto, CreateBoard/List/Card requests, MoveCardRequest with BeforeCardId, UpdateCardRequest with Version, MoveListRequest (run-1/src/TaskBoard.Shared/Contracts.cs, run-2/src/TaskBoard.Shared/Contracts.cs, run-3/src/TaskBoard.Contracts/Boards.cs)",
+    "Shared server routes for boards, lists, cards and move: GET/POST /api/boards, POST /listId/cards, PUT+POST move on cards, POST list move, members and labels endpoints in all three",
+    "Same libraries: Fluent UI Blazor components, xunit, Microsoft.AspNetCore.Mvc.Testing, Testcontainers.PostgreSql, OpenTelemetry/Aspire telemetry (evidence/similarity.json:40)"
+  ],
+  "different": [
+    "API shape: run-2 uses flat routes (/api/cards/{id}, /api/lists/{id}/move, /api/boards/{id}/lists) answering 204, run-1 and run-3 use board-scoped routes answering with the whole board (run-2/src/TaskBoard.Web/Endpoints/CardEndpoints.cs:12 vs run-1/src/TaskBoard.Web/Api/CardEndpoints.cs:11, run-3/src/TaskBoard.Web/Endpoints/CardEndpoints.cs:16)",
+    "Server rule placement: endpoint filters BoardAccessFilter/OwnerOnlyFilter + BoardReader (run-1), DbContext extensions in BoardAccess.cs/Validation.cs (run-2), Rules classes (CardRules, LabelRules, MemberRules, Permissions, TextRules) with InBoardAsync + BoardQueries (run-3)",
+    "Extra behaviour in run-3: card archiving/restoring and soft-deleted boards, with archived-cards endpoint, ArchiveCardRequest, Board.DeletedAt, Card.MoveCount (run-3/src/TaskBoard.Web/Data/Entities.cs:18, run-3/src/TaskBoard.Web/Endpoints/CardEndpoints.cs:56, run-3/src/TaskBoard.Contracts/Boards.cs:87)",
+    "Client state handling: observable BoardStore (run-1/src/TaskBoard.Client/Services/BoardStore.cs), page-local state with a serialised move queue (run-2/src/TaskBoard.Client/Pages/BoardPage.razor:127), BoardEdits/CardView/CardFilter services (run-3/src/TaskBoard.Client/Services/BoardEdits.cs)",
+    "Drag and drop: FluentDragContainer + DragItem in run-2 versus FluentSortableList with vendored SortableJS (run-1/src/TaskBoard.Client/wwwroot/lib/sortablejs, run-3/src/TaskBoard.Client/wwwroot/lib/sortable)",
+    "Keyboard/alternative move UI: run-3 adds a per-card Move card menu and an Archive dialog; run-1 relies on drag-style keyboard moves, run-2 on a grab/drop keyboard mode (run-3/src/TaskBoard.Client/Pages/Board.razor:35, run-1/src/TaskBoard.Client/Pages/BoardPage.razor:180, run-2/src/TaskBoard.Client/Pages/BoardPage.razor:278)",
+    "Label management placement: inside the card dialog (run-1, run-2/src/TaskBoard.Client/Components/CardDialog.razor:141) versus a separate LabelsDialog from the board menu (run-3/src/TaskBoard.Client/Components/LabelsDialog.razor)",
+    "Project and build layout: Shared (run-1, run-2) vs Contracts (run-3); central package management in run-1 and run-3 only; single test project in run-1/run-2 vs TaskBoard.UnitTests + TaskBoard.IntegrationTests in run-3 (run-2/src/TaskBoard.Web/TaskBoard.Web.csproj:16 vs run-1/src/TaskBoard.Web/TaskBoard.Web.csproj:4, run-3/tests/Directory.Build.props)",
+    "Component naming and split: PersonAvatar/LabelChip/InlineForm/ErrorBar/BoardDialog (run-1), UserAvatar/BoardColumn/DialogBase/Format/DragItem (run-2), UserAvatar/ListColumn/LabelsDialog/ArchivedCardsDialog/SignInLayout (run-3)",
+    "User colour attribute: run-1 stores a PersonColor on AppUser and renders coloured avatars; run-2 and run-3 have no user colour",
+    "Sign-in and overview presentation: run-1 and run-2 show the blue app bar with a centred card, run-3 drops the bar and puts the logo inside the card, and centres the board overview (evidence/screenshots/run-1/sign-in.png vs evidence/screenshots/run-3/sign-in.png, evidence/screenshots/run-3/overview.png)"
+  ]
+}

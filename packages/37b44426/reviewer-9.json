@@ -1,0 +1,67 @@
+{
+  "reviewer": 9,
+  "requested_model": "@@model-3@@",
+  "requested_effort": "high",
+  "observed": {
+    "models": {
+      "@@model-3@@": 22
+    },
+    "efforts": {
+      "high": 22
+    }
+  },
+  "cost_usd": 0.054654,
+  "seconds": 90,
+  "summary": "The runs are recognizably the same TaskBoard solution: Aspire/PostgreSQL/EF Core, Blazor WebAssembly/Fluent UI, Identity, nearly identical core schema and seed data, and very similar screens. They are not interchangeable because run 2 changes the API and client update/drag approaches, while run 3 adds archive/soft-delete behavior and move versioning and changes non-mouse moving; this is the same overall approach with clear structural and behavioral differences.",
+  "scores": {
+    "repeatability": {
+      "score": 5.5,
+      "reason": "The three runs share the same overall architecture, core data model, seed data, and visibly very similar Fluent UI screens, with runs 1 and 3 especially close. They are not interchangeable, however: run 2 uses a flat API, summary card DTOs, reload-after-mutation behavior, and a different drag-and-drop implementation; run 3 adds soft deletion/archive restoration and move-count concurrency and replaces the other runs' keyboard-drag style with a move menu. These are clear structural and behavioral differences, placing the set between the anchor-5 and anchor-7 descriptions rather than at 'differences in details'.",
+      "evidence": [
+        "evidence/similarity.json:2-15",
+        "run-1/src/TaskBoard.AppHost/AppHost.cs:1-12",
+        "run-2/src/TaskBoard.AppHost/AppHost.cs:1-12",
+        "run-3/src/TaskBoard.AppHost/AppHost.cs:1-13",
+        "run-1/src/TaskBoard.Web/Data/Entities.cs:13-120",
+        "run-2/src/TaskBoard.Web/Data/Entities.cs:11-101",
+        "run-3/src/TaskBoard.Web/Data/Entities.cs:11-95",
+        "run-1/src/TaskBoard.Web/Api/ApiEndpoints.cs:16-25",
+        "run-2/src/TaskBoard.Web/Endpoints/CardEndpoints.cs:10-16",
+        "run-2/src/TaskBoard.Web/Endpoints/CardEndpoints.cs:153-157",
+        "run-1/src/TaskBoard.Client/Services/BoardStore.cs:67-70",
+        "run-3/src/TaskBoard.Client/Services/ApiClient.cs:38-69",
+        "run-1/src/TaskBoard.Client/Components/ListColumn.razor:35-49",
+        "run-2/src/TaskBoard.Client/Pages/BoardPage.razor:66-103",
+        "run-3/src/TaskBoard.Client/Components/ListColumn.razor:27-38",
+        "run-3/src/TaskBoard.Web/Endpoints/CardEndpoints.cs:56-71",
+        "run-3/src/TaskBoard.Web/Data/Entities.cs:17-18",
+        "run-3/src/TaskBoard.Web/Data/Entities.cs:53-57",
+        "run-1/src/TaskBoard.Web/Api/CardEndpoints.cs:168-180",
+        "run-2/src/TaskBoard.Web/Endpoints/BoardEndpoints.cs:10-86",
+        "run-3/src/TaskBoard.Client/Components/CardTile.razor:59-71",
+        "run-2/src/TaskBoard.Client/Pages/BoardPage.razor:278-317",
+        "evidence/screenshots/run-1/board.png",
+        "evidence/screenshots/run-2/board.png",
+        "evidence/screenshots/run-3/board.png"
+      ]
+    }
+  },
+  "origin_guess": "unknown",
+  "same": [
+    "All three use an Aspire AppHost with persistent PostgreSQL, an ASP.NET Core/EF Core web project, a Blazor WebAssembly client, ServiceDefaults, and a shared contracts project.",
+    "The core schema is consistently Identity users plus boards, board members/roles, lists, cards, labels, checklist items, and card assignees, with integer positions and a card edit Version.",
+    "The demo data is effectively the same: Alice, Bob and Carol; the Website relaunch board; Backlog/In progress/Review/Done; and the same principal cards, labels, due dates and checklists.",
+    "The UI is consistently Fluent UI with a blue Task board header, board overview, four list columns, label and text filters, and a two-column card dialog for checklist, list, due date, labels and assignees; the screenshots are particularly close.",
+    "All three use cookie/Identity authentication, member/owner authorization, board-row locking for concurrent writes, and optimistic checking of card edit versions.",
+    "Runs 1 and 3 additionally share board-nested API routes, mutations returning a fresh BoardDto, SortableJS-based FluentSortableList dragging, label renaming, board deletion, and navigation directly to a newly created board."
+  ],
+  "different": [
+    "Run 2 exposes flat /api/cards/{id} and /api/lists/{id} routes and a separate card GET, whereas runs 1 and 3 nest card/list operations under /api/boards/{boardId}; run 2 also uses CardSummaryDto on the board while the others embed full CardDto objects.",
+    "Run 2 generally returns NoContent and reloads the board after changes, while runs 1 and 3 return the updated BoardDto from mutations and apply it through their queued client-side update logic.",
+    "Run 2 implements dragging with FluentDragContainer/FluentDropZone; runs 1 and 3 use FluentSortableList/SortableJS and different JavaScript workarounds.",
+    "Run 3 soft-deletes boards and archives/restores cards, adding DeletedAt, ArchivedAt and MoveCount; run 1 physically deletes cards and boards, and run 2 physically deletes cards but has no board-delete endpoint or overview/board menu for deleting a board.",
+    "Keyboard/non-mouse moving differs: run 2 implements Space/arrow-key dragging in BoardPage, while run 3 provides a per-card Move card menu with up/down/list choices and removes the sortable wrapper tab stop.",
+    "Project factorization differs: run 3 separates Contracts, server Rules, unit tests and integration tests and adds LabelsDialog/ArchivedCardsDialog; runs 1 and 2 each have one Shared project and one test project, with run 1 placing more shared client rules in Shared.",
+    "Smaller behavior differences include run 2 remaining on the overview after board creation versus runs 1 and 3 opening the new board, run 2 lacking label rename, and different card-dialog checklist editing and label-picker interactions."
+  ]
+}
