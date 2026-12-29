@@ -55,6 +55,8 @@ Tested on Ubuntu 24.04 with these versions:
 | Semgrep | 1.190.0 | `uv tool install semgrep==1.190.0` |
 | Lizard | 1.26.2 | `uv tool install lizard==1.26.2` |
 
+`tools/setup_vm.sh` installs all of this on an empty Ubuntu virtual machine. The top of the file says how to create one with Colima on a Mac, sealed off from your files and your network. Sign in to Claude Code inside it afterwards. Then run `python3 tools/prepare_machine.py`, which fills the package caches and measures the speed. Compare agent time only between runs on machines with the same speed.
+
 ## Structure
 
 ```
