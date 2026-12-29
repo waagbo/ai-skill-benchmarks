@@ -13,6 +13,7 @@ import time
 import urllib.error
 import urllib.request
 from collections import Counter
+from itertools import takewhile
 from pathlib import Path
 from typing import Any
 
@@ -51,12 +52,13 @@ def review(bundle: Path, prompt: str, task: str, schema: dict[str, Any], config:
     request = {"model": config["model"], "tools": [*TOOLS, _tool(FINISH, "Hands in the finished review. Call it once, at the end.", schema)],
                "reasoning_effort": config["effort"], "prompt_cache_key": bundle.name + str(id(messages))}
     for _ in range(TURNS):
-        answer = _call("/chat/completions", {**request, "messages": messages})
+        answer = _answer(request, messages)
         models[answer["model"]] += 1
         spent += _price(answer["usage"], config["price_per_million"])
         message = answer["choices"][0]["message"]
-        messages.append(message)
         calls = message.get("tool_calls") or []
+        if calls or message.get("content"):  # the service refuses a conversation with an empty answer in it
+            messages.append(message)
         if not calls:
             messages.append({"role": "user", "content": f"Go on, and hand in the review with {FINISH} when it is ready."})
         for call in calls:
@@ -72,6 +74,19 @@ def review(bundle: Path, prompt: str, task: str, schema: dict[str, Any], config:
         if spent > config["max_budget_usd"]:
             raise BenchError(f"The review cost more than ${config['max_budget_usd']}")
     raise BenchError(f"No review after {TURNS} turns")
+
+
+def _answer(request: dict[str, Any], messages: list[dict[str, Any]]) -> dict[str, Any]:
+    """The service refuses the whole request if it cannot open one picture. Then the model hears that, and the review goes on."""
+    try:
+        return _call("/chat/completions", {**request, "messages": messages})
+    except BenchError as e:
+        shown = [m for m in takewhile(lambda m: m["role"] == "tool", reversed(messages)) if isinstance(m["content"], list)]
+        if "valid image" not in str(e) or not shown:
+            raise
+        for message in shown:
+            message["content"] = "Not shown. A picture you just asked for cannot be opened. Read them one at a time; one that fails alone is broken."
+        return _call("/chat/completions", {**request, "messages": messages})
 
 
 def invalid(given: Any, schema: dict[str, Any]) -> str:
