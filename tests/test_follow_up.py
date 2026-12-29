@@ -5,7 +5,7 @@ from argparse import Namespace
 
 import pytest
 
-from benchkit import blind, cli, config, driver
+from benchkit import accept, blind, cli, config, driver
 from benchkit.config import BenchError, Benchmark, Candidate, archive, finished_runs
 
 
@@ -110,7 +110,7 @@ def test_the_reviewers_get_the_changes_without_the_origin(world, tmp_path):
 
 
 def test_two_runs_cannot_disturb_each_other(tmp_path, monkeypatch):
-    monkeypatch.setattr(cli, "CACHE", tmp_path)
+    monkeypatch.setattr(cli, "LOCK", tmp_path / "lock")
     with cli.alone():
         with pytest.raises(BenchError):
             with cli.alone():
@@ -124,3 +124,9 @@ def test_nothing_is_tested_without_docker(world, monkeypatch, tmp_path):
     monkeypatch.setenv("DOCKER_HOST", f"unix://{tmp_path}/nobody")
     with pytest.raises(BenchError, match="Docker does not answer"):
         cli.cmd_evaluate(Namespace(benchmark="first", run=[], force=False))
+
+
+def test_a_test_case_without_docker_leaves_the_containers_of_others_alone(monkeypatch):
+    monkeypatch.setattr(accept, "_docker", lambda *a: pytest.fail(f"docker {a}"))
+    with accept.aspire_cleanup(Benchmark.load("web-component-table")):
+        pass

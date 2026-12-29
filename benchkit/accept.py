@@ -41,9 +41,9 @@ def accept(benchmark: Benchmark, workspace: Path, out: Path, earlier: Path | Non
             raise BenchError(f"{config['url']} is already in use. Stop that program first.")
         reports = []
         if earlier and "upgrade" in config:
-            with aspire_cleanup():
+            with aspire_cleanup(benchmark):
                 reports.append(_upgrade(benchmark.dir / config["upgrade"], config, earlier, workspace, copy, out))
-        with aspire_cleanup():
+        with aspire_cleanup(benchmark):
             _copy(workspace, copy)
             try:
                 with _application(config, copy, out):
@@ -143,11 +143,11 @@ def _docker(*args: str) -> list[str]:
 
 
 @contextlib.contextmanager
-def aspire_cleanup() -> Iterator[None]:
+def aspire_cleanup(benchmark: Benchmark) -> Iterator[None]:
     """Removes the containers that Aspire created inside this block, and the volumes that are new and belong
     to them. Without this, the database of one submission could show up in the next. Never touches
     anything that existed before or that Aspire did not create."""
-    if not shutil.which("docker"):
+    if "docker" not in benchmark.manifest["acceptance"].get("requires", []) or not shutil.which("docker"):
         yield
         return
     containers = lambda: set(_docker("ps", "-aq", "--no-trunc", "--filter", f"label={ASPIRE_LABEL}"))

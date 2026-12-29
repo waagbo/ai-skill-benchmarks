@@ -16,9 +16,10 @@ from itertools import product
 from pathlib import Path
 from typing import Any, Iterator
 
-from .config import BENCHMARKS, CACHE, CANDIDATES, RESULTS, BenchError, Benchmark, Candidate, criteria, finished_runs, harness_config, identified, model_name, read_json, scoring_config, started_from, submission, write_json
+from .config import BENCHMARKS, CANDIDATES, RESULTS, BenchError, Benchmark, Candidate, criteria, finished_runs, harness_config, identified, model_name, read_json, scoring_config, started_from, submission, write_json
 
 DEFAULT_RUNS = 3
+LOCK = Path(tempfile.gettempdir()) / "bench.lock"
 
 
 def run_dirs(benchmark: Benchmark, selection: list[str]) -> list[Path]:
@@ -35,9 +36,10 @@ def run_dirs(benchmark: Benchmark, selection: list[str]) -> list[Path]:
 
 @contextlib.contextmanager
 def alone() -> Iterator[None]:
-    """Runs and evaluations use the same port and remove the database containers that appeared meanwhile, so only one at a time."""
-    CACHE.mkdir(exist_ok=True)
-    with (CACHE / "lock").open("w") as lock:
+    """Runs and evaluations use the same port and remove the database containers that appeared meanwhile, so only one at a time.
+
+    The lock is for the whole machine, because another copy of this repository uses the same port and the same Docker."""
+    with LOCK.open("w") as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as e:
