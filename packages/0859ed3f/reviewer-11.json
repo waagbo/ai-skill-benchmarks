@@ -1,0 +1,77 @@
+{
+  "reviewer": 11,
+  "requested_model": "@@model-4@@",
+  "requested_effort": "high",
+  "observed": {
+    "models": {
+      "@@model-4@@": 28
+    },
+    "efforts": {
+      "high": 28
+    }
+  },
+  "cost_usd": 0.049067,
+  "seconds": 77,
+  "summary": "All three runs are recognisably the same solution: Aspire AppHost + Blazor WASM client + minimal-API server + PostgreSQL/EF Core/Identity with identical package versions, the same core data model, the same \"board gate with FOR UPDATE lock and RepeatableRead reads\" server pattern, the same client wrapper that sends a change then reloads the board, the same FluentUI screens and seed data, and the same three test tiers. The differences are real but mostly within that design: project naming/splits (TaskBoard.Web vs TaskBoard.Server), API contract details (list move payload, rename/archive routes, client-generated ids and ChangeId only in run-2), small data-model variations in the concurrency columns and the session table, CSRF strategy, drag widget (FluentDragContainer vs FluentSortableList/SortableJS) and test database provisioning.",
+  "scores": {
+    "repeatability": {
+      "score": 6.5,
+      "reason": "Same architecture, same resource/data model and essentially identical behaviour: the server in all runs exposes /api/boards/{boardId}/lists/{listId}/cards/{cardId}, guards every board through one gate that takes a FOR UPDATE row lock and reads in RepeatableRead, and the clients all use a Result/Failure wrapper with change-then-reload. But the API contract and some structure differ in ways a developer would notice: the list-move payload is a bool (run-1), an index (run-2) or an offset (run-3); rename is PUT /lists/{id}/name in run-1/run-2 but PUT /lists/{id} in run-3; archiving is POST /cards/{id}/archive in run-1/run-3 but DELETE /cards/{id} in run-2, and run-2 has no GET /cards/{id}; only run-2 uses client-generated ids and ChangeId for idempotency, while run-1 uses Card.Placement and run-3 Card.PlaceVersion. Project names/splits, session table shape, CSRF mechanism and the drag library also differ, so the runs are not interchangeable but clearly the same design.",
+      "evidence": [
+        "evidence/similarity.json:3-16",
+        "run-1/src/TaskBoard.Shared/Contracts.cs:54",
+        "run-2/src/TaskBoard.Shared/Contracts.cs:57",
+        "run-3/src/TaskBoard.Shared/Contracts.cs:88",
+        "run-1/src/TaskBoard.Web/Boards/CardEndpoints.cs:21",
+        "run-2/src/TaskBoard.Web/Api/CardEndpoints.cs:50",
+        "run-3/src/TaskBoard.Server/Api/CardEndpoints.cs:31",
+        "run-1/src/TaskBoard.Web/Boards/BoardAccess.cs:21",
+        "run-2/src/TaskBoard.Web/Api/BoardGate.cs:14",
+        "run-3/src/TaskBoard.Server/Api/BoardAccess.cs:28",
+        "run-1/src/TaskBoard.Web/Data/Entities.cs:69",
+        "run-3/src/TaskBoard.Server/Data/Entities.cs:56",
+        "run-2/src/TaskBoard.Web/Data/Entities.cs:79",
+        "run-1/src/TaskBoard.Web/Data/Entities.cs:15",
+        "run-3/src/TaskBoard.Server/Data/Entities.cs:104",
+        "run-1/src/TaskBoard.Web/Security/AntiforgeryFilter.cs:10",
+        "run-2/src/TaskBoard.Web/Security/WebSecurity.cs:36",
+        "run-1/src/TaskBoard.Client/Pages/BoardPage.razor:76",
+        "run-3/src/TaskBoard.Client/Boards/ListColumn.razor:34",
+        "run-1/tests/TaskBoard.IntegrationTests/Infrastructure.cs:32",
+        "run-2/tests/TaskBoard.IntegrationTests/Infrastructure.cs:18",
+        "evidence/screenshots/run-1/card.png",
+        "evidence/screenshots/run-3/card.png"
+      ]
+    }
+  },
+  "origin_guess": "unknown",
+  "same": [
+    "Tech stack and versions: Aspire 17.0.2 AppHost, .NET 10 Blazor WASM, minimal APIs, EF Core + Npgsql 10.0.4, Identity, FluentUI 5.1.0, bunit, Testcontainers/Aspire testing, YamlDotNet 18.1.2 pin (run-1/Directory.Packages.props, run-2, run-3)",
+    "Project roles: AppHost + Shared + WASM Client + one web/server project, AppHost wiring Postgres 16 (run-1 AppHost.cs:5-21, run-3 AppHost.cs:5-13)",
+    "Core data model: Board/BoardList/Card with Position and Version, ChecklistItem with soft delete, Label with normalised unique name, CardLabel/CardAssignee with Position, Session table (run-1 Entities.cs, run-2 Entities.cs, run-3 Entities.cs)",
+    "Server access pattern: one board gate that checks membership, takes SELECT ... FOR UPDATE on the board row, runs the change in a transaction and reads in RepeatableRead (run-1 BoardAccess.cs:21-52, run-2 BoardGate.cs:14-49, run-3 BoardAccess.cs:18-53)",
+    "Endpoint resource shape: /api/boards/{boardId}/lists/{listId}/cards, /cards/{cardId}/move, /cards/{cardId}/restore, /archive, /lists/{listId}/move",
+    "Optimistic concurrency on card save and drag with a version/placement integer sent back by the client (run-1 Contracts.cs:86, run-2 Contracts.cs:64, run-3 Contracts.cs:91)",
+    "Client API layer returning a Result/Failure record, 30s (or 10s) patience, antiforgery token fetch and retry, 401 ends the session (run-1 ApiClient.cs, run-2 ApiClient.cs, run-3 Api.cs)",
+    "Board page pattern: optimistic drag then reload, dialogs for card/members/archive/delete, label toggle filters (run-1 BoardPage.razor, run-2 BoardPage.razor, run-3 BoardPage.razor)",
+    "UI matches the same reference: identical seed boards, lists, cards, labels and toolbar across all three board screenshots",
+    "Tests: three tiers with bUnit component tests, WebApplicationFactory integration tests on a real PostgreSQL container and FakeTimeProvider (run-1 Infrastructure.cs, run-2 Infrastructure.cs, run-3 TestApp.cs)",
+    "Behaviour similarity is 1.0 in evidence/similarity.json:14"
+  ],
+  "different": [
+    "Project naming and splits: TaskBoard.Web + ComponentTests/IntegrationTests/UnitTests (run-1, run-2) versus TaskBoard.Server + Server.Tests/Client.Tests/AppHost.Tests (run-3)",
+    "List move payload: MoveListRequest(bool Right) in run-1, MoveListRequest(int Index) with PUT /lists/{id}/position in run-2, MoveListRequest(int Offset) in run-3 (run-1 Contracts.cs:54, run-2 Contracts.cs:57, run-3 Contracts.cs:88)",
+    "Rename routes: PUT /lists/{id}/name (run-1, run-2) versus PUT /lists/{id} (run-3 ListEndpoints.cs:26)",
+    "Archive/delete: POST /cards/{id}/archive + explicit restore in run-1, DELETE /cards/{id} in run-2, and run-2 has no GET /cards/{id} while run-1 and run-3 do",
+    "Idempotency: only run-2 lets the client choose ids and sends a ChangeId on save/move (run-2 Contracts.cs:15,47,64); run-1 and run-3 use server-generated ids",
+    "Concurrency fields: Card.Placement in run-1, Card.LastChangeId in run-2, Card.PlaceVersion in run-3",
+    "Session storage shape: Session(UserId, CreatedAt, LastSeenAt) in run-1/run-2 versus Session(Ticket, ExpiresAt) through ITicketStore in run-3 (run-3 DatabaseSessionStore.cs:9-47)",
+    "Session lifetimes differ: absolute 14 days without sliding in run-1, idle 15 min / absolute 4 h in run-2, 14 days sliding in run-3 (run-2 SessionStore.cs:10-13, run-3 Program.cs:43-49)",
+    "CSRF: ASP.NET antiforgery token in run-1 and run-3 versus a custom X-TaskBoard header plus SameSite=Strict in run-2 (run-2 WebSecurity.cs:36-47)",
+    "Drag implementation: FluentDragContainer/FluentDropZone in run-1 and run-2 versus FluentSortableList with a vendored SortableJS in run-3 (run-3 wwwroot/js/board.js:27-32)",
+    "Test database provisioning: Aspire.Hosting.Testing against the real AppHost in run-1 versus Testcontainers.PostgreSql in run-2 and run-3",
+    "Client organisation: flat Components/ (run-1), Components+Services (run-2), Boards/+Components/+Services split (run-3)",
+    "UI details: sign-in page keeps the app bar in run-1 but not run-2/run-3; delete board is a trash icon in run-2 and a plain link in run-3; only run-3 has per-item checklist remove buttons; overview heading size and margins differ",
+    "Small model gaps: ChecklistItem.RemovedAt is absent in run-3 and CardAssignee.Position absent in run-1 and run-2"
+  ]
+}

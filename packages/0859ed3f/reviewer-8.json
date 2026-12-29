@@ -1,0 +1,65 @@
+{
+  "reviewer": 8,
+  "requested_model": "@@model-3@@",
+  "requested_effort": "high",
+  "observed": {
+    "models": {
+      "@@model-3@@": 11
+    },
+    "efforts": {
+      "high": 11
+    }
+  },
+  "cost_usd": 0.02617,
+  "seconds": 40,
+  "summary": "The three runs share the same overall ASP.NET Core Aspire, Blazor WebAssembly, EF Core/PostgreSQL and Fluent UI approach, with very similar seeded screens and core board/list/card entities. However, material differences in API contracts, authentication, concurrency/idempotency, drag-and-drop implementation, test/project organization and visual details make them clearly non-interchangeable, placing them around the middle anchor rather than at high similarity.",
+  "scores": {
+    "repeatability": {
+      "score": 5,
+      "reason": "Same overall architecture and data model, but clear differences in structure and behaviour. Runs 1 and 2 have identical solution project layouts, while run 3 separates AppHost/client/server tests and renames the server project; all retain the same core entities, but session and concurrency fields differ. The API resource style is shared, yet authentication routes/mechanisms, DTOs, ID generation and archive/restore behaviour vary substantially. The UI and user workflow are recognizably the same, while run 3 uses FluentSortableList/SortableJS instead of the manual Fluent drag container/drop-zone approach used in runs 1 and 2.",
+      "evidence": [
+        "evidence/similarity.json:3-15",
+        "evidence/similarity.json:18-41",
+        "evidence/similarity.json:77-139",
+        "run-1/TaskBoard.slnx:2-12",
+        "run-2/TaskBoard.slnx:2-12",
+        "run-3/TaskBoard.slnx:2-12",
+        "run-1/src/TaskBoard.Web/Data/Entities.cs:14-108",
+        "run-2/src/TaskBoard.Web/Data/Entities.cs:11-126",
+        "run-3/src/TaskBoard.Server/Data/Entities.cs:25-109",
+        "run-1/src/TaskBoard.Shared/Contracts.cs:3-93",
+        "run-2/src/TaskBoard.Shared/Contracts.cs:3-66",
+        "run-3/src/TaskBoard.Shared/Contracts.cs:30-103",
+        "run-1/src/TaskBoard.Web/Auth/AuthEndpoints.cs:13-38",
+        "run-2/src/TaskBoard.Web/Auth/AuthEndpoints.cs:14-27",
+        "run-3/src/TaskBoard.Server/Api/SessionEndpoints.cs:16-32",
+        "run-1/src/TaskBoard.Client/Pages/BoardPage.razor:76-91",
+        "run-2/src/TaskBoard.Client/Pages/BoardPage.razor:63-90",
+        "run-3/src/TaskBoard.Client/Boards/ListColumn.razor:34-40",
+        "run-1/src/TaskBoard.Web/Boards/BoardEndpoints.cs:14-19",
+        "run-2/src/TaskBoard.Web/Api/BoardEndpoints.cs:13-29",
+        "run-3/src/TaskBoard.Server/Api/BoardEndpoints.cs:12-45",
+        "evidence/screenshots/run-1/board.png",
+        "evidence/screenshots/run-2/board.png",
+        "evidence/screenshots/run-3/board.png"
+      ]
+    }
+  },
+  "origin_guess": "unknown",
+  "same": [
+    "All three are .NET Aspire solutions with AppHost, Blazor WebAssembly client and shared-contract projects, an EF Core PostgreSQL backend, Fluent UI, and xUnit/bUnit testing (run-1/TaskBoard.slnx:2-12, run-2/TaskBoard.slnx:2-12, run-3/TaskBoard.slnx:2-12; evidence/similarity.json:43-75).",
+    "The central persistence model is consistently Identity users plus sessions, boards, memberships, lists, cards, labels, checklist items, card-label links and card-assignee links, with soft deletion/archiving and positions (run-1/src/TaskBoard.Web/Data/Entities.cs:14-108; run-2/src/TaskBoard.Web/Data/Entities.cs:11-126; run-3/src/TaskBoard.Server/Data/Entities.cs:11-109).",
+    "The server exposes minimal-API board-nested REST endpoints for boards, lists, cards, members, labels, movement and archives (run-1/src/TaskBoard.Web/Program.cs:35-44; run-2/src/TaskBoard.Web/Program.cs:44-53; run-3/src/TaskBoard.Server/Program.cs:123-133).",
+    "The client has the same overview, sign-in, board and card-dialog workflow, with four seeded lists, label/text filters, members, archived cards, checklists, assignees and due dates (run-1/src/TaskBoard.Client/Pages/BoardPage.razor:27-113; run-2/src/TaskBoard.Client/Pages/BoardPage.razor:28-114; run-3/src/TaskBoard.Client/Pages/BoardPage.razor:22-114; evidence/screenshots/run-1/board.png; evidence/screenshots/run-2/board.png; evidence/screenshots/run-3/board.png).",
+    "All three centralize HTTP error handling in a client API wrapper and reload board state after changes (run-1/src/TaskBoard.Client/Api/ApiClient.cs:13-33; run-2/src/TaskBoard.Client/Services/ApiClient.cs:16-29; run-3/src/TaskBoard.Client/Services/Api.cs:18-44)."
+  ],
+  "different": [
+    "Run 3 uses TaskBoard.Server and separate AppHost.Tests, Client.Tests and Server.Tests projects, whereas runs 1 and 2 use TaskBoard.Web with ComponentTests, IntegrationTests and UnitTests (run-1/TaskBoard.slnx:6-11; run-2/TaskBoard.slnx:6-11; run-3/TaskBoard.slnx:5-11).",
+    "Authentication is not consistent: runs 1 and 3 use antiforgery endpoints/tokens, while run 2 uses /auth/login, /auth/logout and /auth/me with an X-TaskBoard request header; run 3 instead uses /session and DELETE /session (run-1/src/TaskBoard.Web/Auth/AuthEndpoints.cs:15-38; run-2/src/TaskBoard.Client/Program.cs:19-24; run-3/src/TaskBoard.Server/Api/SessionEndpoints.cs:18-32).",
+    "API contracts differ materially: run 2 includes client-supplied IDs, ChangeId idempotency, ExpectedName and deleted-board overview data; runs 1 and 3 use server-generated IDs and different card summary/detail and move/save DTOs (run-1/src/TaskBoard.Shared/Contracts.cs:45-86; run-2/src/TaskBoard.Shared/Contracts.cs:12-64; run-3/src/TaskBoard.Shared/Contracts.cs:44-103).",
+    "Concurrency models differ: run 1 has separate Version and Placement counters, run 2 has Version plus LastChangeId, and run 3 has Version plus PlaceVersion; session entities also differ, with run 3 storing a ticket and expiry rather than UserId/created/last-seen fields (run-1/src/TaskBoard.Web/Data/Entities.cs:14-21,65-69; run-2/src/TaskBoard.Web/Data/Entities.cs:11-21,75-82; run-3/src/TaskBoard.Server/Data/Entities.cs:52-58,103-109).",
+    "Run 2 alone exposes board restoration and returns active plus deleted boards in its overview; runs 1 and 3 only list/create/read/delete boards (run-1/src/TaskBoard.Web/Boards/BoardEndpoints.cs:14-19; run-2/src/TaskBoard.Web/Api/BoardEndpoints.cs:13-42; run-3/src/TaskBoard.Server/Api/BoardEndpoints.cs:12-45).",
+    "Drag-and-drop implementation differs: runs 1 and 2 manually coordinate FluentDragContainer/FluentDropZone events, while run 3 uses FluentSortableList with SortableJS and serialized drop handling (run-1/src/TaskBoard.Client/Pages/BoardPage.razor:76-91,183-219; run-2/src/TaskBoard.Client/Components/ListColumn.razor:2-3,32-57; run-3/src/TaskBoard.Client/Boards/ListColumn.razor:34-40; run-3/src/TaskBoard.Client/Pages/BoardPage.razor:247-300).",
+    "Screens are alike but not visually interchangeable: run 1 uses a larger centered overview/sign-in treatment, run 2 has compact left-aligned content and icon-only delete, and run 3 adds visible checklist-item remove controls and a different date/clear-date layout (evidence/screenshots/run-1/overview.png; evidence/screenshots/run-2/overview.png; evidence/screenshots/run-3/overview.png; evidence/screenshots/run-1/card.png; evidence/screenshots/run-2/card.png; evidence/screenshots/run-3/card.png)."
+  ]
+}

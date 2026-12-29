@@ -1,0 +1,62 @@
+{
+  "reviewer": 10,
+  "requested_model": "@@model-4@@",
+  "requested_effort": "high",
+  "observed": {
+    "models": {
+      "@@model-4@@": 30
+    },
+    "efforts": {
+      "high": 30
+    }
+  },
+  "cost_usd": 0.044067,
+  "seconds": 89,
+  "summary": "All three runs build the same product the same way: .NET Aspire AppHost + Blazor WebAssembly client + ASP.NET Core API + EF Core/PostgreSQL + ASP.NET Identity + Fluent UI, with the same three-tier project shape, the same entity set (Board/List/Card/Label/Session/IdentityUser plus member/assignee/label/checklist join tables), the same soft-delete and version-column ideas, the same seed board (\"Website relaunch\", same lists, same cards, same label colours, alice/bob/carol) and a visually near-identical UI in every screenshot. What differs is one layer down: the HTTP surface (paths, verbs, request contracts, client-chosen vs server-chosen ids), the concurrency token design (placement counter vs change id vs place version), the CSRF and session mechanisms, project/test naming and test infrastructure, and one extra feature in run-2 (deleted-board listing and restore). So the solutions are clearly the same approach with the same data model, but not interchangeable as code.",
+  "scores": {
+    "repeatability": {
+      "score": 6.5,
+      "reason": "Same architecture, same data model and an almost identical UI and seed data in all three runs, so a developer would recognise them as the same solution. The differences sit mainly in the API contract, the optimistic-concurrency design, the CSRF/session mechanism and the project/test layout, which is more than naming but well short of a different approach. This falls between the 7 anchor (same architecture and data model, differences in details) and the 5 anchor (clear differences in structure).",
+      "evidence": [
+        "evidence/similarity.json:3 (mean 0.547; behaviour 1.0, tables 0.597, projects 0.515, endpoints 0.182, code 0.11)",
+        "evidence/screenshots/run-1/board.png, evidence/screenshots/run-2/board.png, evidence/screenshots/run-3/board.png (same board, lists, cards, labels, toolbar)",
+        "run-1/src/TaskBoard.Web/Data/Entities.cs:23, run-2/src/TaskBoard.Web/Data/Entities.cs:23, run-3/src/TaskBoard.Server/Data/Entities.cs:11 (Board/List/Card/Label/Session set identical in substance)",
+        "run-1/src/TaskBoard.Web/Data/SeedData.cs:24, run-2/src/TaskBoard.Web/Data/Seed.cs:35, run-3/src/TaskBoard.Server/Data/SeedData.cs:21 (same users, board, lists, cards, label colours, password)",
+        "run-1/src/TaskBoard.Web/Program.cs:35, run-2/src/TaskBoard.Web/Program.cs:44, run-3/src/TaskBoard.Server/Program.cs:123 (same /api group, different route wiring and auth endpoints)",
+        "run-1/src/TaskBoard.Web/Auth/AuthEndpoints.cs:15 (auth/antiforgery|login|logout|me) vs run-2/src/TaskBoard.Web/Auth/AuthEndpoints.cs:16 (auth/login|logout|me) vs run-3/src/TaskBoard.Server/Api/SessionEndpoints.cs:18 (api/antiforgery, api/session, session)",
+        "run-1/src/TaskBoard.Web/Security/AntiforgeryFilter.cs:10 vs run-2/src/TaskBoard.Web/Security/WebSecurity.cs:36 (X-TaskBoard header) vs run-3/src/TaskBoard.Server/Program.cs:103 (antiforgery middleware)",
+        "run-1/src/TaskBoard.Web/Boards/CardEndpoints.cs:14 (POST /cards/{id}/archive, /move with OverCardId+Placement) vs run-2/src/TaskBoard.Web/Api/CardEndpoints.cs:50 (DELETE /cards/{id}, ChangeId) vs run-3/src/TaskBoard.Server/Api/CardEndpoints.cs:43 (BeforeCardId+PlaceVersion)",
+        "run-2/src/TaskBoard.Web/Data/Entities.cs:79 (LastChangeId idempotency) vs run-1/src/TaskBoard.Web/Data/Entities.cs:66 (Version+Placement) vs run-3/src/TaskBoard.Server/Data/Entities.cs:53 (Version+PlaceVersion)",
+        "run-2/src/TaskBoard.Web/Api/BoardEndpoints.cs:24 and run-2/src/TaskBoard.Client/Pages/Overview.razor:48 (deleted boards + restore, absent in run-1 and run-3)",
+        "run-1/tests/TaskBoard.IntegrationTests/Infrastructure.cs:21 (Aspire testing) vs run-2/tests/TaskBoard.IntegrationTests/Infrastructure.cs:18 and run-3/tests/TaskBoard.Server.Tests/TestApp.cs:16 (Testcontainers + WebApplicationFactory)",
+        "Directory.Packages.props of all three runs (same FluentUI 5.1.0, Aspire 17.0.2, Npgsql 10.0.4 sets)"
+      ]
+    }
+  },
+  "origin_guess": "unknown",
+  "same": [
+    "Architecture: Aspire AppHost + Blazor WebAssembly client + ASP.NET Core API + shared DTO project (run-1/src/TaskBoard.AppHost/AppHost.cs, run-2/.../AppHost.cs, run-3/.../AppHost.cs)",
+    "Persistence: EF Core + Npgsql + PostgreSQL, ASP.NET Identity with Guid keys, one initial migration, Database-backed sessions",
+    "Data model: Board, List, Card, Label, Session, ChecklistItem, member/assignee/card-label join tables with identical meaning (only names and one extra column vary)",
+    "Soft deletion everywhere (Board.DeletedAt, List.RemovedAt, Card.ArchivedAt/RemovedAt, checklist RemovedAt) and an int Version column for optimistic concurrency",
+    "Seed data: same 'Website relaunch' board, four lists, seven cards, five label colours, users alice/bob/carol, password Passw0rd!",
+    "UI: Fluent UI components, same board header (members, Members, Archived cards, Delete board, label filter chips, 'Filter cards' input), same card dialog layout and same overview and sign-in pages (evidence/screenshots/run-*/)",
+    "Client layering: one API wrapper handling a 30 s timeout, antiforgery retry and 401-to-sign-in, plus separate ApiClient/Errors types",
+    "Drag and drop built on the Fluent UI drag wrappers (FluentDragContainer/FluentDropZone in runs 1-2, FluentSortableList/Sortable.js in run 3)",
+    "Test tiers: bUnit component tests, WebApplicationFactory/integration tests against real PostgreSQL, plus unit tests of the name/limit rules",
+    "Package versions are the same across runs (FluentUI 5.1.0, Aspire 17.0.2, EF/Npgsql 10.0.4, bunit 2.16.3)"
+  ],
+  "different": [
+    "Server project name and folder: TaskBoard.Web (runs 1-2) vs TaskBoard.Server (run 3); test projects named UnitTests/IntegrationTests/ComponentTests vs Client.Tests/Server.Tests/AppHost.Tests",
+    "HTTP surface: route shapes and verbs differ (e.g. POST /cards/{id}/archive vs DELETE /cards/{id}; PUT /lists/{id}/name vs PUT /lists/{id}; move list as {right}, {index} or {offset})",
+    "Create semantics: run-2 requires client-generated ids for boards, lists, cards and labels with idempotent replay via ChangeId; runs 1 and 3 generate ids on the server (Guid.CreateVersion7)",
+    "Concurrency tokens: run-1 Version+Placement (OverCardId drop target), run-2 single Version+ChangeId, run-3 Version+PlaceVersion (BeforeCardId drop target)",
+    "Auth endpoints and naming: /api/auth/login|logout|me (runs 1-2) vs /api/session (POST/GET/DELETE) (run 3)",
+    "CSRF defence: antiforgery token (run-1 endpoint filter, run-3 middleware) vs a custom X-TaskBoard header check (run-2)",
+    "Session storage: custom Session row + claim (run 1), custom SessionStore + cookie scheme (run 2), ASP.NET Identity ITicketStore (run 3) with a serialised Ticket column",
+    "Feature difference: run-2 lists deleted boards in the overview and can restore them; runs 1 and 3 treat a deleted board as gone",
+    "Client component decomposition: run-1 splits CardChecklist/CardAssignees/CardLabels, run-2 keeps the dialog monolithic, run-3 adds ChecklistEditor/AssigneePicker/LabelPicker and a BoardChange service",
+    "Test infrastructure: run-1 starts the real AppHost via Aspire.Hosting.Testing; runs 2-3 use Testcontainers PostgreSql with WebApplicationFactory (and run-2 uses Postgres 18.6 in AppHost, runs 1 and 3 postgres:16)",
+    "Entity naming and shape details: BoardMember/Membership, NormalizedName/Key, Due/DueDate, ArchivedAt/RemovedAt, ChecklistItems with or without RemovedAt, CardAssignee.Position"
+  ]
+}
