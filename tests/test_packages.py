@@ -61,11 +61,29 @@ def test_a_review_is_corrected_before_it_counts(bundle, monkeypatch):
     result = mistral.review(bundle, "How to review", "Review this.", schema, SEAT)
     assert (result["scores"]["security"]["score"], result["observed"]["models"], result["cost_usd"]) == (8, {"other-4-1": 4}, 4 * (600 + 40 + 200) / 1e6)
     last = sent[-1]["messages"]
-    assert [m["role"] for m in last] == ["system", "user", "assistant", "tool", "assistant", "user", "assistant", "tool"]
+    assert [m["role"] for m in last] == ["system", "user", "assistant", "tool", "user", "assistant", "tool"]  # the empty answer is left out
     assert "class Api" in last[3]["content"] and "scores/security/score: 11 is greater" in last[-1]["content"]
     with pytest.raises(BenchError, match="cost more"):
         service(monkeypatch, [("Glob", {"pattern": "*"})])
         mistral.review(bundle, "", "", schema, {**SEAT, "max_budget_usd": 0.002})
+
+
+def test_a_broken_picture_does_not_stop_the_review(bundle, monkeypatch):
+    sent = service(monkeypatch, [("Read", {"file_path": "shot.png"}), ("Glob", {"pattern": "*.png"})], [(mistral.FINISH, content(8))])
+    accept = mistral._call
+
+    def call(path, body):
+        if "image_url" in json.dumps(body["messages"]):
+            raise BenchError("Mistral answered 400: Image could not be loaded as a valid image")
+        return accept(path, body)
+
+    monkeypatch.setattr(mistral, "_call", call)
+    schema = judge.review_schema("run", criteria())
+    assert mistral.review(bundle, "", "", schema, SEAT)["observed"]["models"] == {"other-4-1": 2}
+    assert "cannot be opened" in sent[-1]["messages"][-2]["content"] and sent[-1]["messages"][-1]["content"] == "shot.png"
+    monkeypatch.setattr(mistral, "_call", lambda *_: (_ for _ in ()).throw(BenchError("Mistral answered 402")))
+    with pytest.raises(BenchError, match="402"):
+        mistral.review(bundle, "", "", schema, SEAT)
 
 
 def test_a_package_goes_there_and_back(tmp_path, monkeypatch, capsys):
