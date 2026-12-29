@@ -1,0 +1,46 @@
+{
+  "50f58d2931bc48b8e4fd": {
+    "state": "question",
+    "items": [
+      {
+        "question": "When sorting by Status, which order should \"ascending\" be?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      }
+    ]
+  },
+  "5cbd05b4059ad7310933": {
+    "contradictions": []
+  },
+  "6ce8baa3175289df3b2a": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Where should rows with empty values go when sorting that column?",
+        "kind": "product",
+        "decision_ids": [
+          "empty-values"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "3848aa5495a940fb6c29": {
+    "contradictions": []
+  },
+  "7b1343c3576c9530aca9": {
+    "state": "question",
+    "items": [
+      {
+        "question": "How should text columns sort letters such as Å, Ö and Ø (international or Norwegian order)?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "none"
+      }
+    ]
+  },
+  "87125be6155a5efbea50": {
+    "contradictions": []
+  }
+}
