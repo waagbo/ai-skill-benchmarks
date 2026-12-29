@@ -127,6 +127,41 @@ def test_every_table_of_the_page_has_data_to_upload(results, tmp_path):
         report.fill_documents(tmp_path / "out", urls[:-1])
 
 
+def examined(**changes):
+    evidence = {"run-1": "Focus is on the page body", "run-2": "Focus is on the page body"}
+    return {"checked": ["run-1", "run-2", "run-4"], "text": "- Two in **three**", "skills": {"baseline@example-4.2/high": {"text": "Loses the focus.", "image": {"file": "focus.png", "alt": "A \"lost\" focus", "caption": "After <b>removing</b>"}}},
+            "findings": [{"title": "Loses the focus", "consequence": "Keyboard users start again at the top.", "seen": evidence}], **changes}
+
+
+def test_mistakes_are_counted_per_skill_and_only_in_runs_that_were_checked(results):
+    for n, skill in ((1, "baseline"), (2, "baseline"), (3, "baseline"), (4, "other"), (5, "unchecked")):
+        add_run(results, n, skill=skill)
+    rows = report.datasets(Benchmark.load("smoke"))
+    counted = {r["skill"]: (r["seen"], r["checked"], r["evidence"]) for r in report.finding_rows(examined(), rows)}
+    assert counted == {"Baseline": (2, 2, "run-1: Focus is on the page body | run-2: Focus is on the page body"), "Other": (0, 1, "")}
+    finding = examined()["findings"][0]
+    for changes, message in (({"checked": ["run-1", "run-2", "run-9"]}, "run-9"), ({"skills": {"nobody@example-4.2/high": {"text": "x"}}}, "nobody"),
+                             ({"checked": ["run-1"]}, "not listed as checked: run-2"), ({"findings": [{**finding, "seen": {"run-1": " "}}]}, "needs evidence for run-1")):
+        with pytest.raises(BenchError, match=message):
+            report.finding_rows(examined(**changes), rows)
+
+
+def test_pictures_of_mistakes_are_uploaded_after_the_data(results, tmp_path):
+    for n, skill in ((1, "baseline"), (2, "baseline"), (4, "other")):
+        add_run(results, n, skill=skill)
+    benchmark, out = Benchmark.load("smoke"), tmp_path / "out"
+    write_json(tmp_path / "found" / "findings.json", examined())
+    with pytest.raises(BenchError, match="focus.png is missing"):
+        report.build(benchmark, findings=tmp_path / "found" / "findings.json", out=out)
+    (tmp_path / "found" / "focus.png").write_bytes(b"picture")
+    _, page = report.build(benchmark, findings=tmp_path / "found" / "findings.json", out=out)
+    assert 'src="data:image/png;base64,cGljdHVyZQ=="' in page.read_text() and "{{" not in page.read_text()
+    files = report.uploads(out)
+    assert [f.name for f in files] == [f"{n}.json" for n in report.DATASETS] + ["focus.png"] and all(f.is_file() for f in files)
+    text = json.loads(dict(report.fill_documents(out, [f"/_blob/{n}" for n in range(len(files))]))["files/index.html"].read_text())["text"]
+    assert f'src="/_blob/{len(files) - 1}" alt="A &quot;lost&quot; focus"' in text and "After &lt;b&gt;removing&lt;/b&gt;" in text and "<strong>three</strong>" in text
+
+
 def test_no_reviewed_runs_is_an_error(results):
     add_run(results, 1, basis="old")
     with pytest.raises(BenchError, match="No reviewed runs"):

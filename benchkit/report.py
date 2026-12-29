@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import base64
 import html
 import json
 import re
+import shutil
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
@@ -27,6 +29,7 @@ DATASETS = {
     "reviews": ("Individual reviews", "Every score from every blind reviewer, and whether it counted."),
     "requirements": ("Unmet requirements", "Requirements that most reviewers judged partial or missing."),
     "deviations": ("Deviations from instructions", "Explicit instructions that most reviewers judged not followed."),
+    "findings": ("Common and repeated mistakes", "What was checked in the code and in the running application of every run, and in how many runs of each skill it was found."),
     "similarity": ("Similarity between runs", "Measured overlap between repeated runs, in percent."),
     "runs": ("Runs", "Every run with its total, acceptance checks, and the model and effort that served it."),
     "excluded": ("Runs left out", "Runs that are not comparable, with the reason."),
@@ -140,6 +143,45 @@ def _covers(repeatability: dict[str, Any], runs: list[dict[str, Any]], basis: st
     return repeatability.get("basis") == basis and set(repeatability["run_ids"]) == {r["run_id"] for r in runs if r["candidate"]["key"] == repeatability["key"]}
 
 
+def finding_rows(findings: dict[str, Any], rows: dict[str, list[dict[str, Any]]]) -> list[dict[str, Any]]:
+    """Counts in how many runs of each skill a mistake was found. A mistake is repeated only if the count says so, not because someone remembers it that way.
+
+    'checked' lists the runs that were examined for every finding, so that a run nobody looked at does not pass for one without mistakes."""
+    skill_of = {r["run_id"]: r["key"] for r in rows["runs"]}
+    checked, counted = set(findings["checked"]), []
+    if unknown := checked - set(skill_of):
+        raise BenchError(f"The findings name runs that are not in the report: {', '.join(sorted(unknown))}")
+    if unknown := set(findings.get("skills", {})) - set(skill_of.values()):
+        raise BenchError(f"The findings name skills that are not in the report: {', '.join(sorted(unknown))}. It has: {', '.join(sorted(set(skill_of.values())))}")
+    for f in findings["findings"]:
+        if strange := set(f["seen"]) - checked:
+            raise BenchError(f"'{f['title']}' was found in runs that are not listed as checked: {', '.join(sorted(strange))}")
+        if empty := [r for r, evidence in f["seen"].items() if not evidence.strip()]:
+            raise BenchError(f"'{f['title']}' needs evidence for {', '.join(empty)}")
+        for b in rows["leaderboard"]:
+            looked = [r for r in checked if skill_of[r] == b["key"]]
+            seen = sorted(r for r in looked if r in f["seen"])
+            if looked:
+                counted.append({"finding": f["title"], "consequence": f["consequence"], **{k: b[k] for k in ("key", "skill", "model", "effort")}, "seen": len(seen), "checked": len(looked), "evidence": " | ".join(f"{r}: {f['seen'][r]}" for r in seen)})
+    return counted
+
+
+def _by_skill(findings: dict[str, Any], board: list[dict[str, Any]]) -> str:
+    """What to expect from each skill, in the order of the leaderboard."""
+    parts = []
+    for b in board:
+        if not (entry := findings.get("skills", {}).get(b["key"])):
+            continue
+        image = entry.get("image")
+        figure = f'<figure><img src="{{{{IMAGE:{image["file"]}}}}}" alt="{html.escape(image["alt"])}" loading="lazy"><figcaption>{html.escape(image["caption"], quote=False)}</figcaption></figure>' if image else ""
+        parts.append(f'<article><h3>{html.escape(b["skill"], quote=False)}</h3>{markdown(entry["text"])}{figure}</article>')
+    return f'<div class="sb-skills">{"".join(parts)}</div>' if parts else ""
+
+
+def _images(findings: dict[str, Any]) -> list[str]:
+    return list(dict.fromkeys(e["image"]["file"] for e in findings.get("skills", {}).values() if e.get("image")))
+
+
 def draft_summary(rows: dict[str, list[dict[str, Any]]]) -> str:
     """Used until someone writes a summary. States only what follows directly from the numbers."""
     board = rows["leaderboard"]
@@ -172,12 +214,24 @@ def markdown(text: str) -> str:
     return "\n".join(blocks)
 
 
-def build(benchmark: Benchmark, summary: Path | None = None, sample: bool = False) -> tuple[Path, Path]:
+def build(benchmark: Benchmark, summary: Path | None = None, findings: Path | None = None, out: Path | None = None) -> tuple[Path, Path]:
     rows = datasets(benchmark)
-    return write_report(benchmark, rows, summary.read_text(encoding="utf-8") if summary else draft_summary(rows), RESULTS / benchmark.id / "report", sample)
+    text = summary.read_text(encoding="utf-8") if summary else draft_summary(rows)
+    return write_report(benchmark, rows, text, out or RESULTS / benchmark.id / "report", findings=read_json(findings) if findings else None, images=findings.parent if findings else None)
 
 
-def write_report(benchmark: Benchmark, rows: dict[str, list[dict[str, Any]]], summary: str, out: Path, sample: bool = False) -> tuple[Path, Path]:
+def write_report(benchmark: Benchmark, rows: dict[str, list[dict[str, Any]]], summary: str, out: Path, sample: bool = False,
+                 findings: dict[str, Any] | None = None, images: Path | None = None) -> tuple[Path, Path]:
+    """'findings' is described in the benchmark-report skill. 'images' is the folder that its pictures are in."""
+    findings = findings or {"checked": [], "findings": [], "text": "Nobody has looked for common and repeated mistakes in these runs yet."}
+    rows = {**rows, "findings": finding_rows(findings, rows)}
+    pictures = _images(findings)
+    for name in pictures:
+        if not images or not (images / name).is_file():
+            raise BenchError(f"The picture {name} is missing in {images}")
+        (out / "images" / name).parent.mkdir(parents=True, exist_ok=True)
+        if (images / name).resolve() != (out / "images" / name).resolve():
+            shutil.copyfile(images / name, out / "images" / name)
     weights = scoring_config()["weights"]
     names = {c["id"]: c["name"] for c in criteria(benchmark)["criteria"]} | MEASURED
     curves = benchmark.manifest["curves"]
@@ -186,6 +240,7 @@ def write_report(benchmark: Benchmark, rows: dict[str, list[dict[str, Any]]], su
         "BENCHMARK": html.escape(f"{benchmark.manifest['summary']} Test case version {benchmark.version}."),
         "SAMPLE": '<p class="sb-sample">Sample data. The skills and all numbers on this page are invented to show the layout.</p>' if sample else "",
         "SUMMARY": markdown(summary),
+        "FINDINGS": markdown(findings["text"]) + _by_skill(findings, rows["leaderboard"]),
         "REVIEWER": " or ".join(sorted({r["reviewer"] for r in rows["runs"]})),
         "WEIGHTS": "".join(f"<li>{names[k]} {v:g}%</li>" for k, v in weights.items() if k in names),
         "CURVES": "".join(f"<li>{names[k]}: 10 at {curves[k]['target']:g} {u} or less, 1 at {curves[k]['ceiling']:g} {u} or more</li>" for k, u in {"agent_time": "minutes", "developer_time": "minutes", "interruptions": "interruptions", "cost": "US dollars"}.items()),
@@ -199,23 +254,37 @@ def write_report(benchmark: Benchmark, rows: dict[str, list[dict[str, Any]]], su
     write_json(out / "artifact.json", {
         "title": values["TITLE"],
         "datasets": {n: {"title": label + title, "description": text, "source": {"kind": "file", "url": "", "name": f"{n}.json", "format": "json"}, "fixed": True} for n, (title, text) in DATASETS.items()},
+        "images": pictures,
     })
     write_json(out / "page.json", {"text": page})
     embedded = json.dumps(rows, ensure_ascii=False).replace("<", "\\u003c")
+    page = _with_images(page, {n: f"data:image/{Path(n).suffix[1:]};base64,{base64.b64encode((out / 'images' / n).read_bytes()).decode()}" for n in pictures})
     (out / "report.html").write_text(_fill((ASSETS / "standalone.html").read_text(encoding="utf-8"), {"TITLE": values["TITLE"], "PAGE": page, "DATA": embedded}), encoding="utf-8")
     return out / "data", out / "report.html"
 
 
+def uploads(folder: Path) -> list[Path]:
+    """The files that the data artifact needs, in a fixed order: the data first, then the pictures."""
+    return [*(folder / "data" / f"{n}.json" for n in DATASETS), *(folder / "images" / n for n in read_json(folder / "artifact.json")["images"])]
+
+
+def _with_images(page: str, addresses: dict[str, str]) -> str:
+    return re.sub(r"\{\{IMAGE:([^}]+)\}\}", lambda m: addresses[m[1]], page)
+
+
 def fill_documents(folder: Path, urls: list[str]) -> list[tuple[str, Path]]:
-    """Writes one file per document of the data artifact. Returns the path in the artifact and the file."""
+    """Writes one file per document of the data artifact. Returns the path in the artifact and the file.
+
+    'urls' are the addresses of the uploaded files in the order of uploads()."""
     artifact = read_json(folder / "artifact.json")
-    if len(urls) != len(DATASETS) or not all(u.startswith("/_blob/") for u in urls):
-        raise BenchError(f"Expected {len(DATASETS)} addresses that start with /_blob/")
+    if len(urls) != (wanted := len(uploads(folder))) or not all(u.startswith("/_blob/") for u in urls):
+        raise BenchError(f"Expected {wanted} addresses that start with /_blob/")
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     documents = {"dash/meta": {"title": artifact["title"]}}
     for (name, document), url in zip(artifact["datasets"].items(), urls):
         documents[f"datasets/{name}"] = {**document, "source": {**document["source"], "url": url}, "updated": {"at": now, "by": "Claude"}}
-    documents["files/index.html"] = read_json(folder / "page.json")
+    page = read_json(folder / "page.json")["text"]
+    documents["files/index.html"] = {"text": _with_images(page, dict(zip(artifact["images"], urls[len(DATASETS):])))}
     written = []
     for path, document in documents.items():
         file = folder / "documents" / f"{path.replace('/', '-').removesuffix('.html')}.json"

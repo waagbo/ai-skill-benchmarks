@@ -1,11 +1,11 @@
 ---
 name: benchmark-report
-description: Creates the benchmark report as a data artifact, with an executive summary first, then a leaderboard that rates every skill per model and effort level, followed by time, cost, reviewer agreement and deviations. Use when benchmark runs have been judged and someone wants the results, a ranking, a leaderboard, or a comparison of how models react to a skill.
+description: Creates the benchmark report as a data artifact, with an executive summary first, then a leaderboard that rates every skill per model and effort level, followed by time, cost, reviewer agreement, deviations, and the mistakes that solutions have in common or that a skill repeats. Use when benchmark runs have been judged and someone wants the results, a ranking, a leaderboard, or a comparison of how models react to a skill.
 ---
 
 # Create the benchmark report
 
-The program calculates every number. You write the executive summary and publish the page.
+The program calculates every number. You write the executive summary, look for common and repeated mistakes, and publish the page.
 
 ## 1. Build a draft
 
@@ -29,12 +29,42 @@ Write for someone who reads nothing else. No table, no heading, at most 150 word
 uv run bench report -b <benchmark> --summary results/<benchmark>/report/summary.md
 ```
 
-## 3. Publish as a data artifact
+## 3. Find common and repeated mistakes
+
+The scores say how good a solution is. This section says what goes wrong again and again, so that the reader knows what to look for with each skill. Do not show the same screen of every solution side by side: nobody wants to search for the difference.
+
+1. **Collect suspects.** Read the weaknesses in the `reasons` of all reviews, the corrections in `events.jsonl` and the final messages. Note everything that appears in more than one run, or that matters even once.
+2. **Test each suspect in every run**, in the code or in the running application. `tools/show_app.sh` starts a submission. A reviewer who does not mention a mistake has not necessarily looked for it, so silence is no evidence. When an automatic test says that something is missing, look at a screenshot before you believe it.
+3. **Write `findings.json`** in a folder of its own. The program counts the runs from it:
+
+   ```json
+   {
+     "checked": ["<every run you tested>"],
+     "text": "Markdown: three to five bullets, the most useful one first",
+     "skills": {"<key from data/leaderboard.json>": {"text": "Markdown: up to four bullets", "image": {"file": "error.png", "alt": "...", "caption": "..."}}},
+     "findings": [{"title": "Loses the keyboard focus after removing a card", "consequence": "What the user or the next developer notices", "seen": {"<run>": "What you saw, or file and line"}}]
+   }
+   ```
+
+   - `image` is optional. Use at most two pictures in the whole report, cropped to the place that shows the mistake, and at twice the resolution. Take them in a window about 620 pixels wide, so that the text stays readable on a phone. Put them in the same folder.
+   - Call something a **repeated** mistake of a skill only when it appears in several of its runs, or in several tasks. Otherwise say that it was seen once.
+   - A follow-up task starts from the code of the first task. A fault that was already there is inherited, and does not count as a repeat. Say so.
+   - Two rows that share a run, such as the same run before and after a last step, are not independent. Say that too.
+   - Ask whether the skill caused it, or the way it was run. If the `steps` in `candidates/<skill>.json` end with a review that only reports, the open faults at the end are not a habit of the skill.
+   - Say what most solutions do right when it surprises. Leave out faults of the harness and differences without a consequence.
+
+4. Build the report with it:
+
+   ```bash
+   uv run bench report -b <benchmark> --summary <...>/summary.md --findings <...>/findings.json
+   ```
+
+## 4. Publish as a data artifact
 
 Use the artifacts tools. The artifact is private until the user shares it. The report contains skill names, questions and excerpts from reviews, so ask first if a skill in the comparison is confidential.
 
 1. Find the type called **Data** with `list_types`, read its instructions, and create an artifact from it with `create_from_type`. To update an earlier report, use its slug and skip this step.
-2. Upload the data files with `upload_asset`, all in one call and in the order that `bench report` printed.
+2. Upload the files with `upload_asset`, all in one call and in the order that `bench report` printed. The pictures come last.
 3. Give the returned addresses to the program in the same order. It writes one file per document and prints where each belongs:
 
    ```bash
@@ -46,7 +76,7 @@ Use the artifacts tools. The artifact is private until the user shares it. The r
 
 If these tools are not available, publish `results/<benchmark>/report/report.html` as an ordinary page, or send it as a file. It contains the same page with the data built in.
 
-## 4. Hand over
+## 5. Hand over
 
 Give the link, the winner, and the one caveat that matters most. Do not repeat the report in the chat.
 

@@ -226,12 +226,12 @@ def _print_scores(result: dict[str, Any]) -> None:
 
 
 def cmd_report(args: argparse.Namespace) -> None:
-    from .report import DATASETS, build
+    from .report import build, uploads
     benchmark = Benchmark.load(args.benchmark)
-    data, page = build(benchmark, Path(args.summary) if args.summary else None)
-    print(f"Page: {page}\nData files, in the order for the data artifact:")
-    for name in DATASETS:
-        print(f"  {data / name}.json")
+    _, page = build(benchmark, args.summary, args.findings)
+    print(f"Page: {page}\nFiles to upload, in the order for the data artifact:")
+    for file in uploads(page.parent):
+        print(f"  {file}")
 
 
 def cmd_documents(args: argparse.Namespace) -> None:
@@ -348,8 +348,10 @@ def main(argv: list[str] | None = None) -> int:
     add("evaluate", cmd_evaluate, "build, analyse and test the submissions", runs=True)
     add("judge", cmd_judge, "blind reviews of each run, with Olympic scoring", runs=True)
     add("repeatability", cmd_repeatability, "rate how similar repeated runs are")
-    add("report", cmd_report, "create the leaderboard and the report page").add_argument("--summary", help="Markdown file with the executive summary")
-    add("documents", cmd_documents, "prepare the documents of the data artifact").add_argument("url", nargs="+", help="addresses of the uploaded data files, in the order in which bench report lists them")
+    page = add("report", cmd_report, "create the leaderboard and the report page")
+    page.add_argument("--summary", type=Path, help="Markdown file with the executive summary")
+    page.add_argument("--findings", type=Path, help="JSON file with the common and repeated mistakes. Its pictures are in the same folder")
+    add("documents", cmd_documents, "prepare the documents of the data artifact").add_argument("url", nargs="+", help="addresses of the uploaded files, in the order in which bench report lists them")
     for name, handler, help in (("pack", cmd_pack, "copy results without the names of the models, to move them to another machine through the repository"),
                                 ("unpack", cmd_unpack, "add packed results from another machine")):
         p = add(name, handler, help, runs=name == "pack")

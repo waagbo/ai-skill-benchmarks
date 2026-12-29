@@ -53,6 +53,24 @@
 .sb summary { cursor: pointer; padding: 8px 0; font-weight: 600; }
 .sb .sb-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 8px 36px; }
 .sb .sb-cols ul { margin: 0; padding-inline-start: 1.2em; }
+.sb .sb-findings { font-size: 16px; }
+.sb .sb-findings > ul { margin: 0 0 10px; padding-inline-start: 1.2em; max-width: 72ch; }
+.sb .sb-findings > ul li { margin-bottom: 6px; }
+.sb .sb-skills { columns: 380px 2; column-gap: 40px; margin-top: 18px; font-size: 15px; }
+.sb .sb-skills article { break-inside: avoid; padding: 14px 0 6px; border-top: 1px solid var(--color-border-line); }
+.sb .sb-skills h3, .sb h3.sb-sub { font-size: 16px; margin: 0 0 6px; font-weight: 600; }
+.sb h3.sb-sub { margin-top: 26px; }
+.sb .sb-skills ul { margin: 0 0 10px; padding-inline-start: 1.2em; }
+.sb .sb-skills li { margin-bottom: 5px; }
+.sb figure { margin: 10px 0 12px; }
+.sb figure img { display: block; max-width: 100%; height: auto; border: 1px solid var(--color-border-line); border-radius: 6px; }
+.sb figcaption { font-size: 13px; color: var(--color-fg-muted); margin-top: 6px; }
+.sb .sb-matrix th:not(.sb-l) { white-space: normal; width: 9%; min-width: 72px; }
+.sb .sb-matrix td.sb-score span { white-space: nowrap; font-weight: 400; }
+.sb .sb-matrix td.sb-score span.sb-again { font-weight: 700; }
+.sb .sb-matrix td.sb-score span.sb-none { color: var(--color-fg-muted); }
+.sb .sb-matrix tr.sb-group td { font-size: 13px; color: var(--color-fg-muted); padding-top: 18px; text-align: start; }
+.sb .sb-matrix td.sb-name { white-space: normal; min-width: 250px; }
 @media (max-width: 620px) { .sb h1 { font-size: 26px; } .sb .sb-row, .sb .sb-wide .sb-row { grid-template-columns: 1fr 84px; } .sb .sb-row > :first-child { grid-column: 1 / -1; margin-bottom: -4px; } }
 </style>
 
@@ -131,6 +149,20 @@
     <p class="sb-muted">Measured overlap in percent. This is evidence for the repeatability score, which the reviewers give.</p>
     <p data-draw="no-similarity" data-source="similarity"></p>
     <div class="sb-scroll"><table data-source="similarity"><thead data-draw="similarity-head"></thead><tbody data-draw="similarity"></tbody></table></div>
+  </section>
+
+  <section id="mistakes">
+    <h2>Common and repeated mistakes</h2>
+    <div class="sb-findings">{{FINDINGS}}</div>
+    <p class="sb-muted" id="mistakes-note">Runs with the mistake, out of the runs that were checked. Bold means at least two runs, so it is a pattern. In a single run it can be chance.</p>
+    <div class="sb-scroll" id="mistakes-table" data-embeddable>
+      <table class="sb-matrix" data-source="findings" aria-describedby="mistakes-note">
+        <thead data-draw="findings-head"></thead><tbody data-draw="findings"></tbody></table>
+    </div>
+    <details>
+      <summary>Evidence for every mistake</summary>
+      <div class="sb-scroll"><table data-source="findings"><thead><tr><th class="sb-l" data-field="finding">Mistake</th><th class="sb-l" data-field="skill">Skill</th><th class="sb-l" data-field="evidence">Run and evidence</th></tr></thead><tbody data-draw="evidence"></tbody></table></div>
+    </details>
   </section>
 
   <section id="method">
@@ -272,6 +304,25 @@
     const mine = data.filter(r => r.key === k);
     return el('tr', {}, name(mine[0]), ...aspects(data).map(a => { const v = mine.find(r => r.aspect === a)?.similarity; return el('td', {}, v === undefined ? '–' : `${v}%`); }));
   })));
+
+  // One column per skill in the order of the leaderboard. Mistakes that most skills make come first, because they say more about the model than about a skill.
+  const columns = data => [...new Map(data.map(r => [r.key, r])).values()];
+  const mistakes = data => [...Map.groupBy(data, r => r.finding).values()].map(list => ({ list, spread: list.filter(r => r.seen).length / list.length, share: list.reduce((s, r) => s + r.seen / r.checked, 0) / list.length }));
+  draw('findings-head', 'findings', (box, data) => {
+    const cols = columns(data), configs = new Set(cols.map(config));
+    box.replaceChildren(...(cols.length ? [el('tr', {}, el('th', { class: 'sb-l' }, 'Mistake'), ...cols.map(c => el('th', { style: 'text-align:center' }, c.skill, ...(configs.size > 1 ? [el('br'), config(c)] : []))))] : []));
+  });
+  draw('findings', 'findings', (box, data) => {
+    const cols = columns(data), all = mistakes(data).sort((a, b) => b.spread - a.spread || b.share - a.share);
+    const group = (title, list) => !list.length ? [] : [el('tr', { class: 'sb-group' }, el('td', { colSpan: cols.length + 1 }, title)), ...list.map(({ list }) => el('tr', {},
+      el('td', { class: 'sb-l sb-name' }, el('strong', {}, list[0].finding), el('span', {}, list[0].consequence)),
+      ...cols.map(c => {
+        const r = list.find(x => x.key === c.key);
+        return el('td', { class: 'sb-score' }, r ? el('span', { class: r.seen > 1 ? 'sb-again' : r.seen ? '' : 'sb-none', style: r.seen ? `background: color-mix(in srgb, ${dash.colors[1]} ${Math.round(r.seen / r.checked * 34) + 6}%, transparent)` : '' }, `${r.seen} of ${r.checked}`) : el('span', { class: 'sb-none' }, '–'));
+      })))];
+    box.replaceChildren(...group('Most skills make these', all.filter(m => m.spread > 0.5)), ...group('Only some skills make these', all.filter(m => m.spread <= 0.5)));
+  });
+  draw('evidence', 'findings', (box, data) => box.replaceChildren(...data.filter(r => r.seen).map(r => el('tr', {}, el('td', { class: 'sb-l sb-wrap' }, r.finding), el('td', { class: 'sb-l' }, r.skill), el('td', { class: 'sb-l sb-wrap' }, ...r.evidence.split(' | ').flatMap((e, n) => [n ? el('br') : null, e]))))));
 
   draw('runs', 'runs', (box, data) => box.replaceChildren(...data.map(r => el('tr', {}, el('td', { class: 'sb-l' }, r.run_id), el('td', {}, num(r.overall)), el('td', { class: 'sb-l' }, r.ended), el('td', {}, `${r.checks_passed} of ${r.checks}`), el('td', { class: 'sb-l' }, r.served_model), el('td', { class: 'sb-l' }, r.served_effort), el('td', { class: 'sb-l' }, r.reviewer)))));
   draw('excluded', 'excluded', (box, data) => box.replaceChildren(...(data.length ? data.map(r => el('tr', {}, el('td', { class: 'sb-l' }, r.run_id), el('td', { class: 'sb-l sb-wrap' }, r.reason))) : [el('tr', {}, el('td', { class: 'sb-l' }, 'None'), el('td'))])));

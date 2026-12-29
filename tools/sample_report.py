@@ -70,13 +70,25 @@ def main() -> None:
     rows["deviations"] = [{**pick(first("No skill", SMALL)), "instruction": "Every interactive element is a Fluent UI component if the library has one for it, and deviations are named in the final message", "verdict": "Not reported by the agent", "votes": "4 of 5"},
                           {**pick(first("Sample skill B", LARGE)), "instruction": "Tests are real: none skipped, empty or asserting a constant", "verdict": "Reported by the agent", "votes": "3 of 5"}]
     rows["requirements"] = [{**pick(r), "requirement": q, "verdict": "missing"} for q, skills in {"Removing a card archives it. Archived cards can be viewed and restored": ("No skill",), "A save based on outdated data is rejected with a message instead of overwriting the other change": ("No skill", "Sample skill B")}.items() for r in rows["runs"] if r["skill"] in skills]
+    examined = [r for r in rows["runs"] if r["model"] == LARGE]
+    seen = lambda evidence, *skills: {r["run_id"]: evidence for r in examined if (r["skill"], int(r["run_id"][-1])) in skills}
+    every = [(s, n) for s in SKILLS for n in (1, 2, 3)]
+    findings = {
+        "checked": [r["run_id"] for r in examined],
+        "text": "- **Most solutions lose the keyboard focus** after a card is removed, with and without a skill.\n- **Sample skill B repeats one mistake in all three runs:** a failed save shows only the general error bar.",
+        "skills": {next(r["key"] for r in board if r["skill"] == s and r["model"] == LARGE): {"text": text} for s, text in {
+            "No skill": "- Deletes cards for good without asking, in two of three runs.", "Sample skill A": "- No mistake of its own in more than one run.", "Sample skill B": "- Shows only the general error bar when a save fails, in every run."}.items()},
+        "findings": [
+            {"title": "Loses the keyboard focus after removing a card", "consequence": "Keyboard users start again at the top of the page.", "seen": seen("The focus is on the page body", *every[:-1])},
+            {"title": "Shows only the general error bar when a save fails", "consequence": "The user does not learn whether the text was saved.", "seen": seen("Only the general error bar appears", *[e for e in every if e[0] == "Sample skill B"])},
+            {"title": "Deletes cards for good without asking", "consequence": "The product owner wanted an archive.", "seen": seen("DELETE removes the row", ("No skill", 1), ("No skill", 3))}]}
     lift = {(r["skill"], r["model"], r["effort"]): r["lift"] for r in board}
     asked = {r["skill"]: r["questions"] for r in rows["measured"]}
     summary = f"""{draft_summary(rows)}
 
 - Sample skill A changes the total by {lift['Sample skill A', SMALL, 'medium']:+} points with {SMALL} at medium effort, and by {lift['Sample skill A', LARGE, 'high']:+} with {LARGE} at high effort.
 - Sample skill A asks {asked['Sample skill A']} questions per run. Without a skill, the agent asks {asked['No skill']}."""
-    _, page = write_report(benchmark, rows, summary, WORK / "sample-report", sample=True)
+    _, page = write_report(benchmark, rows, summary, WORK / "sample-report", sample=True, findings=findings)
     print(page)
 
 
