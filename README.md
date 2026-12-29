@@ -18,7 +18,7 @@ Ask Claude Code in this repository, for example: *"Benchmark my-skill against no
 | --- | --- |
 | `benchmark-orchestrator` | Runs the skills with a standardised human who always gives the same answers. Logs time, interruptions, questions and cost. Gives feedback on the test case |
 | `benchmark-review` | Sets the criteria and how to review |
-| `benchmark-judge` | Gets five blind reviews and drops the highest and the lowest score |
+| `benchmark-judge` | Gets blind reviews from two models and drops the highest and the lowest score |
 | `benchmark-report` | Creates a data artifact with an executive summary and a leaderboard |
 
 ## Run it yourself
@@ -51,7 +51,7 @@ Tested on Ubuntu 24.04 with these versions:
 | Claude Code, signed in | 2.1.358 | The agent, the reviewers and the standardised human |
 | .NET SDK | 10.0.116 | Building and analysing |
 | Docker | 29.10.2 | PostgreSQL, started by Aspire |
-| Node.js with Playwright | 22.24, 1.63 | Acceptance suite. `require('playwright')` must work, so set `NODE_PATH` for a global installation |
+| Node.js with Playwright | 22.24, 1.63 | Acceptance suite, and building and analysing web projects. `require('playwright')` must work, so set `NODE_PATH` for a global installation |
 | Semgrep | 1.190.0 | `uv tool install semgrep==1.190.0` |
 | Lizard | 1.26.2 | `uv tool install lizard==1.26.2` |
 
@@ -90,6 +90,14 @@ uv run bench run -b csharp-task-board-follow-up -s baseline my-skill -m sonnet -
 
 It needs a finished run of the first test case for each combination. With several, the follow-up runs take turns. A difference in the follow-up therefore comes from the skill **and** from the application it had to work with. That is intended, because a team lives with both.
 
+## The second test case: a table as a web component
+
+`web-component-table` asks for a table without any dependencies, as one web component that is ready to use in plain HTML, React and Blazor. It has search, sorting, filters, paging in the browser and on a server, nested tables in two levels, and a documentation page. It has to stay fast with 10,000 rows.
+
+![Reference design with the most important features numbered](benchmarks/web-component-table/reference/table-annotated.png)
+
+Here too, `TASK.md` leaves six points open on purpose, such as where rows without a value go when the table is sorted. The acceptance suite tests all three demos, measures the speed in the browser, and uses the component on a page of its own with other data.
+
 ## Adding a test case
 
 Copy the folder of an existing one. Each file has one purpose:
@@ -107,6 +115,8 @@ Copy the folder of an existing one. Each file has one purpose:
 | `feedback/` | What the runs showed about the test case | No |
 
 For a follow-up, set `continues` in `benchmark.json` to the id of the first test case. It inherits the answers and the instructions, so list only what is new or different. `acceptance.upgrade` is a script that creates data with the old version and looks for it in the new one.
+
+In `benchmark.json`, `analysis.profile` is `dotnet`, or `web` to add TypeScript, React and npm. With `web`, reviewers do not get to see files that the project leaves out in its `.gitignore`. `acceptance.requires` lists `docker` if the application needs it.
 
 Then run `uv run bench check`. If an acceptance suite can be wrong, test it too. `node benchmarks/<id>/acceptance/selftest.js` runs the suite against a correct application and against several broken ones.
 

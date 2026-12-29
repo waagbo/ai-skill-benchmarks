@@ -3,7 +3,7 @@ name = "benchkit"
 version = "0.1.0"
 description = "Harness for benchmarking AI coding skills"
 requires-python = ">=3.11"
-dependencies = ["claude-agent-sdk>=0.2.205"]
+dependencies = ["claude-agent-sdk>=0.2.205", "jsonschema>=4.23"]
 
 [dependency-groups]
 dev = ["pytest>=8"]

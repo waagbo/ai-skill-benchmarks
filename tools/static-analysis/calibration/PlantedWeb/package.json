@@ -1,0 +1,6 @@
+{
+  "name": "planted-web",
+  "private": true,
+  "description": "Defects on purpose, to measure what the tools find. Never install or run this.",
+  "dependencies": { "lodash": "4.17.15" }
+}

@@ -30,6 +30,13 @@
   "acceptance": {
     "start": ["dotnet", "run", "--project", "src/TaskBoard.AppHost"],
     "build": ["dotnet", "build", "src/TaskBoard.AppHost"],
+    "environment": {
+      "ASPNETCORE_ENVIRONMENT": "Development",
+      "DOTNET_ENVIRONMENT": "Development",
+      "ASPIRE_ALLOW_UNSECURED_TRANSPORT": "true",
+      "ASPNETCORE_URLS": "http://localhost:18888",
+      "ASPIRE_DASHBOARD_OTLP_ENDPOINT_URL": "http://localhost:18889"
+    },
     "url": "http://localhost:5080",
     "start_timeout_seconds": 240,
     "suite": "acceptance/suite.js",

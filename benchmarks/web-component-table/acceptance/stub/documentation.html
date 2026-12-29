@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Data table</title>
+<style>
+  :root { color-scheme: light dark; --line: light-dark(#dde2e8, #353e4a); --muted: light-dark(#5b6675, #a3adbb); --accent: light-dark(#1d5fbf, #7db2ff); --raised: light-dark(#f5f7f9, #1f262f); }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.6 system-ui, "Segoe UI", sans-serif; background: light-dark(#fff, #0f1318); color: light-dark(#1b2430, #e8ecf2); display: grid; grid-template-columns: 220px minmax(0, 1fr); }
+  nav { border-right: 1px solid var(--line); padding: 28px 20px; position: sticky; top: 0; height: 100vh; }
+  nav b { display: block; font-size: 17px; margin-bottom: 16px; }
+  nav a { display: block; color: inherit; text-decoration: none; padding: 4px 10px; border-radius: 6px; }
+  nav a:hover, nav a[aria-current] { background: var(--raised); color: var(--accent); }
+  nav span { display: block; margin: 18px 10px 4px; font-size: 12px; color: var(--muted); }
+  main { padding: 28px 40px 60px; max-width: 1060px; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 0 0 8px; } h2 { font-size: 20px; margin: 36px 0 10px; } p { margin: 0 0 14px; max-width: 70ch; }
+  code { font: 13px/1.5 ui-monospace, "Cascadia Code", Menlo, monospace; } pre { margin: 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); overflow: auto; }
+  .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } .three h3 { font-size: 15px; margin: 0 0 6px; } .three a { display: inline-block; margin-top: 8px; color: var(--accent); }
+  table { border-collapse: collapse; width: 100%; } main > table th, main > table td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  data-table { --table-height: 330px; }
+</style>
+<nav>
+  <b>Data table</b>
+  <a href="#start" aria-current="true">Getting started</a><a href="#example">Live example</a><a href="#columns">Columns</a><a href="#nested">Nested tables</a><a href="#server">Rows from a server</a><a href="#look">Colours and theme</a><a href="#api">API</a>
+  <span>Demos</span>
+  <a href="/demo/html">Plain HTML</a><a href="/demo/react">React</a><a href="/demo/blazor">Blazor</a>
+</nav>
+<main>
+  <h1>Data table</h1>
+  <p>A table with search, sorting, filters, paging and nested tables. One web component without dependencies, ready to use in plain HTML, React and Blazor.</p>
+  <h2 id="start">Getting started</h2>
+  <div class="three">
+    <section><h3>Plain HTML</h3><pre><code>&lt;script type="module"
+  src="/data-table.js">&lt;/script>
+
+&lt;data-table>&lt;/data-table>
+
+table.columns = columns;
+table.rows = orders;</code></pre><a href="/demo/html">Open the demo</a></section>
+    <section><h3>React</h3><pre><code>import { DataTable }
+  from 'data-table-react';
+
+&lt;DataTable
+  columns={columns}
+  rows={orders} />
+</code></pre><a href="/demo/react">Open the demo</a></section>
+    <section><h3>Blazor</h3><pre><code>@using DataTable.Blazor
+
+&lt;DataTable TRow="Order"
+  Columns="columns"
+  Rows="orders" />
+
+</code></pre><a href="/demo/blazor">Open the demo</a></section>
+  </div>
+  <h2 id="example">Live example</h2>
+  <data-table></data-table>
+  <h2 id="api">API</h2>
+  <table>
+    <tr><th>Property</th><th>Type</th><th>What it does</th></tr>
+    <tr><td><code>columns</code></td><td><code>Column[]</code></td><td>The columns, with field, heading and type</td></tr>
+    <tr><td><code>rows</code></td><td><code>object[]</code></td><td>All rows, when the browser does the work</td></tr>
+    <tr><td><code>source</code></td><td><code>(request) => Promise</code></td><td>Fetches one page, when a server does the work</td></tr>
+  </table>
+</main>
+<script type="module">import { show } from '/orders.js'; show(document.querySelector('data-table'));</script>
+</html>

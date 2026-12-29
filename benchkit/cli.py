@@ -16,9 +16,10 @@ from itertools import product
 from pathlib import Path
 from typing import Any, Iterator
 
-from .config import BENCHMARKS, CACHE, CANDIDATES, RESULTS, BenchError, Benchmark, Candidate, criteria, finished_runs, harness_config, identified, model_name, read_json, scoring_config, started_from, submission, write_json
+from .config import BENCHMARKS, CANDIDATES, RESULTS, BenchError, Benchmark, Candidate, criteria, finished_runs, harness_config, identified, model_name, read_json, scoring_config, started_from, submission, write_json
 
 DEFAULT_RUNS = 3
+LOCK = Path(tempfile.gettempdir()) / "bench.lock"
 
 
 def run_dirs(benchmark: Benchmark, selection: list[str]) -> list[Path]:
@@ -35,14 +36,21 @@ def run_dirs(benchmark: Benchmark, selection: list[str]) -> list[Path]:
 
 @contextlib.contextmanager
 def alone() -> Iterator[None]:
-    """Runs and evaluations use the same port and remove the database containers that appeared meanwhile, so only one at a time."""
-    CACHE.mkdir(exist_ok=True)
-    with (CACHE / "lock").open("w") as lock:
+    """Runs and evaluations use the same port and remove the database containers that appeared meanwhile, so only one at a time.
+
+    The lock is for the whole machine, because another copy of this repository uses the same port and the same Docker."""
+    with LOCK.open("w") as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as e:
             raise BenchError("Another run or evaluation is in progress. Wait until it is finished.") from e
         yield
+
+
+def need_docker(benchmark: Benchmark) -> None:
+    """Without it no application with a database starts, which would look like a fault of the application."""
+    if "docker" in benchmark.manifest["acceptance"].get("requires", []) and subprocess.run(["docker", "info"], capture_output=True).returncode:
+        raise BenchError("Docker does not answer. Start it first: the applications need it for their database.")
 
 
 def cmd_doctor(_args: argparse.Namespace) -> None:
@@ -89,6 +97,7 @@ def cmd_run(args: argparse.Namespace) -> None:
     starts = {c.key: finished_runs(benchmark, c) for c in candidates} if benchmark.continues else {}
     if args.dry_run:
         return
+    need_docker(benchmark)
     # Rounds, not blocks: if something disturbs the machine or the service, it does not hit one candidate only.
     for number in range(args.runs):
         for c in candidates:
@@ -113,13 +122,15 @@ def cmd_evaluate(args: argparse.Namespace) -> None:
     from .analyze import analyze
     from .instructions import check_instructions
     benchmark = Benchmark.load(args.benchmark)
+    need_docker(benchmark)
     for folder in run_dirs(benchmark, args.run):
         if (folder / "acceptance.json").exists() and not args.force:
             continue
         run = read_json(folder / "run.json")
         workspace = submission(folder)
         print(f"{run['run_id']}", flush=True)
-        report = analyze(workspace, None, benchmark.manifest["analysis"]["baseline_advisories"])
+        analysis = benchmark.manifest["analysis"]
+        report = analyze(workspace, analysis["baseline_advisories"], analysis["profile"], benchmark.manifest["acceptance"].get("build"), benchmark.manifest["workspace_files"])
         write_json(folder / "static-analysis.json", report)
         write_json(folder / "instructions.json", check_instructions(workspace, benchmark.instructions()))
         with tempfile.TemporaryDirectory(prefix="bench-evaluate-") as tmp:
@@ -137,7 +148,7 @@ def cmd_evaluate(args: argparse.Namespace) -> None:
 
 def cmd_judge(args: argparse.Namespace) -> None:
     from .blind import bundle_run
-    from .judge import judgement, panel
+    from .judge import judgement, panel, reusable
     benchmark = Benchmark.load(args.benchmark)
     basis = benchmark.review_basis()
     for folder in run_dirs(benchmark, args.run):
@@ -147,18 +158,20 @@ def cmd_judge(args: argparse.Namespace) -> None:
             raise BenchError(f"Evaluate {folder.name} first: bench evaluate -b {benchmark.id} {folder.name}")
         ident, bundle = bundle_run(benchmark, folder)
         print(f"{folder.name} is reviewed as {ident}", flush=True)
-        reviews = asyncio.run(panel(bundle, "run", harness_config(benchmark)["reviewer"], criteria(benchmark)))
+        kept = [] if args.force or not (folder / "judgement.json").exists() else reusable(read_json(folder / "judgement.json"), [read_json(f) for f in sorted((folder / "reviews").glob("reviewer-*.json"))], benchmark)
+        reviews = asyncio.run(panel(bundle, "run", harness_config(benchmark)["reviewers"], criteria(benchmark), kept))
         for r in reviews:
             write_json(folder / "reviews" / f"reviewer-{r['reviewer']}.json", r)
         facts = {"build_failed": not read_json(folder / "static-analysis.json")["build"]["succeeded"], "app_did_not_start": not read_json(folder / "acceptance.json")["started"]}
         result = judgement(reviews, "run", criteria(benchmark), facts)
-        write_json(folder / "judgement.json", {"basis": basis, **result})
+        write_json(folder / "judgement.json", {"basis": benchmark.review_basis(result["reviewers"]), **result})
+        _print_panel(benchmark, reviews, len(kept))
         _print_scores(result)
 
 
 def cmd_repeatability(args: argparse.Namespace) -> None:
     from .blind import bundle_candidate
-    from .judge import judgement, panel
+    from .judge import judgement, panel, reusable
     from .report import group_dir
     from .similarity import compare
     benchmark = Benchmark.load(args.benchmark)
@@ -173,7 +186,9 @@ def cmd_repeatability(args: argparse.Namespace) -> None:
         if len(folders) < 2:
             print(f"{key}: only one run, no repeatability score")
             continue
-        if not args.force and _is_current(target, basis) and read_json(target)["run_ids"] == ids:
+        before = read_json(target) if target.exists() and not args.force else {}
+        same_runs = before.get("run_ids") == ids
+        if same_runs and before["basis"] == basis:
             continue
         similarity = compare(
             [submission(f) for f in folders],
@@ -181,10 +196,19 @@ def cmd_repeatability(args: argparse.Namespace) -> None:
             [_decisions(f) for f in folders])
         ident, bundle = bundle_candidate(benchmark, folders, similarity)
         print(f"{key}: {len(folders)} runs are compared as {ident}", flush=True)
-        reviews = asyncio.run(panel(bundle, "candidate", harness_config(benchmark)["reviewer"], criteria(benchmark)))
+        kept = reusable(before, before["reviews"], benchmark) if same_runs else []
+        reviews = asyncio.run(panel(bundle, "candidate", harness_config(benchmark)["reviewers"], criteria(benchmark), kept))
         result = judgement(reviews, "candidate", criteria(benchmark))
-        write_json(target, {"key": key, "basis": basis, "run_ids": ids, "similarity": similarity, **result, "reviews": reviews})
+        write_json(target, {"key": key, "basis": benchmark.review_basis(result["reviewers"]), "run_ids": ids, "similarity": similarity, **result, "reviews": reviews})
+        _print_panel(benchmark, reviews, len(kept))
         _print_scores(result)
+
+
+def _print_panel(benchmark: Benchmark, reviews: list[dict[str, Any]], kept: int) -> None:
+    from .judge import missing_seats, served_by_others
+    print(f"  {len(reviews)} reviews, {kept} of them from before", *served_by_others(reviews), sep="\n  ", flush=True)
+    if missing := missing_seats(harness_config(benchmark)["reviewers"], reviews):
+        print(f"  {len(missing)} more are made in another environment: bench export-reviews", flush=True)
 
 
 def _is_current(result: Path, basis: str) -> bool:
@@ -227,10 +251,11 @@ def cmd_feedback(args: argparse.Namespace) -> None:
 
 def cmd_calibrate(_args: argparse.Namespace) -> None:
     from .analyze import calibrate
-    result = calibrate()
-    print("| Case | " + " | ".join(result["tools"]) + " |\n| --- |" + " --- |" * len(result["tools"]))
-    for name, hits in result["rows"].items():
-        print(f"| {name} | " + " | ".join(hits.get(t, "") for t in result["tools"]) + " |")
+    for result in calibrate():
+        print("| Case | " + " | ".join(result["tools"]) + " |\n| --- |" + " --- |" * len(result["tools"]))
+        for name, hits in result["rows"].items():
+            print(f"| {name} | " + " | ".join(hits.get(t, "") for t in result["tools"]) + " |")
+        print()
 
 
 def cmd_check(_args: argparse.Namespace) -> None:
@@ -241,7 +266,7 @@ def cmd_check(_args: argparse.Namespace) -> None:
         problems.append(f"The weights sum to {sum(weights.values())}, not 100")
     if missing := {c["id"] for c in criteria()["criteria"]} - weights.keys():
         problems.append(f"Criteria without a weight: {sorted(missing)}")
-    if harness_config()["reviewer"]["count"] < 3:
+    if sum(r["count"] for r in harness_config()["reviewers"]) < 3:
         problems.append("Olympic scoring needs at least three reviewers")
     for file in sorted(CANDIDATES.glob("*.json")):
         Candidate.load(file.stem, "any", None)
@@ -276,6 +301,26 @@ def cmd_unpack(args: argparse.Namespace) -> None:
         print(folder.name)
 
 
+def cmd_export_reviews(args: argparse.Namespace) -> None:
+    from .packages import export
+    benchmark = Benchmark.load(args.benchmark)
+    folders = [f for f in run_dirs(benchmark, args.run) if (f / "judgement.json").exists()]
+    print(f"{len(export(benchmark, folders, args.folder, args.private))} packages in {args.folder}")
+
+
+def cmd_make_reviews(args: argparse.Namespace) -> None:
+    from .packages import make
+    for file in make(args.folder):
+        r = read_json(file)
+        print(f"{file.parent.name} reviewer {r['reviewer']}: {r['seconds']} s, ${r['cost_usd']:.2f}, {r['observed']['models']}, " + ", ".join(f"{k} {s['score']}" for k, s in r["scores"].items()), flush=True)
+
+
+def cmd_import_reviews(args: argparse.Namespace) -> None:
+    from .packages import collect
+    benchmark = Benchmark.load(args.benchmark)
+    print(f"{len(collect(benchmark, args.folder))} reviews added. Count them with bench judge and bench repeatability.")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="bench", description="Benchmark AI coding skills")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -301,7 +346,7 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("-n", "--runs", type=int, default=DEFAULT_RUNS, help=f"runs per skill, model and effort (default: {DEFAULT_RUNS})")
     run.add_argument("--dry-run", action="store_true", help="only show what would run")
     add("evaluate", cmd_evaluate, "build, analyse and test the submissions", runs=True)
-    add("judge", cmd_judge, "five blind reviews per run, with Olympic scoring", runs=True)
+    add("judge", cmd_judge, "blind reviews of each run, with Olympic scoring", runs=True)
     add("repeatability", cmd_repeatability, "rate how similar repeated runs are")
     add("report", cmd_report, "create the leaderboard and the report page").add_argument("--summary", help="Markdown file with the executive summary")
     add("documents", cmd_documents, "prepare the documents of the data artifact").add_argument("url", nargs="+", help="addresses of the uploaded data files, in the order in which bench report lists them")
@@ -310,6 +355,12 @@ def main(argv: list[str] | None = None) -> int:
         p = add(name, handler, help, runs=name == "pack")
         p.add_argument("--folder", type=Path, required=True, help="where the packed results are")
         p.add_argument("--names", type=Path, required=True, help="JSON file with the names of the models. It never goes into the repository")
+    export = add("export-reviews", cmd_export_reviews, "blinded packages for reviewers of another service, for an environment that has its key", runs=True)
+    export.add_argument("--private", nargs="*", default=[], help="words that must not be in a package, such as your name")
+    make = add("make-reviews", cmd_make_reviews, "make the reviews in the packages, in the environment that has the key", benchmark=False)
+    collect = add("import-reviews", cmd_import_reviews, "add the finished reviews to the results")
+    for p in (export, make, collect):
+        p.add_argument("--folder", type=Path, required=True, help="where the packages are")
     add("feedback", cmd_feedback, "find weaknesses in the test case itself")
     add("calibrate", cmd_calibrate, "measure what the analyzers detect", benchmark=False)
 

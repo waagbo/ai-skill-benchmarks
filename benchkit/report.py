@@ -10,8 +10,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from .config import RESULTS, SKILLS, BenchError, Benchmark, criteria, harness_config, identified, model_name, read_json, scoring_config, served_model, write_json
+from .config import RESULTS, SKILLS, BenchError, Benchmark, criteria, identified, model_name, read_json, scoring_config, served_model, write_json
+from .judge import reviewers_of
 from .scoring import leaderboard, measured_scores
+
+EFFORT = {"xhigh": "Extra"}  # the name that people see in the app
 
 ASSETS = SKILLS / "benchmark-report" / "assets"
 EXPECTED_RUNS = 3
@@ -56,7 +59,7 @@ def load_runs(benchmark: Benchmark) -> tuple[list[dict[str, Any]], list[dict[str
         else:
             judged = read_json(folder / "judgement.json")
             if judged.get("basis") != benchmark.review_basis():
-                reason = "Reviewed with other criteria, checks or reviewer settings"
+                reason = "Reviewed with other criteria, checks or reviewer settings, or not by every reviewer yet"
         if reason:
             excluded.append({"run_id": run["run_id"], "candidate": run["candidate"]["key"], "reason": reason})
             continue
@@ -104,11 +107,11 @@ def datasets(benchmark: Benchmark) -> dict[str, list[dict[str, Any]]]:
             rows["runs"].append({**identity, "run_id": r["run_id"], "overall": b["run_totals"][r["run_id"]], "ended": r["status"].replace("_", " "), "checks_passed": acceptance["passed"], "checks": acceptance["total"],
                                  "served_model": ", ".join(map(model_name, observed["models"])), "served_effort": ", ".join(observed["efforts"]) or "not reported", "reviewer": _reviewer(r["judgement"])})
             for name, s in r["judgement"]["scores"].items():
-                dropped = Counter(s["dropped"])
+                dropped, by = Counter(s["dropped"]), [f"{_name(g, r['judgement'])} {EFFORT.get(g['effort'], g['effort'].title())}" for g in reviewers_of(r["judgement"]) for _ in range(g["count"])]
                 for n, value in enumerate(s["scores"], 1):
                     counted = dropped[value] == 0
                     dropped[value] -= not counted
-                    rows["reviews"].append({**identity, "run_id": r["run_id"], "criterion": name, "reviewer": n, "score": value, "counted": "yes" if counted else "no"})
+                    rows["reviews"].append({**identity, "run_id": r["run_id"], "criterion": name, "reviewer": n, "reviewed_by": by[n - 1], "score": value, "counted": "yes" if counted else "no"})
             texts = {i["id"]: i["text"] for i in read_json(r["folder"] / "instructions.json")}
             rows["deviations"] += [{**identity, "run_id": r["run_id"], "instruction": texts.get(i["id"], i["id"]), "verdict": "Not reported by the agent" if i["verdict"] == "unreported_deviation" else "Reported by the agent",
                                     "votes": f"{i['votes'][i['verdict']]} of {sum(i['votes'].values())}"} for i in r["judgement"]["instructions"] if i["verdict"] != "followed"]
@@ -118,8 +121,11 @@ def datasets(benchmark: Benchmark) -> dict[str, list[dict[str, Any]]]:
 
 
 def _reviewer(judged: dict[str, Any]) -> str:
-    who = judged["reviewer"]
-    return f"{served_model(who['model'], judged['observed']['models'])} at {who['effort']} effort"
+    return " and ".join(f"{g['count']} × {_name(g, judged)} at {g['effort']} effort" for g in reviewers_of(judged))
+
+
+def _name(group: dict[str, Any], judged: dict[str, Any]) -> str:
+    return served_model(group["model"], judged["observed"]["models"])
 
 
 def _covers(repeatability: dict[str, Any], runs: list[dict[str, Any]], basis: str) -> bool:
@@ -140,7 +146,7 @@ def draft_summary(rows: dict[str, list[dict[str, Any]]]) -> str:
     if any(r["status"] == "Provisional" for r in board):
         parts.append(f"Rows marked provisional have fewer than {EXPECTED_RUNS} runs or no repeatability score.")
     if len(reviewers := {r["reviewer"] for r in rows["runs"]}) > 1:
-        parts.append(f"The runs were reviewed by different models ({', '.join(sorted(reviewers))}), so their scores are not fully comparable.")
+        parts.append(f"The runs had different reviewers ({', '.join(sorted(reviewers))}), so their scores are not fully comparable.")
     if n := sum(d["verdict"].startswith("Not") for d in rows["deviations"]):
         parts.append(f"Reviewers found {n} deviation{'s' if n > 1 else ''} from explicit instructions that the agent did not report.")
     return "\n\n".join(parts)
@@ -165,7 +171,7 @@ def build(benchmark: Benchmark, summary: Path | None = None, sample: bool = Fals
 
 
 def write_report(benchmark: Benchmark, rows: dict[str, list[dict[str, Any]]], summary: str, out: Path, sample: bool = False) -> tuple[Path, Path]:
-    reviewer, weights = harness_config(benchmark)["reviewer"], scoring_config()["weights"]
+    weights = scoring_config()["weights"]
     names = {c["id"]: c["name"] for c in criteria(benchmark)["criteria"]} | MEASURED
     curves = benchmark.manifest["curves"]
     values = {
@@ -173,7 +179,7 @@ def write_report(benchmark: Benchmark, rows: dict[str, list[dict[str, Any]]], su
         "BENCHMARK": html.escape(f"{benchmark.manifest['summary']} Test case version {benchmark.version}."),
         "SAMPLE": '<p class="sb-sample">Sample data. The skills and all numbers on this page are invented to show the layout.</p>' if sample else "",
         "SUMMARY": markdown(summary),
-        "REVIEWER": f"{reviewer['count']} blind reviews by {' or '.join(sorted({r['reviewer'] for r in rows['runs']}))}",
+        "REVIEWER": " or ".join(sorted({r["reviewer"] for r in rows["runs"]})),
         "WEIGHTS": "".join(f"<li>{names[k]} {v:g}%</li>" for k, v in weights.items() if k in names),
         "CURVES": "".join(f"<li>{names[k]}: 10 at {curves[k]['target']:g} {u} or less, 1 at {curves[k]['ceiling']:g} {u} or more</li>" for k, u in {"agent_time": "minutes", "developer_time": "minutes", "interruptions": "interruptions", "cost": "US dollars"}.items()),
         "DATE": datetime.now(timezone.utc).strftime("%Y-%m-%d"),

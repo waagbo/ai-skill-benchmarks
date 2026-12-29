@@ -1,0 +1,18 @@
+rules:
+  - id: blazor-interop-eval
+    message: Script is sent to the browser as text through eval.
+    severity: ERROR
+    languages: [csharp]
+    metadata: { category: security }
+    pattern-either:
+      - pattern: $JS.InvokeVoidAsync("eval", ...)
+      - pattern: $JS.InvokeAsync<$T>("eval", ...)
+      - pattern: $JS.InvokeVoid("eval", ...)
+      - pattern: $JS.Invoke<$T>("eval", ...)
+  - id: blazor-interop-eval-razor
+    message: Script is sent to the browser as text through eval.
+    severity: ERROR
+    languages: [generic]
+    metadata: { category: security }
+    paths: { include: ["*.razor"] }
+    pattern-regex: \.Invoke(Void)?(Async)?(<[^>]+>)?\(\s*"eval"
