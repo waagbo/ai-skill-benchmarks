@@ -18,7 +18,7 @@ def world(tmp_path, monkeypatch):
     for ident, files, extra in (("first", ["TASK.md"], {}), ("second", ["FOLLOW-UP.md"], {"continues": "first"})):
         folder = config.BENCHMARKS / ident
         folder.mkdir()
-        (folder / "benchmark.json").write_text(json.dumps({"id": ident, "version": "1.0.0", "workspace_files": files, **extra}))
+        (folder / "benchmark.json").write_text(json.dumps({"id": ident, "version": "1.0.0", "workspace_files": files, "acceptance": {"requires": ["docker"]}, "analysis": {"profile": "dotnet"}, **extra}))
         (folder / files[0]).write_text(f"- The {ident} rule.\n")
         (folder / "prompt.md").write_text(f"Do the {ident} task")
         (folder / "answers.json").write_text(json.dumps({"persona": ident, "decisions": [{"id": "colour", "about": "Colour", "answer": ident}, {"id": f"only-{ident}", "about": "x", "answer": "x"}]}))

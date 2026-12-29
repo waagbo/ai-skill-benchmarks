@@ -45,9 +45,9 @@ def alone() -> Iterator[None]:
         yield
 
 
-def need_docker() -> None:
-    """Without it no application starts, which would look like a fault of the application."""
-    if subprocess.run(["docker", "info"], capture_output=True).returncode:
+def need_docker(benchmark: Benchmark) -> None:
+    """Without it no application with a database starts, which would look like a fault of the application."""
+    if "docker" in benchmark.manifest["acceptance"].get("requires", []) and subprocess.run(["docker", "info"], capture_output=True).returncode:
         raise BenchError("Docker does not answer. Start it first: the applications need it for their database.")
 
 
@@ -95,7 +95,7 @@ def cmd_run(args: argparse.Namespace) -> None:
     starts = {c.key: finished_runs(benchmark, c) for c in candidates} if benchmark.continues else {}
     if args.dry_run:
         return
-    need_docker()
+    need_docker(benchmark)
     # Rounds, not blocks: if something disturbs the machine or the service, it does not hit one candidate only.
     for number in range(args.runs):
         for c in candidates:
@@ -119,15 +119,16 @@ def cmd_evaluate(args: argparse.Namespace) -> None:
     from .accept import accept
     from .analyze import analyze
     from .instructions import check_instructions
-    need_docker()
     benchmark = Benchmark.load(args.benchmark)
+    need_docker(benchmark)
     for folder in run_dirs(benchmark, args.run):
         if (folder / "acceptance.json").exists() and not args.force:
             continue
         run = read_json(folder / "run.json")
         workspace = submission(folder)
         print(f"{run['run_id']}", flush=True)
-        report = analyze(workspace, None, benchmark.manifest["analysis"]["baseline_advisories"])
+        analysis = benchmark.manifest["analysis"]
+        report = analyze(workspace, analysis["baseline_advisories"], analysis["profile"], benchmark.manifest["acceptance"].get("build"), benchmark.manifest["workspace_files"])
         write_json(folder / "static-analysis.json", report)
         write_json(folder / "instructions.json", check_instructions(workspace, benchmark.instructions()))
         with tempfile.TemporaryDirectory(prefix="bench-evaluate-") as tmp:
@@ -235,10 +236,11 @@ def cmd_feedback(args: argparse.Namespace) -> None:
 
 def cmd_calibrate(_args: argparse.Namespace) -> None:
     from .analyze import calibrate
-    result = calibrate()
-    print("| Case | " + " | ".join(result["tools"]) + " |\n| --- |" + " --- |" * len(result["tools"]))
-    for name, hits in result["rows"].items():
-        print(f"| {name} | " + " | ".join(hits.get(t, "") for t in result["tools"]) + " |")
+    for result in calibrate():
+        print("| Case | " + " | ".join(result["tools"]) + " |\n| --- |" + " --- |" * len(result["tools"]))
+        for name, hits in result["rows"].items():
+            print(f"| {name} | " + " | ".join(hits.get(t, "") for t in result["tools"]) + " |")
+        print()
 
 
 def cmd_check(_args: argparse.Namespace) -> None:

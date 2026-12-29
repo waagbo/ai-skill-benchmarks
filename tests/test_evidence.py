@@ -1,5 +1,6 @@
 import json
 import shutil
+import subprocess
 
 import pytest
 
@@ -110,3 +111,47 @@ def test_submission_survives_the_loss_of_its_workspace(tmp_path, monkeypatch):
     shutil.rmtree(workspace)
     restored = config.submission(run)
     assert [p.relative_to(restored).as_posix() for p in restored.rglob("*") if p.is_file()] == ["src/a.cs"]
+
+
+def test_the_output_of_a_build_is_left_out_wherever_it_is(tmp_path, monkeypatch):
+    """In a web project it can be in any folder. The project itself says so in .gitignore."""
+    monkeypatch.setattr(config, "WORK", tmp_path / "work")
+    workspace, run = tmp_path / "ws", tmp_path / "run"
+    for name in ("src/table.ts", "packages/react/lib/index.js", "site/wwwroot/data-table.js", "site/wwwroot/style.css", "node_modules/x/index.js"):
+        (workspace / name).parent.mkdir(parents=True, exist_ok=True)
+        (workspace / name).write_text(name)
+    (workspace / ".gitignore").write_text("node_modules/\nlib/\nsite/wwwroot/*.js\n")
+    (workspace / "outside").symlink_to("/etc/hostname")
+    subprocess.run(["git", "init", "-q"], cwd=workspace, check=True)
+    config.write_json(run / "run.json", {"workspace": str(workspace), "as_committed": True})
+    config.archive(workspace, run, as_committed=True)
+    seen = config.submission(run)
+    assert seen != workspace
+    assert sorted(p.relative_to(seen).as_posix() for p in seen.rglob("*") if p.is_file()) == [".gitignore", "site/wwwroot/style.css", "src/table.ts"]
+
+
+def test_scripts_count_in_the_similarity(tmp_path):
+    for name, package in (("a", "vite"), ("b", "esbuild")):
+        project(tmp_path / name)
+        (tmp_path / name / "package.json").write_text(json.dumps({"name": "table", "devDependencies": {package: "1", "typescript": "6"}}))
+        (tmp_path / name / "src" / "table.ts").write_text(f"export class DataTable {{ {package} = 1 }}")
+    r = compare([tmp_path / "a", tmp_path / "b"])
+    assert r["differences"]["packages"] == {"in_all": ["Npgsql", "typescript"], "only_some_1": ["vite"], "only_some_2": ["esbuild"]}
+    assert r["aspects"]["types"] == 1.0 and r["aspects"]["code"] < 1
+
+
+def test_a_check_can_look_in_one_file_by_name(tmp_path):
+    root = project(tmp_path / "a")
+    (root / "package.json").write_text('{"dependencies": {"react": "^19.0.0"}}')
+    (root / "package-lock.json").write_text('{"packages": {"node_modules/tabulator": {}}}')
+    check = lambda pattern, kind: check_instructions(root, [{"id": "I", "text": "", "check": {"type": kind, "pattern": pattern, "files": ["package.json"]}}])[0]["result"]
+    assert check(r'"react"\s*:\s*"\^19', "present") == "pass" and check("tabulator", "absent") == "pass"
+
+
+def test_every_check_of_the_table_belongs_to_a_requirement():
+    table = Benchmark.load("web-component-table")
+    gaps = {d["id"] for d in table.answers()["decisions"] if d.get("deliberate_gap")}
+    assert gaps == {r["decision"] for r in table.requirements() if "decision" in r}
+    suite = (table.dir / table.manifest["acceptance"]["suite"]).read_text(encoding="utf-8")
+    for name in (c for r in table.requirements() for c in r["checks"]):
+        assert f"'{name}'" in suite or f"`${{kind}}-{name.split('-', 1)[1]}`" in suite, name

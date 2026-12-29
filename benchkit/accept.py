@@ -86,7 +86,7 @@ def _application(config: dict[str, Any], folder: Path, out: Path) -> Iterator[No
         build = subprocess.run(config["build"], cwd=folder, env=ENV, capture_output=True, text=True, timeout=900)
         if build.returncode:
             raise NotStarted("The build failed: " + (build.stdout + build.stderr)[-1500:])
-    with (out / "app.log").open("w", encoding="utf-8") as log, _process(config["start"], folder, log) as process:
+    with (out / "app.log").open("w", encoding="utf-8") as log, _process(config["start"], folder, log, config.get("environment", {})) as process:
         deadline = time.monotonic() + config["start_timeout_seconds"]
         while not _answers(config["url"]):
             if process.poll() is not None or time.monotonic() > deadline:
@@ -124,10 +124,8 @@ def _answers(url: str) -> bool:
 
 
 @contextlib.contextmanager
-def _process(command: list[str], cwd: Path, log: Any) -> Iterator[subprocess.Popen[bytes]]:
-    env = {**ENV, "ASPNETCORE_ENVIRONMENT": "Development", "DOTNET_ENVIRONMENT": "Development", "ASPIRE_ALLOW_UNSECURED_TRANSPORT": "true",
-           "ASPNETCORE_URLS": "http://localhost:18888", "ASPIRE_DASHBOARD_OTLP_ENDPOINT_URL": "http://localhost:18889"}
-    process = subprocess.Popen(command, cwd=cwd, env=env, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
+def _process(command: list[str], cwd: Path, log: Any, variables: dict[str, str]) -> Iterator[subprocess.Popen[bytes]]:
+    process = subprocess.Popen(command, cwd=cwd, env={**ENV, **variables}, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
     try:
         yield process
     finally:

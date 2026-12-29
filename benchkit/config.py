@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import subprocess
 import tarfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -42,14 +43,19 @@ def write_json(path: Path, data: Any) -> None:
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
-def archive(workspace: Path, folder: Path) -> None:
+def archive(workspace: Path, folder: Path, as_committed: bool = False) -> None:
     """Keeps the source code with the results, because the workspace is a temporary folder.
 
-    The second archive also has the history, the git hooks and the files of the agent. A follow-up task goes on from there."""
+    The second archive also has the history, the git hooks and the files of the agent. A follow-up task goes on from there.
+    With 'as_committed', the first one leaves out what .gitignore leaves out, such as the output of a build in a folder of any name."""
     built = {"bin", "obj", "node_modules"}
-    for name, skip in (("submission", built | {".git"}), ("workspace", built)):
+    ignored: set[str] = set()
+    if as_committed:
+        listed = subprocess.run(["git", "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"], cwd=workspace, check=True, capture_output=True, text=True).stdout
+        ignored = {f"app/{name.rstrip('/')}" for name in listed.split("\0") if name}
+    for name, skip, left_out in (("submission", built | {".git"}, ignored), ("workspace", built, set())):
         with tarfile.open(folder / f"{name}.tar.gz", "w:gz") as target:
-            target.add(workspace, "app", filter=lambda f: None if skip & set(Path(f.name).parts) else f)
+            target.add(workspace, "app", filter=lambda f: None if skip & set(Path(f.name).parts) or f.name in left_out else f)
 
 
 def finished_runs(benchmark: "Benchmark", candidate: "Candidate") -> list[Path]:
@@ -64,17 +70,26 @@ def finished_runs(benchmark: "Benchmark", candidate: "Candidate") -> list[Path]:
 
 
 def submission(folder: Path) -> Path:
-    """The submission of a run: its workspace, or the archived copy if the workspace is gone."""
-    workspace, archive = Path(read_json(folder / "run.json")["workspace"]), folder / "submission.tar.gz"
-    if workspace.is_dir():
+    """The submission of a run: its workspace, or the archived copy if the workspace is gone or has output of a build in it."""
+    run, archive = read_json(folder / "run.json"), folder / "submission.tar.gz"
+    workspace = Path(run["workspace"])
+    if workspace.is_dir() and not run.get("as_committed"):
         return workspace
     if not archive.exists():
         raise BenchError(f"The submission of {folder.name} is gone: {workspace}")
     target = WORK / "restored" / folder.name
     if not target.exists():
         with tarfile.open(archive) as f:
-            f.extractall(target, filter="data")
+            f.extractall(target, filter=_only_inside)
     return target / "app"
+
+
+def _only_inside(member: tarfile.TarInfo, path: str) -> tarfile.TarInfo | None:
+    """Leaves out links that point outside the submission, instead of giving up."""
+    try:
+        return tarfile.data_filter(member, path)
+    except tarfile.FilterError:
+        return None
 
 
 def started_from(benchmark: "Benchmark", run: dict[str, Any]) -> Path | None:
