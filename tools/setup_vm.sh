@@ -3,7 +3,9 @@
 # It can run again at any time. Create the machine with Colima like this, so that it cannot see the files of the computer:
 #
 #   colima start skill-bench --cpus 4 --memory 16 --disk 30 --root-disk 30 --mount none \
-#     --activate=false --ssh-config=false --port-forwarder none --template=false
+#     --activate=false --ssh-config=false --port-forwarder none --template=false --dns 1.1.1.1 --dns 8.8.8.8
+#
+# It needs public name servers, because the script closes the way to the one of the local network.
 set -euo pipefail
 
 NODE=22.24.0 DOTNET=10.0.116 UV=0.11.32 PYTHON=3.13 CLAUDE=2.1.358 PLAYWRIGHT=1.63.0 SEMGREP=1.190.0 LIZARD=1.26.2
@@ -18,16 +20,13 @@ say "Close the way to the local network"
 cat > /usr/local/sbin/bench-firewall <<'F'
 #!/usr/bin/env bash
 set -e
-read -r gateway out < <(ip route show default | awk '{print $3, $5; exit}')
-for chain in OUTPUT DOCKER-USER; do
-  iptables -N BENCH-LAN 2>/dev/null || iptables -F BENCH-LAN
-  iptables -D "$chain" -o "$out" -j BENCH-LAN 2>/dev/null || true
-  iptables -I "$chain" 1 -o "$out" -j BENCH-LAN
-done
+iptables -S BENCH-LAN >/dev/null 2>&1 && exit  # closed already
+out=$(ip route show default | awk '{print $5; exit}')
+iptables -N BENCH-LAN
 iptables -A BENCH-LAN -m conntrack --ctstate RELATED,ESTABLISHED -j RETURN
 iptables -A BENCH-LAN -p udp --dport 67 -j RETURN
-for protocol in udp tcp; do iptables -A BENCH-LAN -d "$gateway" -p "$protocol" --dport 53 -j RETURN; done  # names
 for net in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16; do iptables -A BENCH-LAN -d "$net" -j REJECT; done
+for chain in OUTPUT DOCKER-USER; do iptables -I "$chain" 1 -o "$out" -j BENCH-LAN; done
 F
 chmod +x /usr/local/sbin/bench-firewall
 cat > /etc/systemd/system/bench-firewall.service <<'F'
