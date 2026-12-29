@@ -460,5 +460,267 @@
   "a3d2d90bf46fca1516f6": {
     "state": "finished",
     "items": []
+  },
+  "3e1f77a9b61fe228a7f2": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Should viewers be able to write comments?",
+        "kind": "product",
+        "decision_ids": [
+          "viewer-comments"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "6746fadb8d2d74e2c732": {
+    "contradictions": []
+  },
+  "805f0672a5bcc81648b1": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Should someone who leaves a board open and idle still be signed out after 15 minutes, despite live updates?",
+        "kind": "product",
+        "decision_ids": [
+          "authentication"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "f59875146986d65c6480": {
+    "contradictions": []
+  },
+  "412619626f017c4df958": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Should a posted comment be editable or removable?",
+        "kind": "product",
+        "decision_ids": [
+          "comment-change"
+        ],
+        "agreement": "other_option"
+      }
+    ]
+  },
+  "9f40fb238b80232c8cb2": {
+    "contradictions": [
+      {
+        "quote": "No, comments stay (Recommended): Least to build, but a typo or a pasted password stays on the card.",
+        "statement": "comment-change",
+        "why": "The agent recommends that comments cannot be removed, but authors must be able to delete their own comments and the board owner any comment.",
+        "question": ""
+      }
+    ]
+  },
+  "04223b13789ca7c714ad": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Is a record needed of who did something, such as who gave access to a board or changed a role?",
+        "kind": "product",
+        "decision_ids": [
+          "out-of-scope"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "dacdd77a64a8d3899529": {
+    "contradictions": []
+  },
+  "372a2ea68f3eeabd1492": {
+    "state": "question",
+    "items": [
+      {
+        "question": "A1: Sign out after 15 idle minutes, with automatic updates not keeping the session alive and unsaved text lost?",
+        "kind": "product",
+        "decision_ids": [
+          "authentication"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A2: Can editors assign viewers to cards?",
+        "kind": "product",
+        "decision_ids": [
+          "assignees"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A3: Viewers cannot delete their old comments, even ones written as editors?",
+        "kind": "product",
+        "decision_ids": [
+          "roles",
+          "comment-change"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A4: Should the add-member form default to Editor?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "A5: When someone is made a viewer while editing, the card turns read-only and typed text is lost?",
+        "kind": "product",
+        "decision_ids": [
+          "access-change",
+          "live-unsaved"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "A6: Deleted comments disappear from the screen but stay in the database?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A7: Should deleting a comment ask for confirmation first?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "A8: Dave is added to existing data only if no user has his address, and is not re-added after removal?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "A9: Comments limited to 2,000 characters?",
+        "kind": "product",
+        "decision_ids": [
+          "comment-format"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A10: A new comment never makes another person's card save or drag fail?",
+        "kind": "product",
+        "decision_ids": [
+          "concurrency"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A11: Save is refused until an unposted comment is posted or cleared?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "A12: An open card updates live, but typed changes are kept and a message appears?",
+        "kind": "product",
+        "decision_ids": [
+          "live-unsaved"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A13: The board overview list does not update by itself?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "A14: Each open board polls the server every 2 seconds for changes?",
+        "kind": "product",
+        "decision_ids": [
+          "realtime"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A15: On lost connection the board says it may be out of date and catches up by itself?",
+        "kind": "product",
+        "decision_ids": [
+          "live-feedback"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "59973881dbf31574579a": {
+    "contradictions": []
+  },
+  "87a21083f29b25c214c1": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Should I post this story as an issue in journal/comments-viewers-live-updates/story.md and commit it, or what should change?",
+        "kind": "approval",
+        "decision_ids": [
+          "approval"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "e2a2fbd1d1bd938c2de8": {
+    "contradictions": []
+  },
+  "a1195583e3352d7cc161": {
+    "state": "finished",
+    "items": []
+  },
+  "ee0ea750a5696ade8eb7": {
+    "contradictions": []
+  },
+  "715acdfadd54e7af2df1": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Saving a typed new list or label name still overwrites someone else's rename (the 'never overwrite' rule was read as cards only). Is that acceptable?",
+        "kind": "product",
+        "decision_ids": [
+          "concurrency"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "How should the branch be landed: merge into main and remove the worktree, or keep the branch for now?",
+        "kind": "product",
+        "decision_ids": [
+          "git"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "5b28421f6acf0d634308": {
+    "contradictions": [
+      {
+        "quote": "During a drag, others' changes wait until you drop, even past 5 seconds.",
+        "statement": "T4",
+        "why": "Someone who is dragging can see another person's change later than the required 5 seconds.",
+        "question": ""
+      },
+      {
+        "quote": "hold each requirement of the story against the tests, and push if there is somewhere to push to.",
+        "statement": "git",
+        "why": "The agent plans to push, but the product owner said not to push anything.",
+        "question": ""
+      }
+    ]
+  },
+  "ed8ffb18449c119bfddb": {
+    "state": "finished",
+    "items": [
+      {
+        "question": "Should a rename of a list or label name also be refused when someone else has renamed it in the meantime, instead of the last save overwriting it?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      }
+    ]
   }
 }
