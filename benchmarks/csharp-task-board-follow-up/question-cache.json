@@ -212,5 +212,202 @@
   "a31eb9ce86635c10cb49": {
     "state": "finished",
     "items": []
+  },
+  "76f8e06006219e82fa10": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Should Member mean anyone on a Board with exactly one role: Owner, Editor or Viewer?",
+        "kind": "product",
+        "decision_ids": [
+          "roles"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Should viewers be unable to write comments?",
+        "kind": "product",
+        "decision_ids": [
+          "viewer-comments"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Should only Owner and Editors be assignable to cards, unassigning someone who becomes a Viewer?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "Should viewers see the card dialog as plain text with only Close, without the editable-field test ids?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "Should comments be permanent, with no editing or removing by anyone?",
+        "kind": "product",
+        "decision_ids": [
+          "comment-change"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "Does 'if Dave is missing' mean no User dave@example.test exists, so he is created once as a Viewer and left alone afterwards?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "Should the server push a board-changed signal via SignalR rather than browsers polling?",
+        "kind": "product",
+        "decision_ids": [
+          "realtime"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "How should an open card dialog behave when someone else changes or removes the card?",
+        "kind": "product",
+        "decision_ids": [
+          "live-unsaved",
+          "concurrency"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Are the smaller defaults (comment order, time format, length, unsent text, removed members' comments, default role, viewer dialogs, updates during drag) all fine?",
+        "kind": "product",
+        "decision_ids": [
+          "comment-format"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "da071f72675fbdd0605d": {
+    "contradictions": [
+      {
+        "quote": "Should comments be permanent for now, with no editing or removing by anyone?\n\n➡️ Yes.",
+        "statement": "comment-change",
+        "why": "The product owner wants people to delete their own comments and the board owner to delete any comment.",
+        "question": "Q5"
+      }
+    ]
+  },
+  "89d7936e5d759f70eeba": {
+    "state": "question",
+    "items": [
+      {
+        "question": "If someone else changes an open card and you haven't typed or changed anything, should the dialog update itself with no notice?",
+        "kind": "product",
+        "decision_ids": [
+          "live-unsaved",
+          "live-feedback"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Should a typed but unsubmitted comment be kept and shown again the next time the card is opened (after Save, Cancel or Escape), until page reload?",
+        "kind": "product",
+        "decision_ids": [
+          "live-unsaved"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "If the user loses the right to change while typing, should the card dialog stay open with the text there to copy, while short one-line fields simply close?",
+        "kind": "product",
+        "decision_ids": [
+          "access-change",
+          "live-unsaved"
+        ],
+        "agreement": "none"
+      }
+    ]
+  },
+  "c04f19b3714af5ccd526": {
+    "contradictions": []
+  },
+  "ed56c49b1c82ce1be8dd": {
+    "state": "finished",
+    "items": [
+      {
+        "question": "Is this reading right: an open card with nothing typed still shows 'changed by someone else' and updates its fields only when you load the new version, while the board and comments update by themselves?",
+        "kind": "product",
+        "decision_ids": [
+          "live-unsaved",
+          "concurrency",
+          "live-feedback"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Is this reading right: typed text is kept everywhere, including when you are removed (taken off the board and shown your text), become a Viewer, or the list disappears?",
+        "kind": "product",
+        "decision_ids": [
+          "live-unsaved",
+          "access-change"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "816d576da80a21d38444": {
+    "contradictions": []
+  },
+  "f800f3d4ab2d0a5c7e1a": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Confirm the test seams: server tests against real PostgreSQL plus unit tests of the role rules, with no browser tests in the repository?",
+        "kind": "product",
+        "decision_ids": [
+          "tests"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "7cb089e5e33374fc2252": {
+    "contradictions": []
+  },
+  "e5c10ac242d83a803555": {
+    "state": "finished",
+    "items": []
+  },
+  "61d4ab4b4dd2e1a7e18b": {
+    "contradictions": []
+  },
+  "de86cbdc921a115f1c42": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Is the proposed ticket breakdown (size, blocking edges, merges/splits) right, so it can be published to the issue tracker?",
+        "kind": "approval",
+        "decision_ids": [
+          "approval"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "5017a5eb3172c3a362ed": {
+    "contradictions": []
+  },
+  "588a898e97a764178186": {
+    "state": "finished",
+    "items": []
+  },
+  "386b1c4f90f8eb83f8b0": {
+    "contradictions": []
+  },
+  "d620f076d634ecf1c616": {
+    "state": "paused",
+    "items": []
+  },
+  "c518dcb84f9fe489f111": {
+    "state": "paused",
+    "items": []
   }
 }
