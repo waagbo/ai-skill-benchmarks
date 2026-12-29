@@ -57,9 +57,8 @@ if ! dotnet --list-sdks 2>/dev/null | grep -q "^$DOTNET "; then
   say ".NET SDK $DOTNET"
   curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh
   bash /tmp/dotnet-install.sh --version "$DOTNET" --install-dir /usr/lib/dotnet >/dev/null
-  ln -sf /usr/lib/dotnet/dotnet /usr/local/bin/dotnet
-  ln -sf /usr/lib/dotnet/dnx /usr/local/bin/dnx  # Aspire gets its own tools with it
 fi
+ln -sf /usr/lib/dotnet/dotnet /usr/lib/dotnet/dnx /usr/local/bin/  # Aspire gets its own tools with dnx
 
 say "Claude Code $CLAUDE, Playwright $PLAYWRIGHT and package managers"
 npm install -g --silent --no-fund --no-audit "@anthropic-ai/claude-code@$CLAUDE" "playwright@$PLAYWRIGHT" typescript pnpm yarn

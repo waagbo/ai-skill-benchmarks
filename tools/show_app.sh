@@ -41,10 +41,12 @@ stop() {
   rm -rf "$tmp"
 }
 
+# The two ASPIRE settings at the end keep Aspire from asking macOS to trust a certificate. The application uses http.
 echo "Building and starting $folder. This takes about a minute."
 set -m
 (cd "$folder" && exec env ASPNETCORE_ENVIRONMENT=Development DOTNET_ENVIRONMENT=Development ASPIRE_ALLOW_UNSECURED_TRANSPORT=true \
   ASPNETCORE_URLS=http://localhost:18888 ASPIRE_DASHBOARD_OTLP_ENDPOINT_URL=http://localhost:18889 \
+  ASPIRE_SUPPRESS_CLI_RUN_HOOK=true ASPIRE_DEVELOPER_CERTIFICATE_DEFAULT_TRUST=false \
   dotnet run --project src/TaskBoard.AppHost) > "$tmp/log" 2>&1 < /dev/null &
 app=$!
 set +m
