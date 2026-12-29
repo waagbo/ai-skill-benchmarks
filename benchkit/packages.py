@@ -83,7 +83,8 @@ def collect(benchmark: Benchmark, folder: Path) -> list[str]:
             raise BenchError(f"{file} is not a valid review: {problem}")
         if scope == "run":
             reviews = RESULTS / benchmark.id / sealed["run_id"] / "reviews"
-            if number := _seat(panel, [read_json(f) for f in reviews.glob("reviewer-*.json")], result):
+            there = [read_json(f) for f in reviews.glob("reviewer-*.json")]  # none, if the run belongs to another benchmark
+            if there and (number := _seat(panel, there, result)):
                 write_json(reviews / f"reviewer-{number}.json", {**result, "reviewer": number})
                 done.append(sealed["run_id"])
             continue

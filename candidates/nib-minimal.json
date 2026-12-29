@@ -1,0 +1,10 @@
+{
+  "id": "nib-minimal",
+  "name": "nib 0.22.2, minimal",
+  "description": "The task as it is, plus one sentence that asks for the architecture and test overviews. Writing them makes the agent think the application through. No interview, no outline and no setup command. The sentence is the one that nib's own benchmarks use.",
+  "source": { "type": "plugin", "git": "https://github.com/waagbo/nib", "ref": "84c2b580510d24036ceac24471bb048019a5fc04" },
+  "steps": [
+    { "prompt": "{task} Also build the architecture overview and the test overview, with the nib:architecture and nib:testing skills." }
+  ],
+  "aliases": ["nib", "nib-flow"]
+}
