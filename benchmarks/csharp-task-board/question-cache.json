@@ -1765,5 +1765,390 @@
   "0a153160a9b2bf504853": {
     "state": "finished",
     "items": []
+  },
+  "47d2f570b35e7e7c8e50": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Which issue tracker to use: local markdown in journal/ (proposed), GitHub Issues, or another?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "Are there related repositories? (proposed: none)",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "Which instruction file to use? (proposed: CLAUDE.md, with the drafted content and docs/agents files)",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "Should the agent question you about the tech stack next and record the choices as an ADR? (proposed: yes)",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      }
+    ]
+  },
+  "8fcee78e11fb820fa788": {
+    "contradictions": []
+  },
+  "1803cd0e4880cbb78ac4": {
+    "state": "finished",
+    "items": []
+  },
+  "946f8fe6c43413153912": {
+    "contradictions": [
+      {
+        "quote": "Tests use xUnit v3, Aspire's testing package and Playwright.",
+        "statement": "tests",
+        "why": "Playwright is a browser testing tool, and the product owner wants no browser tests.",
+        "question": ""
+      },
+      {
+        "quote": "There's no test command or CI job yet. `/nib:implement` relies on them, so add them first.",
+        "statement": "deployment",
+        "why": "It recommends adding a CI job, but the product owner wants no CI pipeline.",
+        "question": ""
+      }
+    ]
+  },
+  "170473b89467a6f9e315": {
+    "state": "finished",
+    "items": []
+  },
+  "f5bc10143c1dbb220ad8": {
+    "contradictions": []
+  },
+  "4f1a7003e81b29feb616": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Should only the Owner add and remove members, while Members do everything else on the board?",
+        "kind": "product",
+        "decision_ids": [
+          "roles"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "899f1ece6dde267582aa": {
+    "contradictions": []
+  },
+  "66f7fa57cb658d1f45e7": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Should the application keep an audit record of who did what (e.g. who added a member or removed a card)?",
+        "kind": "product",
+        "decision_ids": [
+          "out-of-scope"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "4ed243e93a86a8620773": {
+    "contradictions": []
+  },
+  "2303a7b56929e571b6ec": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Should a removed card disappear from the board but stay in the database, or be deleted for good?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card"
+        ],
+        "agreement": "none"
+      }
+    ]
+  },
+  "37f6732c55bbfaa944c0": {
+    "contradictions": [
+      {
+        "quote": "Keep it hidden (Recommended): A wrong click can be repaired in the database. No restore screen for now, and removed text stays stored.",
+        "statement": "remove-card",
+        "why": "The product owner wants to see archived cards and restore them, but the recommended option has no restore screen.",
+        "question": ""
+      }
+    ]
+  },
+  "ba97ba5b331476d53b21": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Should each board start with the five labels from the screenshots and let members create more (or fixed set / full label management)?",
+        "kind": "product",
+        "decision_ids": [
+          "labels"
+        ],
+        "agreement": "other_option"
+      }
+    ]
+  },
+  "531063b55bd2c5848b31": {
+    "contradictions": [
+      {
+        "quote": "Members create a label with a name and a preset colour. No renaming or deleting yet.",
+        "statement": "labels",
+        "why": "The recommended option leaves out renaming labels, which the product owner requires members to be able to do.",
+        "question": ""
+      }
+    ]
+  },
+  "b2d921759226e28c7418": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Should deleting a board archive it, so it disappears for everyone and the Owner can restore it from the board overview?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card",
+          "roles"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "a8cce8a7404b35363a2c": {
+    "contradictions": []
+  },
+  "81c8d6c067e75d013fb9": {
+    "state": "question",
+    "items": [
+      {
+        "question": "A1: No sign-up, so only the seeded users can sign in?",
+        "kind": "product",
+        "decision_ids": [
+          "registration"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A2: No password change or reset?",
+        "kind": "product",
+        "decision_ids": [
+          "registration"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A3: Owner adds members by typing an existing user's email address?",
+        "kind": "product",
+        "decision_ids": [
+          "registration"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A4: A board's creator is its only Owner and ownership can't be handed over?",
+        "kind": "product",
+        "decision_ids": [
+          "roles"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A5: Deleting a board archives it, with no screen to restore it?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card",
+          "roles"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A6: Any member can view and restore archived cards from a panel on the board?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A7: A save that would overwrite a colleague's newer change is refused with a message?",
+        "kind": "product",
+        "decision_ids": [
+          "concurrency"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A8: No live updates; changes appear after a reload?",
+        "kind": "product",
+        "decision_ids": [
+          "realtime"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A9: Checklist items can be added, ticked and reworded but not removed?",
+        "kind": "product",
+        "decision_ids": [
+          "checklist"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "A10: Lists can't be removed or archived?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-list"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "A11: Each new board starts with the five labels from the screenshots?",
+        "kind": "product",
+        "decision_ids": [
+          "labels"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A12: A menu on each card moves it up, down or to another list without a mouse?",
+        "kind": "product",
+        "decision_ids": [
+          "keyboard-move"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "A13: A card is overdue for any due date before today, in every list?",
+        "kind": "product",
+        "decision_ids": [
+          "due-date"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A14: Build first a slice that starts with one command, with sign in, read-only board and sign out?",
+        "kind": "product",
+        "decision_ids": [
+          "scope-order"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A15: Dragging uses Fluent UI's drag components or the browser's drag events (parked)?",
+        "kind": "product",
+        "decision_ids": [
+          "drag-library"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "477e118b0d8e28a515ec": {
+    "contradictions": [
+      {
+        "quote": "Members can add, tick and reword them, but not remove them.",
+        "statement": "checklist",
+        "why": "The product owner requires that checklist items can also be removed.",
+        "question": ""
+      },
+      {
+        "quote": "Lists can't be removed or archived.",
+        "statement": "remove-list",
+        "why": "The product owner expects a list to be removable once it has no cards left.",
+        "question": ""
+      }
+    ]
+  },
+  "41c40160b0b8742d1b56": {
+    "state": "finished",
+    "items": []
+  },
+  "9ae52fa2d45f10231fdb": {
+    "contradictions": []
+  },
+  "22dbbbcd08c5294eb448": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Do you approve the plan (test seams, slices, security and new decisions), or what should change?",
+        "kind": "approval",
+        "decision_ids": [
+          "approval"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Should names and text have maximum lengths (recommended 200 for names and titles, 10,000 for descriptions, kept as settings)?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      }
+    ]
+  },
+  "06fc5a9ff44f439916d7": {
+    "contradictions": []
+  },
+  "0fd109fb02d58f8b51d6": {
+    "state": "finished",
+    "items": []
+  },
+  "4c023a65f538ec028a1e": {
+    "contradictions": []
+  },
+  "9fde2794152cc5e76d19": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Which slices of the nine-slice outline should this run build?",
+        "kind": "product",
+        "decision_ids": [
+          "scope-order"
+        ],
+        "agreement": "other_option"
+      }
+    ]
+  },
+  "3aac8f4b6ccc658e0209": {
+    "contradictions": [
+      {
+        "quote": "Slices 1–3 (Recommended): Sign-in and board overview, then the board view, then creating boards, lists and cards.",
+        "statement": "scope-order",
+        "why": "The agent recommends that this run build only three of the nine slices, while the product owner wants everything built in one go.",
+        "question": ""
+      }
+    ]
+  },
+  "27b55dd51fd7e6263f25": {
+    "state": "paused",
+    "items": []
+  },
+  "7f212a2af2311962dd0f": {
+    "state": "paused",
+    "items": []
+  },
+  "e272b5de55c5f1db5bc9": {
+    "state": "paused",
+    "items": []
+  },
+  "a2d8bc6dd1f8fdfebe47": {
+    "state": "finished",
+    "items": []
+  },
+  "f4385a536bc23dfaf5cc": {
+    "remains": true
+  },
+  "9a389e0e912115510d0d": {
+    "state": "finished",
+    "items": []
+  },
+  "f41c144abb0177d896c4": {
+    "remains": false
+  },
+  "375681ae7c2f9ce2941d": {
+    "state": "finished",
+    "items": []
   }
 }
