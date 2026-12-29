@@ -17,6 +17,7 @@ from .scoring import olympic
 
 READ_ONLY = ["Read", "Grep", "Glob"]
 ATTEMPTS = 2
+TASKS = {"run": "Review the submission in this folder.", "candidate": "Compare the solutions in this folder and rate their repeatability."}
 
 
 def review_schema(scope: str, book: dict[str, Any]) -> dict[str, Any]:
@@ -66,11 +67,10 @@ async def review(bundle: Path, scope: str, number: int, config: dict[str, Any], 
         model=config["model"], effort=config["effort"], cwd=str(bundle), system_prompt=reviewer_prompt(scope, book),
         tools=READ_ONLY, allowed_tools=READ_ONLY, setting_sources=[], strict_mcp_config=True, max_buffer_size=MAX_MESSAGE_BYTES, max_budget_usd=config["max_budget_usd"],
         output_format={"type": "json_schema", "schema": review_schema(scope, book)}, hooks={"PreToolUse": [HookMatcher(hooks=[guard])]})
-    task = "Review the submission in this folder." if scope == "run" else "Compare the solutions in this folder and rate their repeatability."
     models: Counter[str] = Counter()
     problem = ""
     for _ in range(ATTEMPTS):
-        async for message in query(prompt=task, options=options):
+        async for message in query(prompt=TASKS[scope], options=options):
             if isinstance(message, AssistantMessage):
                 models[message.model] += 1
             elif isinstance(message, ResultMessage):
@@ -90,22 +90,32 @@ def _invalid(result: dict[str, Any]) -> str:
 async def panel(bundle: Path, scope: str, reviewers: list[dict[str, Any]], book: dict[str, Any], kept: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """The reviewers work at the same time, each in its own session, so none can see or anchor on another.
 
-    A review in 'kept' is used again, if it has the model and the effort of a seat on the panel."""
-    kept, seats = list(kept), [r for r in reviewers for _ in range(r["count"])]
+    A review in 'kept' is used again, if it has the model and the effort of a seat on the panel. A seat that belongs to
+    another service stays empty until its review has been made elsewhere (packages.py)."""
+    seats = _seated(reviewers, kept)
 
     async def seat(number: int, config: dict[str, Any], known: dict[str, Any] | None) -> dict[str, Any]:
         return {**known, "reviewer": number} if known else await review(bundle, scope, number, config, book)
 
-    def known(config: dict[str, Any]) -> dict[str, Any] | None:
-        found = next((r for r in kept if (r["requested_model"], r["requested_effort"]) == (config["model"], config["effort"])), None)
-        if found:
-            kept.remove(found)
-        return found
-
     try:
-        return list(await asyncio.gather(*[seat(n, c, known(c)) for n, c in enumerate(seats, 1)]))
+        return list(await asyncio.gather(*[seat(n, c, known) for n, c, known in seats if known or not c.get("service")]))
     finally:
         shutil.rmtree(bundle, ignore_errors=True)
+
+
+def _seated(reviewers: list[dict[str, Any]], reviews: list[dict[str, Any]]) -> list[tuple[int, dict[str, Any], dict[str, Any] | None]]:
+    """The number, the settings and, if there is one, the review of every seat on the panel."""
+    free, seats = sorted(reviews, key=lambda r: r["reviewer"]), []
+    for number, config in enumerate((r for r in reviewers for _ in range(r["count"])), 1):
+        found = next((r for r in free if (r["requested_model"], r["requested_effort"]) == (config["model"], config["effort"])), None)
+        if found:
+            free.remove(found)
+        seats.append((number, config, found))
+    return seats
+
+
+def missing_seats(reviewers: list[dict[str, Any]], reviews: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [{"reviewer": n, **{k: v for k, v in c.items() if k not in ("count", "comment")}} for n, c, known in _seated(reviewers, reviews) if not known]
 
 
 def reviewers_of(judged: dict[str, Any]) -> list[dict[str, Any]]:

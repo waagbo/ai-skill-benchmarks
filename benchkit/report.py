@@ -59,7 +59,7 @@ def load_runs(benchmark: Benchmark) -> tuple[list[dict[str, Any]], list[dict[str
         else:
             judged = read_json(folder / "judgement.json")
             if judged.get("basis") != benchmark.review_basis():
-                reason = "Reviewed with other criteria, checks or reviewer settings"
+                reason = "Reviewed with other criteria, checks or reviewer settings, or not by every reviewer yet"
         if reason:
             excluded.append({"run_id": run["run_id"], "candidate": run["candidate"]["key"], "reason": reason})
             continue

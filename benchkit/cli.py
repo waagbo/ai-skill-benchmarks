@@ -148,7 +148,7 @@ def cmd_evaluate(args: argparse.Namespace) -> None:
 
 def cmd_judge(args: argparse.Namespace) -> None:
     from .blind import bundle_run
-    from .judge import judgement, panel, reusable, served_by_others
+    from .judge import judgement, panel, reusable
     benchmark = Benchmark.load(args.benchmark)
     basis = benchmark.review_basis()
     for folder in run_dirs(benchmark, args.run):
@@ -164,14 +164,14 @@ def cmd_judge(args: argparse.Namespace) -> None:
             write_json(folder / "reviews" / f"reviewer-{r['reviewer']}.json", r)
         facts = {"build_failed": not read_json(folder / "static-analysis.json")["build"]["succeeded"], "app_did_not_start": not read_json(folder / "acceptance.json")["started"]}
         result = judgement(reviews, "run", criteria(benchmark), facts)
-        write_json(folder / "judgement.json", {"basis": basis, **result})
-        print(f"  {len(reviews)} reviews, {len(kept)} of them from before", *served_by_others(reviews), sep="\n  ", flush=True)
+        write_json(folder / "judgement.json", {"basis": benchmark.review_basis(result["reviewers"]), **result})
+        _print_panel(benchmark, reviews, len(kept))
         _print_scores(result)
 
 
 def cmd_repeatability(args: argparse.Namespace) -> None:
     from .blind import bundle_candidate
-    from .judge import judgement, panel, reusable, served_by_others
+    from .judge import judgement, panel, reusable
     from .report import group_dir
     from .similarity import compare
     benchmark = Benchmark.load(args.benchmark)
@@ -199,9 +199,16 @@ def cmd_repeatability(args: argparse.Namespace) -> None:
         kept = reusable(before, before["reviews"], benchmark) if same_runs else []
         reviews = asyncio.run(panel(bundle, "candidate", harness_config(benchmark)["reviewers"], criteria(benchmark), kept))
         result = judgement(reviews, "candidate", criteria(benchmark))
-        write_json(target, {"key": key, "basis": basis, "run_ids": ids, "similarity": similarity, **result, "reviews": reviews})
-        print(f"  {len(reviews)} reviews, {len(kept)} of them from before", *served_by_others(reviews), sep="\n  ", flush=True)
+        write_json(target, {"key": key, "basis": benchmark.review_basis(result["reviewers"]), "run_ids": ids, "similarity": similarity, **result, "reviews": reviews})
+        _print_panel(benchmark, reviews, len(kept))
         _print_scores(result)
+
+
+def _print_panel(benchmark: Benchmark, reviews: list[dict[str, Any]], kept: int) -> None:
+    from .judge import missing_seats, served_by_others
+    print(f"  {len(reviews)} reviews, {kept} of them from before", *served_by_others(reviews), sep="\n  ", flush=True)
+    if missing := missing_seats(harness_config(benchmark)["reviewers"], reviews):
+        print(f"  {len(missing)} more are made in another environment: bench export-reviews", flush=True)
 
 
 def _is_current(result: Path, basis: str) -> bool:
@@ -294,6 +301,26 @@ def cmd_unpack(args: argparse.Namespace) -> None:
         print(folder.name)
 
 
+def cmd_export_reviews(args: argparse.Namespace) -> None:
+    from .packages import export
+    benchmark = Benchmark.load(args.benchmark)
+    folders = [f for f in run_dirs(benchmark, args.run) if (f / "judgement.json").exists()]
+    print(f"{len(export(benchmark, folders, args.folder, args.private))} packages in {args.folder}")
+
+
+def cmd_make_reviews(args: argparse.Namespace) -> None:
+    from .packages import make
+    for file in make(args.folder):
+        r = read_json(file)
+        print(f"{file.parent.name} reviewer {r['reviewer']}: {r['seconds']} s, ${r['cost_usd']:.2f}, {r['observed']['models']}, " + ", ".join(f"{k} {s['score']}" for k, s in r["scores"].items()), flush=True)
+
+
+def cmd_import_reviews(args: argparse.Namespace) -> None:
+    from .packages import collect
+    benchmark = Benchmark.load(args.benchmark)
+    print(f"{len(collect(benchmark, args.folder))} reviews added. Count them with bench judge and bench repeatability.")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="bench", description="Benchmark AI coding skills")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -328,6 +355,12 @@ def main(argv: list[str] | None = None) -> int:
         p = add(name, handler, help, runs=name == "pack")
         p.add_argument("--folder", type=Path, required=True, help="where the packed results are")
         p.add_argument("--names", type=Path, required=True, help="JSON file with the names of the models. It never goes into the repository")
+    export = add("export-reviews", cmd_export_reviews, "blinded packages for reviewers of another service, for an environment that has its key", runs=True)
+    export.add_argument("--private", nargs="*", default=[], help="words that must not be in a package, such as your name")
+    make = add("make-reviews", cmd_make_reviews, "make the reviews in the packages, in the environment that has the key", benchmark=False)
+    collect = add("import-reviews", cmd_import_reviews, "add the finished reviews to the results")
+    for p in (export, make, collect):
+        p.add_argument("--folder", type=Path, required=True, help="where the packages are")
     add("feedback", cmd_feedback, "find weaknesses in the test case itself")
     add("calibrate", cmd_calibrate, "measure what the analyzers detect", benchmark=False)
 
