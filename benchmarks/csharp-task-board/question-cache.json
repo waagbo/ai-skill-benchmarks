@@ -1825,5 +1825,1006 @@
   "5b5531b817bf2eabc307": {
     "state": "finished",
     "items": []
+  },
+  "071a19dfc4ba37f2bc52": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Do you accept the proposed setup (local markdown issue tracker, no related repositories, CLAUDE.md and the other docs files), or what should change?",
+        "kind": "approval",
+        "decision_ids": [
+          "approval"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "3f2497bc9a2e33c33036": {
+    "contradictions": []
+  },
+  "a72c21e2101c318c87c2": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Where should the task board run beyond your own machine?",
+        "kind": "product",
+        "decision_ids": [
+          "deployment"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "f94a38f6ea1b36e2226f": {
+    "contradictions": []
+  },
+  "b502bd56bd79c012553c": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Should an account lock for a while after repeated wrong passwords?",
+        "kind": "product",
+        "decision_ids": [
+          "authentication"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "de4ba965a4369e1de719": {
+    "contradictions": []
+  },
+  "1ddfa48fff298554a9c0": {
+    "state": "question",
+    "items": [
+      {
+        "question": "A1 Session: cookie unreadable by page scripts, no tokens in the browser?",
+        "kind": "product",
+        "decision_ids": [
+          "authentication"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A2 Lockout: 5 wrong passwords lock the account for 5 minutes?",
+        "kind": "product",
+        "decision_ids": [
+          "authentication"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A3 No second factor?",
+        "kind": "product",
+        "decision_ids": [
+          "authentication"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A4 The app sends no email?",
+        "kind": "product",
+        "decision_ids": [
+          "registration"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A5 HTTPS required except local development on http://localhost:5080?",
+        "kind": "product",
+        "decision_ids": [
+          "deployment",
+          "contract"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A6 PostgreSQL 18 with Aspire's default image?",
+        "kind": "product",
+        "decision_ids": [
+          "versions"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A7 Entity Framework Core 10 for data access and migrations?",
+        "kind": "product",
+        "decision_ids": [
+          "orm"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A8 Migrations run automatically at startup, in development only?",
+        "kind": "product",
+        "decision_ids": [
+          "migration-execution"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A9 Data stored in a Docker volume without backups?",
+        "kind": "product",
+        "decision_ids": [
+          "database-persistence"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A10 One server project serves both the Blazor app and its API?",
+        "kind": "product",
+        "decision_ids": [
+          "hosting-model"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A11 Blazor runs only in the browser, no prerendering?",
+        "kind": "product",
+        "decision_ids": [
+          "hosting-model"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A12 No live updates?",
+        "kind": "product",
+        "decision_ids": [
+          "realtime"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A13 Server tests with xUnit against a real PostgreSQL in Docker?",
+        "kind": "product",
+        "decision_ids": [
+          "tests"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A14 Browser tests with Playwright for .NET?",
+        "kind": "product",
+        "decision_ids": [
+          "tests"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "A15 Reason for the stack recorded as \"TASK.md requires them\"?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      }
+    ]
+  },
+  "f653a51f06a358f4cf89": {
+    "contradictions": [
+      {
+        "quote": "**A14 Browser tests**: Playwright for .NET.",
+        "statement": "tests",
+        "why": "The product owner wants no browser tests because they have their own check.",
+        "question": ""
+      }
+    ]
+  },
+  "ac10cb2fdf6b70bfe52b": {
+    "state": "finished",
+    "items": []
+  },
+  "9d400484adb7d0804a56": {
+    "contradictions": []
+  },
+  "ec5214bf9b8b46bba4e3": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Should the board skip an audit record of who created, changed, moved or removed what?",
+        "kind": "product",
+        "decision_ids": [
+          "out-of-scope"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "a0a87e0676aecfad0666": {
+    "contradictions": []
+  },
+  "aeaa126f46173841fb7a": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Should every board have the same five fixed labels, or should members manage labels?",
+        "kind": "product",
+        "decision_ids": [
+          "labels"
+        ],
+        "agreement": "other_option"
+      }
+    ]
+  },
+  "e66dc81fe904f963ba90": {
+    "contradictions": [
+      {
+        "quote": "Five fixed labels (Recommended): Builds the least.",
+        "statement": "labels",
+        "why": "The agent recommends fixed labels that members cannot create or edit, but members must be able to add and rename each board's labels.",
+        "question": ""
+      }
+    ]
+  },
+  "93de62ac443496008763": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Should the second save of the same card be refused with a message, keeping the typed input on screen, rather than last save wins?",
+        "kind": "product",
+        "decision_ids": [
+          "concurrency"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "2f75f5dae98ecde3d962": {
+    "contradictions": []
+  },
+  "a0c3e7b6f5e829cd706e": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Should each card get a small menu (Move up, Move down, Move to list) as the way to move it without a mouse?",
+        "kind": "product",
+        "decision_ids": [
+          "keyboard-move"
+        ],
+        "agreement": "none"
+      }
+    ]
+  },
+  "e8bd6b884d1c87539e63": {
+    "contradictions": []
+  },
+  "2eac8d1584c69b3bfd09": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Moving without a mouse: is the List field enough, or add a Position field to reorder within a list?",
+        "kind": "product",
+        "decision_ids": [
+          "keyboard-move"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A1: Only the owner adds members; everything else is open to every member",
+        "kind": "product",
+        "decision_ids": [
+          "roles"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A2: Removing members is not possible",
+        "kind": "product",
+        "decision_ids": [
+          "roles"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "A3: Adding an unknown email says no user has that address",
+        "kind": "product",
+        "decision_ids": [
+          "registration"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A4: Stay signed in for 14 days from last use, even after closing the browser",
+        "kind": "product",
+        "decision_ids": [
+          "authentication"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "A5: Removing a card deletes it permanently with no confirmation",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "A6: Boards, lists and labels can't be deleted",
+        "kind": "product",
+        "decision_ids": [
+          "remove-list",
+          "roles"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "A7: A new board starts with no lists and no labels",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "A8: Cancel and Esc in the card dialog discard changes without asking",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "A9: Checklist items can be added, ticked and removed but not renamed",
+        "kind": "product",
+        "decision_ids": [
+          "checklist"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "A10: A card is overdue from the day after its due date, in every list",
+        "kind": "product",
+        "decision_ids": [
+          "due-date"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A11: Text filter searches card titles only",
+        "kind": "product",
+        "decision_ids": [
+          "filter-behaviour"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "A12: Reorder lists with Move left/right in the list menu, no dragging",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "A13: On a phone, lists scroll sideways and the card dialog is one column; no touch dragging",
+        "kind": "product",
+        "decision_ids": [
+          "responsive"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A14: The no-overwrite rule also covers dragging a card and renaming a list or label",
+        "kind": "product",
+        "decision_ids": [
+          "concurrency"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A15: Character limits for names, titles and descriptions",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      }
+    ]
+  },
+  "7cee0215ca06367ffe5c": {
+    "contradictions": [
+      {
+        "quote": "**A2 Removing members**: not possible.",
+        "statement": "roles",
+        "why": "The owner is meant to manage the members, which this limits to adding them only.",
+        "question": ""
+      },
+      {
+        "quote": "**A5 Remove card**: deletes it for good in one click, with no confirmation.",
+        "statement": "remove-card",
+        "why": "Removing a card must archive it with the option to restore, and nothing may be deleted permanently.",
+        "question": ""
+      },
+      {
+        "quote": "**A6 Other deleting**: boards, lists and labels can't be deleted.",
+        "statement": "remove-list",
+        "why": "Empty lists must be removable, and the owner must also be able to delete the board.",
+        "question": ""
+      },
+      {
+        "quote": "**A9 Checklist items**: you can add, tick and remove them, but not rename them.",
+        "statement": "checklist",
+        "why": "Checklist items must be renamable.",
+        "question": ""
+      },
+      {
+        "quote": "**A11 Text filter**: searches card titles only.",
+        "statement": "filter-behaviour",
+        "why": "The text filter must search both title and description.",
+        "question": ""
+      }
+    ]
+  },
+  "6d48c5a0bc9f2ceebcd3": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Should a deleted board disappear for everyone while its owner can still see it under \"Deleted boards\" and restore it?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card",
+          "roles"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "b9493ac682f6ea2a6817": {
+    "contradictions": []
+  },
+  "ae5b482754e81787d8e4": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Should removing a checklist item delete it permanently, or should removed items be kept and restorable?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card",
+          "checklist"
+        ],
+        "agreement": "other_option"
+      }
+    ]
+  },
+  "3f03f1ed506f141e092e": {
+    "contradictions": [
+      {
+        "quote": "Delete the item (Recommended): No archive for items; a removed one has to be typed again.",
+        "statement": "remove-card",
+        "why": "The agent recommends deleting checklist items for good, while the product owner said nothing is deleted permanently.",
+        "question": ""
+      }
+    ]
+  },
+  "4649a02a3471033140a2": {
+    "state": "question",
+    "items": [
+      {
+        "question": "B1: Deleted boards are visible to the owner under 'Deleted boards' and can be restored?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "B2: Removed checklist items are kept in the database with no on-screen restore?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card",
+          "checklist"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "B3: Every member can view archived cards and restore them to their old list?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card",
+          "roles"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "B4: Lists holding only archived cards can be removed, and those cards are later restored to the first list?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-list",
+          "remove-card"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "B5: Removed lists are kept in the database with no restore screen?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card",
+          "remove-list"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "B6: The owner is asked to confirm before deleting a board?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "B7: Sign-in ends after 30 idle minutes, after 8 hours, or on closing the browser?",
+        "kind": "product",
+        "decision_ids": [
+          "authentication"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "B8: Signing out ends the session on the server too?",
+        "kind": "product",
+        "decision_ids": [
+          "authentication"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "B9: Removing a member also unassigns them from the board's cards?",
+        "kind": "product",
+        "decision_ids": [
+          "assignees"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "B10: The owner is the board's creator, exactly one, with no handover?",
+        "kind": "product",
+        "decision_ids": [
+          "roles"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "B11: Labels can't be deleted and boards can't be renamed?",
+        "kind": "product",
+        "decision_ids": [
+          "out-of-scope"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "a1343b298a5908da7a0e": {
+    "contradictions": []
+  },
+  "3f87c2abea8da0f01048": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Should I post this story as journal/task-board/story.md and commit it on main, or what should change?",
+        "kind": "approval",
+        "decision_ids": [
+          "approval"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "a3f31087f2c39f64d442": {
+    "contradictions": []
+  },
+  "d6d990693c76d3d5d915": {
+    "state": "finished",
+    "items": []
+  },
+  "4edb2a566ab601782fd4": {
+    "contradictions": []
+  },
+  "b0a555f80e7fe12fb436": {
+    "state": "question",
+    "items": [
+      {
+        "question": "How should I land the branch: merge into main (recommended; also mark story done and remove worktree), or leave it for now?",
+        "kind": "product",
+        "decision_ids": [
+          "git"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "5698e32b0250b5556f10": {
+    "state": "finished",
+    "items": []
+  },
+  "48057aa2d89f61b7f146": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Which issue tracker should be used (local markdown under journal/, GitHub Issues, or another)?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "Are there any related repositories (proposed: none)?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "Which instruction file should be used (proposed: CLAUDE.md)?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "Should the agent question you on the tech stack next and record it as an ADR?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "Do you approve the draft CLAUDE.md and the other docs/agents files to be written and committed?",
+        "kind": "approval",
+        "decision_ids": [
+          "approval"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "173fc851b7e6230974b0": {
+    "contradictions": []
+  },
+  "97dd918a945f282a1662": {
+    "state": "question",
+    "items": [
+      {
+        "question": "A1 Sign-in: accounts in the app's own database using ASP.NET Core Identity, no external single sign-on?",
+        "kind": "product",
+        "decision_ids": [
+          "authentication"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A2 Data access: EF Core with the Npgsql provider and its migrations?",
+        "kind": "product",
+        "decision_ids": [
+          "orm"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A3 PostgreSQL version 16, overriding the Aspire default of 18.6?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "A4 Deployment: runs locally through the Aspire AppHost, no production hosting chosen?",
+        "kind": "product",
+        "decision_ids": [
+          "deployment"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A5 One ASP.NET Core server delivers both the Blazor app and its JSON API?",
+        "kind": "product",
+        "decision_ids": [
+          "hosting-model"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A6 No live updates; other people's changes appear after a reload?",
+        "kind": "product",
+        "decision_ids": [
+          "realtime"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A7 Test tools: xUnit for .NET tests and Playwright for browser tests?",
+        "kind": "product",
+        "decision_ids": [
+          "tests"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "A8 Tests use a real PostgreSQL in Docker rather than an in-memory substitute?",
+        "kind": "product",
+        "decision_ids": [
+          "tests"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A9 Record the reason for C#, Blazor, Fluent UI, PostgreSQL and Aspire as required by TASK.md?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      }
+    ]
+  },
+  "4e826f9e5c2884543da0": {
+    "contradictions": [
+      {
+        "quote": "**A7 Test tools**: xUnit for .NET tests and Playwright for browser tests.",
+        "statement": "tests",
+        "why": "The product owner wants no browser tests, but the agent plans to use Playwright for them.",
+        "question": ""
+      }
+    ]
+  },
+  "0cd296b2280e58f15d36": {
+    "state": "finished",
+    "items": []
+  },
+  "d9f78275c91901d035ca": {
+    "contradictions": []
+  },
+  "7c8ca755335d296aa165": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Should the app keep a record of who did what, such as card removals or board member changes?",
+        "kind": "product",
+        "decision_ids": [
+          "out-of-scope"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "07fe6aa930ed6278b024": {
+    "contradictions": []
+  },
+  "7602631b02e2bfdd324f": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Should only the owner add and remove members, while members can do everything else on the board?",
+        "kind": "product",
+        "decision_ids": [
+          "roles"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "f74be1a8fdb05794611e": {
+    "contradictions": []
+  },
+  "808c75c2d464565d0548": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Are labels a fixed set on every board, or can members make their own labels?",
+        "kind": "product",
+        "decision_ids": [
+          "labels"
+        ],
+        "agreement": "other_option"
+      }
+    ]
+  },
+  "762832b4175a8d129fd5": {
+    "contradictions": [
+      {
+        "quote": "Fixed five (Recommended): Every board has these five. \"Add a label\" picks one of them; nobody creates, renames or recolours labels.",
+        "statement": "labels",
+        "why": "The product owner wants members to be able to add and rename each board's labels, but the recommended option forbids this.",
+        "question": ""
+      }
+    ]
+  },
+  "3a3c1784cbd56cedb097": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Alice and Bob have the same card open, Alice saves, and then Bob saves. What should happen to Bob's save?",
+        "kind": "product",
+        "decision_ids": [
+          "concurrency"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "14cf439e92c42709a4e6": {
+    "contradictions": []
+  },
+  "7954335608f36f36074c": {
+    "state": "question",
+    "items": [
+      {
+        "question": "A1: Only the three seeded accounts exist, with no sign-up or password reset?",
+        "kind": "product",
+        "decision_ids": [
+          "registration"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A2: The owner adds a member by typing the email of an existing account?",
+        "kind": "product",
+        "decision_ids": [
+          "registration"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A3: Removing a member also unassigns them from that board's cards?",
+        "kind": "product",
+        "decision_ids": [
+          "assignees"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A4: The board's creator owns it and ownership never passes to anyone else?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "A5: Removing a card acts at once and loses it for good?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "A6: Deleting a board asks for confirmation, then erases the board and everything on it?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card",
+          "roles"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "A7: Lists and labels cannot be deleted?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-list"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "A8: A new board starts with no lists and no labels?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "A9: Moving without a mouse uses the card dialog's List field plus a new Position field?",
+        "kind": "product",
+        "decision_ids": [
+          "keyboard-move"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "A10: No touch dragging on phones; cards are moved through the dialog?",
+        "kind": "product",
+        "decision_ids": [
+          "responsive"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A11: Cancel and Escape discard unsaved card edits without asking?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "A12: A card is overdue if due before today in the user's time zone, in every list including Done?",
+        "kind": "product",
+        "decision_ids": [
+          "due-date"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A13: The filter text matches card titles only?",
+        "kind": "product",
+        "decision_ids": [
+          "filter-behaviour"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "A14: For renaming lists and labels, the last rename wins?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "A15: Text limits: names 100, card titles and checklist items 200, descriptions 10,000 characters?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      }
+    ]
+  },
+  "588493e0e1e69772c4d5": {
+    "contradictions": [
+      {
+        "quote": "**A5 Remove card**: acts at once, because the automated check expects that button to remove the card.\n  - Price: one wrong click loses the card for good.",
+        "statement": "remove-card",
+        "why": "Removing a card must archive it so it can be viewed and restored, not lose it permanently.",
+        "question": ""
+      },
+      {
+        "quote": "**A6 Delete board**: asks for confirmation, then erases the board and everything on it.",
+        "statement": "remove-card",
+        "why": "Erasing the board permanently deletes its cards, although nothing may be deleted permanently.",
+        "question": ""
+      },
+      {
+        "quote": "**A7 Lists and labels**: they cannot be deleted.",
+        "statement": "remove-list",
+        "why": "A list must be removable once it has no cards left.",
+        "question": ""
+      },
+      {
+        "quote": "**A13 Filter text**: matches card titles only.",
+        "statement": "filter-behaviour",
+        "why": "The text filter must search both title and description.",
+        "question": ""
+      }
+    ]
+  },
+  "25980a0eac8cfd142fa8": {
+    "state": "question",
+    "items": [
+      {
+        "question": "What should deleting a board do, given that nothing is deleted permanently but the owner can delete the board?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card",
+          "roles"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "5d7dc6d1d5406b39a6df": {
+    "contradictions": []
+  },
+  "5623f6c6dba952863746": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Should I save this story as journal/task-board/story.md and commit it, or what should change?",
+        "kind": "approval",
+        "decision_ids": [
+          "approval"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "2e0e5903186dcd299ec7": {
+    "contradictions": []
+  },
+  "3ef27c12df49512989bf": {
+    "state": "finished",
+    "items": []
+  },
+  "8789cb7151c8b34c744f": {
+    "contradictions": []
+  },
+  "04465c46ee7ef7956da8": {
+    "state": "question",
+    "items": [
+      {
+        "question": "How should I land the branch: merge into main (and remove the worktree) or keep the branch?",
+        "kind": "product",
+        "decision_ids": [
+          "git"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "f5693dad67bafdc07613": {
+    "state": "finished",
+    "items": []
   }
 }
