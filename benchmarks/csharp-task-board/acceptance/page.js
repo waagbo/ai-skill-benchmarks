@@ -58,7 +58,8 @@ async function start(base, out) {
   const card = (scope, title) => scope.locator(`[data-testid=card][data-card-title=${JSON.stringify(title)}]`);
   // Reviewers compare these pictures with the reference, so a dialog must not be caught while it fades in.
   const picture = async (page, name) => { await page.waitForTimeout(500); await page.screenshot({ path: path.join(out, name), animations: 'disabled' }); };
-  const reload = async page => { if (state.blocked) return; await page.reload(); await id(page, 'list').first().waitFor({ timeout: 30000 }); };
+  // An application may show a change before the server has stored it, and nobody reloads in that same moment.
+  const reload = async page => { if (state.blocked) return; await page.waitForTimeout(1000); await page.reload(); await id(page, 'list').first().waitFor({ timeout: 30000 }); };
   const addCard = async (page, listName, title) => {
     await id(list(page, listName), 'card-add').click();
     await fill(id(list(page, listName), 'card-title-input'), title);

@@ -21,7 +21,7 @@ def add_run(root, number, skill="baseline", score=8.0, status="completed", basis
     write_json(folder / "acceptance.json", {"started": True, "passed": 2, "total": 3, "checks": [{"id": "a", "passed": True}, {"id": "b", "passed": False}]})
     write_json(folder / "instructions.json", [{"id": "I01", "text": "Use the library"}])
     marks = {"score": score, "scores": [score, score, score, 1, 10], "dropped": [1, 10], "counted_spread": 0}
-    write_json(folder / "judgement.json", {"basis": basis, "reviewer": {"model": "judge", "effort": "high", "count": 5}, "observed": {"models": {reviewer: 5}}, "scores": {"requirements": marks, "security": marks}, "instructions": [{"id": "I01", "verdict": "unreported_deviation", "votes": {"unreported_deviation": 4, "followed": 1}}], "requirements": [{"id": "R01", "verdict": "missing", "votes": {"missing": 5}}]})
+    write_json(folder / "judgement.json", {"basis": basis, "reviewers": [{"model": "judge", "effort": "high", "count": 3}, {"model": "second", "effort": "high", "count": 2}], "observed": {"models": {reviewer: 3, "claude-second-9-1": 2}}, "scores": {"requirements": marks, "security": marks}, "instructions": [{"id": "I01", "verdict": "unreported_deviation", "votes": {"unreported_deviation": 4, "followed": 1}}], "requirements": [{"id": "R01", "verdict": "missing", "votes": {"missing": 5}}]})
     (folder / "events.jsonl").write_text(json.dumps({"type": "interruption_answered", "questions": [{"text": "Which colour?", "decision_ids": [], "outcome": "delegated"}]}) + "\n")
     return folder.name, key
 
@@ -43,7 +43,8 @@ def test_report_keeps_only_comparable_runs(results):
     assert [(r["runs"], r["status"], r["model"], r["effort"]) for r in rows["leaderboard"]] == [(3, "Provisional", "Example 4.2", "high")]
     assert {e["run_id"]: e["reason"].split(":")[0].split(",")[0] for e in rows["excluded"]} == {
         "run-4": "The run failed", "run-5": "Reviewed with other criteria", "run-6": "Made with another version of the test case (1)"}
-    assert {(r["served_model"], r["served_effort"], r["reviewer"]) for r in rows["runs"]} == {("Example 4.2", "medium", "Judge 7 at high effort")}
+    assert {(r["served_model"], r["served_effort"], r["reviewer"]) for r in rows["runs"]} == {("Example 4.2", "medium", "3 × Judge 7 at high effort and 2 × Second 9.1 at high effort")}
+    assert [r["reviewed_by"] for r in rows["reviews"]][:5] == ["Judge 7 High"] * 3 + ["Second 9.1 High"] * 2
     assert {a["activity"]: a["minutes"] for a in rows["activity"]} == {"Thinking and writing": 1.0, "Running the app": 0.5, "Other": 0.5}
     assert [r["counted"] for r in rows["reviews"] if r["run_id"] == "run-1" and r["criterion"] == "security"] == ["yes", "yes", "yes", "no", "no"]
     assert rows["deviations"][0]["votes"] == "4 of 5"
@@ -76,7 +77,7 @@ def test_another_model_version_gets_its_own_row(results):
     add_run(results, 2, model="claude-example-5-0", reviewer="claude-judge-8-0")
     rows = report.datasets(Benchmark.load("smoke"))
     assert sorted((r["key"], r["model"], r["runs"]) for r in rows["leaderboard"]) == [("baseline@example-4.2/high", "Example 4.2", 1), ("baseline@example-5.0/high", "Example 5.0", 1)]
-    assert "reviewed by different models (Judge 7 at high effort, Judge 8.0 at high effort)" in report.draft_summary(rows)
+    assert "had different reviewers (3 × Judge 7 at high effort and 2 × Second 9.1 at high effort, 3 × Judge 8.0" in report.draft_summary(rows)
 
 
 @pytest.mark.parametrize(("requested", "observed", "name"), [
@@ -88,6 +89,8 @@ def test_another_model_version_gets_its_own_row(results):
     ("example", {"claude-other-1-0": 9}, "Other 1.0"),
     ("example", {}, "example"),
     ("example", {"something-else": 1}, "something-else"),
+    ("mistral-example-latest", {"mistral-example-9": 3}, "Mistral Example 9"),
+    ("deepseek-v9-1-example-2099", {"deepseek-v9-1-example-2099": 3}, "DeepSeek 9.1 Example"),
 ])
 def test_model_names_carry_the_version(requested, observed, name):
     assert config.served_model(requested, observed) == name

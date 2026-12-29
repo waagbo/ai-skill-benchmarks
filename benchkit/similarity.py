@@ -12,19 +12,21 @@ from statistics import mean
 from typing import Any, Callable
 
 from .analyze import source_files
+from .config import read_json
 
 SHINGLE = 7  # tokens
 
 
 def fingerprint(workspace: Path) -> dict[str, set[str]]:
-    code = [p for p in source_files(workspace, ".cs", ".razor") if "Migrations" not in p.parts]
+    code = [p for p in source_files(workspace, ".cs", ".razor", ".ts", ".tsx") if "Migrations" not in p.parts]
     text = {p: p.read_text(encoding="utf-8-sig", errors="replace") for p in code}
     joined = "\n".join(text.values())
     projects = "\n".join(p.read_text(encoding="utf-8-sig", errors="replace") for p in source_files(workspace, ".csproj", ".props"))
     migrations = "\n".join(p.read_text(encoding="utf-8-sig", errors="replace") for p in source_files(workspace, ".cs", ".sql") if "Snapshot" not in p.name and "Designer" not in p.name and "Migrations" in p.parts)
+    npm = [read_json(p) for p in source_files(workspace, "package.json")]
     return {
-        "projects": {p.stem for p in source_files(workspace, ".csproj")},
-        "packages": set(re.findall(r'<PackageReference\s+Include="([^"]+)"', projects)),
+        "projects": {p.stem for p in source_files(workspace, ".csproj")} | {p["name"] for p in npm if "name" in p},
+        "packages": set(re.findall(r'<PackageReference\s+Include="([^"]+)"', projects)) | {name for p in npm for kind in ("dependencies", "devDependencies", "peerDependencies") for name in p.get(kind, {})},
         "files": {p.name for p in code},
         "types": set(re.findall(r"\b(?:class|record(?:\s+struct)?|struct|interface|enum)\s+([A-Z]\w+)", joined)),
         "endpoints": _endpoints(joined),

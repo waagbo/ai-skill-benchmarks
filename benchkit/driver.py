@@ -249,7 +249,7 @@ class Run:
         status, error = "completed", None
         try:
             async with asyncio.timeout(self.limits["agent_minutes"] * 60):
-                with aspire_cleanup():
+                with aspire_cleanup(self.benchmark):
                     await self._converse()
         except (LimitReached, TimeoutError) as e:
             status, error = "limit_reached", str(e) or f"more than {self.limits['agent_minutes']} minutes"
@@ -284,7 +284,9 @@ class Run:
         }
         if self.start:
             record["started_from"] = self.start.name
-        archive(self.workspace, out)
+        # The output of an npm build can be in any folder, and reviewers should not have to read it.
+        record["as_committed"] = self.benchmark.manifest["analysis"]["profile"] == "web"
+        archive(self.workspace, out, record["as_committed"])
         write_json(out / "run.json", record)
         write_json(out / "metrics.json", metrics)
         return record

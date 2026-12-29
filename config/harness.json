@@ -4,13 +4,39 @@
     "model": "sonnet",
     "effort": "low"
   },
-  "reviewer": {
-    "comment": "Keep these fixed for all candidates in a comparison. The report refuses to mix reviewer settings.",
-    "model": "opus",
-    "effort": "high",
-    "count": 5,
-    "max_budget_usd": 8
-  },
+  "reviewers": [
+    {
+      "comment": "Keep the reviewers fixed for all candidates in a comparison. The report refuses to mix reviewer settings.",
+      "model": "opus",
+      "effort": "high",
+      "count": 5,
+      "max_budget_usd": 8
+    },
+    {
+      "comment": "A second model, so that not every reviewer has the same blind spots.",
+      "model": "fable",
+      "effort": "high",
+      "count": 2,
+      "max_budget_usd": 8
+    },
+    {
+      "comment": "From other companies. The reviews are made in an environment of their own, see docs/metrics.md.",
+      "service": "mistral",
+      "model": "mistral-5-flash",
+      "effort": "high",
+      "count": 2,
+      "max_budget_usd": 5,
+      "price_per_million": { "input": 0.21, "cached_input": 0.025, "output": 0.6 }
+    },
+    {
+      "service": "mistral",
+      "model": "deepseek-v4-1-flash-1017",
+      "effort": "high",
+      "count": 2,
+      "max_budget_usd": 5,
+      "price_per_million": { "input": 0.3, "cached_input": 0.007, "output": 1.2 }
+    }
+  ],
   "developer_model": {
     "comment": "The simulated developer answers instantly, so developer time is modelled, not measured. Sources in docs/metrics.md.",
     "reading_wpm": 238,

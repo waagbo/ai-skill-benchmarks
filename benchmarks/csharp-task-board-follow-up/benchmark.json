@@ -1,7 +1,7 @@
 {
   "id": "csharp-task-board-follow-up",
   "name": "C# task board, follow-up",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "summary": "Comments, viewers and live updates for the finished task board of the same skill. Shows how well a skill prepares its own project for the next change.",
   "continues": "csharp-task-board",
   "workspace_files": ["FOLLOW-UP.md"],
@@ -26,6 +26,13 @@
   "acceptance": {
     "start": ["dotnet", "run", "--project", "src/TaskBoard.AppHost"],
     "build": ["dotnet", "build", "src/TaskBoard.AppHost"],
+    "environment": {
+      "ASPNETCORE_ENVIRONMENT": "Development",
+      "DOTNET_ENVIRONMENT": "Development",
+      "ASPIRE_ALLOW_UNSECURED_TRANSPORT": "true",
+      "ASPNETCORE_URLS": "http://localhost:18888",
+      "ASPIRE_DASHBOARD_OTLP_ENDPOINT_URL": "http://localhost:18889"
+    },
     "url": "http://localhost:5080",
     "start_timeout_seconds": 240,
     "suite": "acceptance/suite.js",

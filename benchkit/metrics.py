@@ -79,8 +79,8 @@ def time_breakdown(events: list[dict[str, Any]]) -> dict[str, Any]:
     Tools that run in parallel share the time equally. Time with no tool running is the model
     thinking or writing, in the main agent or in a subagent.
     """
-    start = next(e["t"] for e in events if e["type"] == "prompt_sent")
     end = next((e["t"] for e in reversed(events) if e["type"] == "run_end"), events[-1]["t"])
+    start = next((e["t"] for e in events if e["type"] == "prompt_sent"), end)  # a run can fail before the agent starts
     waiting = _waiting_intervals(events, end)
 
     tools, opened = [], {}

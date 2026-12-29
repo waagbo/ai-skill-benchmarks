@@ -1,6 +1,6 @@
 ---
 name: benchmark-judge
-description: Gets five independent blind reviews of every benchmark run and combines them with Olympic scoring, where the best and the worst score do not count. Also rates how similar repeated runs are. Use when benchmark runs are finished and need scores, when someone asks to judge or rate submissions, or asks why a submission got its score. The criteria themselves are in benchmark-review.
+description: Gets independent blind reviews of every benchmark run and combines them with Olympic scoring, where the best and the worst score do not count. Also rates how similar repeated runs are. Use when benchmark runs are finished and need scores, when someone asks to judge or rate submissions, or asks why a submission got its score. The criteria themselves are in benchmark-review.
 ---
 
 # Judge benchmark submissions
@@ -16,13 +16,13 @@ uv run bench judge -b <benchmark>
 uv run bench repeatability -b <benchmark>
 ```
 
-Both skip what is already done, so they can be repeated safely. Each submission costs five reviews, and `reviewer` in `config/harness.json` limits what one review may cost. Tell the user the upper limit before you start, unless they already agreed.
+Both skip what is already done, so they can be repeated safely. If the panel has grown, only the missing reviews are made. The panel is `reviewers` in `config/harness.json`: five of one model and two of another. It also limits what one review may cost. Tell the user the upper limit before you start, unless they already agreed.
 
 What happens for each submission:
 
 1. **Blinding.** The submission gets a random name. Planning documents and traces of tools are removed, and names of skills and models are blanked out. Reviewers do not learn about time, cost or questions either.
-2. **Five reviews.** Five separate sessions with the same model, effort and criteria work at the same time. None sees another review.
-3. **Olympic scoring.** For each criterion the highest and the lowest score are dropped, and the other three are averaged.
+2. **Seven reviews.** Separate sessions with the same criteria work at the same time. None sees another review.
+3. **Olympic scoring.** For each criterion the highest and the lowest score are dropped, and the other five are averaged.
 4. **Caps.** If the build failed or the application did not start, some criteria have a highest possible score. The caps are in `criteria.json` of the benchmark-review skill.
 
 Repeatability is rated in the same way, but once for all runs of the same skill, model and effort. 10 means almost no differences between the solutions, 1 means completely different ones.
