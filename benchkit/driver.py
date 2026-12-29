@@ -396,41 +396,42 @@ class Run:
 
     async def _until_background_task(self, client: ClaudeSDKClient) -> tuple[list[str], ResultMessage] | None:
         """The agent says it waits for a command or a subagent that runs in the background. The session resumes
-        by itself when that ends, so a human would not have to do anything. From then on the agent works, and
-        the limit for waiting no longer applies."""
+        by itself when that ends, so a human would not have to do anything. The limit is for silence: it starts
+        again whenever a subagent does something, and it ends when the agent itself goes on."""
         kinds = set(self.background.values())
         ident = f"background-{self.log.now()}"
         self.log.add("background_wait", kinds=sorted(kinds))
         if "local_agent" not in kinds:  # the work of a subagent is in the log already
             self.log.add("tool_start", id=ident, name="(background command)", parent=None, category="waiting_on_background", detail="")
-        resumed = False
+        seconds, resumed = max(BACKGROUND_WAIT_SECONDS[k] for k in kinds), False
         try:
-            async with asyncio.timeout(max(BACKGROUND_WAIT_SECONDS[k] for k in kinds)) as limit:
-                def resume() -> None:
+            async with asyncio.timeout(seconds) as limit:
+                def at_work(subagent: bool) -> None:
                     nonlocal resumed
-                    if not resumed:
+                    if subagent and not resumed:
+                        limit.reschedule(asyncio.get_running_loop().time() + seconds)
+                    elif not resumed:
                         resumed = True
                         limit.reschedule(None)
                         self.log.add("tool_end", id=ident, is_error=False)
-                return await self._receive(client, resume)
+                return await self._receive(client, at_work)
         except (TimeoutError, NoResult):
             return None
         finally:
             if not resumed:
                 self.log.add("tool_end", id=ident, is_error=False)
 
-    async def _receive(self, client: ClaudeSDKClient, at_work: Callable[[], None] = lambda: None) -> tuple[list[str], ResultMessage]:
+    async def _receive(self, client: ClaudeSDKClient, at_work: Callable[[bool], None] = lambda subagent: None) -> tuple[list[str], ResultMessage]:
         """Reads until the session is idle. That can be several turns, because the agent takes a turn of its
         own when a background subagent reports back. Returns the closing message of each turn, because the
         questions can be in the first one and a remark about the subagent in the last. Calls at_work whenever
-        the main agent does something."""
+        the agent or a subagent does something."""
         text, messages, result = "", [], None
         async for message in client.receive_response():
             self.transcript.write(json.dumps({"t": self.log.now(), "type": type(message).__name__, "data": message}, default=_plain, ensure_ascii=False) + "\n")
             parent = getattr(message, "parent_tool_use_id", None)
             if isinstance(message, AssistantMessage):
-                if not parent:
-                    at_work()
+                at_work(bool(parent))
                 self.log.add("model_seen", model=message.model, subagent=bool(parent))
                 for block in message.content:
                     if isinstance(block, ToolUseBlock):
