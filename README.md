@@ -57,7 +57,7 @@ Tested on Ubuntu 24.04 with these versions:
 
 `tools/setup_vm.sh` installs all of this on an empty Ubuntu virtual machine. The top of the file says how to create one with Colima on a Mac, sealed off from your files and your network. Sign in to Claude Code inside it afterwards. Then run `python3 tools/prepare_machine.py`, which fills the package caches and measures the speed. Compare agent time only between runs on machines with the same speed.
 
-`tools/show_app.sh <folder>` starts a finished task board and opens it in the browser. The code of a run is in `submission.tar.gz` in its folder in `results/`.
+`tools/show_app.sh <folder>` starts a finished submission and opens it in the browser. The code of a run is in `submission.tar.gz` in its folder in `results/`.
 
 ## Structure
 

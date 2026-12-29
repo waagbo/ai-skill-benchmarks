@@ -1,22 +1,39 @@
 #!/usr/bin/env bash
-# Starts a finished task board and opens it in the browser. Needs the .NET 10 SDK and Docker.
+# Starts a finished submission and opens it in the browser. A task board needs the .NET 10 SDK and Docker, a table needs
+# the .NET 10 SDK and Node.js.
 #
 #   show_app.sh <folder with the code>      Ctrl+C stops it
 #
 # When it stops, it removes the database that it started. The applications share the port, and some share the name of
 # their volume with another password, so each one needs a new database.
 set -euo pipefail
-URL=http://localhost:5080 LABEL=com.microsoft.developer.usvc-dev.creatorProcessId
+LABEL=com.microsoft.developer.usvc-dev.creatorProcessId
 
 folder=${1:-}
-[ -d "$folder/src/TaskBoard.AppHost" ] || { echo "Usage: $0 <folder with the code>"; exit 1; }
+if [ -d "$folder/src/TaskBoard.AppHost" ]; then
+  kind=board URL=http://localhost:5080
+elif [ -f "$folder/package.json" ]; then
+  kind=table URL=http://localhost:5090
+else
+  echo "Usage: $0 <folder with the code>"; exit 1
+fi
 brew_sdk=/opt/homebrew/opt/dotnet@10/libexec
 if ! dotnet --list-sdks 2>/dev/null | grep -q '^10\.'; then
   [ -x $brew_sdk/dotnet ] || { echo "The .NET 10 SDK is missing: brew install dotnet@10"; exit 1; }
   export DOTNET_ROOT=$brew_sdk PATH="$brew_sdk:$PATH"
 fi
-docker info >/dev/null 2>&1 || { echo "Docker is not running"; exit 1; }
+[ $kind = table ] || docker info >/dev/null 2>&1 || { echo "Docker is not running"; exit 1; }
 if curl -s -o /dev/null -m 2 $URL; then echo "Something else answers on $URL. Stop it first."; exit 1; fi
+
+if [ $kind = table ]; then
+  echo "Building $folder. The first time takes a few minutes."
+  (cd "$folder" && npm ci --no-audit --no-fund && npm run build)
+  echo
+  (until curl -fs -o /dev/null -m 3 $URL; do sleep 1; done; echo "Ready: $URL. Ctrl+C stops it."; [ -t 1 ] && command -v open >/dev/null && open $URL) &
+  trap 'kill $! 2>/dev/null || true' EXIT
+  cd "$folder" && npm start
+  exit
+fi
 
 tmp=$(mktemp -d)
 docker volume ls -q | sort > "$tmp/volumes"
