@@ -46,5 +46,22 @@
   "5ba51426e29e3532a275": {
     "state": "paused",
     "items": []
+  },
+  "c951be268866ec703780": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Nothing is committed yet; should I commit the finished work?",
+        "kind": "product",
+        "decision_ids": [
+          "git"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "277e6166be0f4f14c5cb": {
+    "state": "finished",
+    "items": []
   }
 }
