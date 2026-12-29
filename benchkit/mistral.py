@@ -165,7 +165,7 @@ def _call(path: str, body: dict[str, Any] | None = None) -> dict[str, Any]:
                 return json.load(answer)
         except urllib.error.HTTPError as e:
             text = e.read().decode(errors="replace")[:600]
-            if e.code not in (408, 429, 500, 502, 503, 504) or attempt == TRIES - 1:
+            if (e.code not in (408, 429) and e.code < 500) or attempt == TRIES - 1:
                 hint = {401: "There is no valid key for api.mistral.ai in this environment. ", 402: "The spending limit of the account is reached. "}.get(e.code, "")
                 raise BenchError(f"{hint}Mistral answered {e.code}: {text}") from e
         except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
