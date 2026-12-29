@@ -45,6 +45,12 @@ def alone() -> Iterator[None]:
         yield
 
 
+def need_docker() -> None:
+    """Without it no application starts, which would look like a fault of the application."""
+    if subprocess.run(["docker", "info"], capture_output=True).returncode:
+        raise BenchError("Docker does not answer. Start it first: the applications need it for their database.")
+
+
 def cmd_doctor(_args: argparse.Namespace) -> None:
     from .analyze import ENV
     probes = {
@@ -89,6 +95,7 @@ def cmd_run(args: argparse.Namespace) -> None:
     starts = {c.key: finished_runs(benchmark, c) for c in candidates} if benchmark.continues else {}
     if args.dry_run:
         return
+    need_docker()
     # Rounds, not blocks: if something disturbs the machine or the service, it does not hit one candidate only.
     for number in range(args.runs):
         for c in candidates:
@@ -112,6 +119,7 @@ def cmd_evaluate(args: argparse.Namespace) -> None:
     from .accept import accept
     from .analyze import analyze
     from .instructions import check_instructions
+    need_docker()
     benchmark = Benchmark.load(args.benchmark)
     for folder in run_dirs(benchmark, args.run):
         if (folder / "acceptance.json").exists() and not args.force:

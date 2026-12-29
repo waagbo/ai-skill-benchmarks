@@ -1,10 +1,11 @@
 import contextlib
 import json
 import subprocess
+from argparse import Namespace
 
 import pytest
 
-from benchkit import blind, config, driver
+from benchkit import blind, cli, config, driver
 from benchkit.config import BenchError, Benchmark, Candidate, archive, finished_runs
 
 
@@ -109,7 +110,6 @@ def test_the_reviewers_get_the_changes_without_the_origin(world, tmp_path):
 
 
 def test_two_runs_cannot_disturb_each_other(tmp_path, monkeypatch):
-    from benchkit import cli
     monkeypatch.setattr(cli, "CACHE", tmp_path)
     with cli.alone():
         with pytest.raises(BenchError):
@@ -117,3 +117,10 @@ def test_two_runs_cannot_disturb_each_other(tmp_path, monkeypatch):
                 pass
     with cli.alone():
         pass
+
+
+def test_nothing_is_tested_without_docker(world, monkeypatch, tmp_path):
+    """An application that cannot start its database must not count as a broken application."""
+    monkeypatch.setenv("DOCKER_HOST", f"unix://{tmp_path}/nobody")
+    with pytest.raises(BenchError, match="Docker does not answer"):
+        cli.cmd_evaluate(Namespace(benchmark="first", run=[], force=False))
