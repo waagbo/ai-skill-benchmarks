@@ -249,7 +249,7 @@ class Run:
         status, error = "completed", None
         try:
             async with asyncio.timeout(self.limits["agent_minutes"] * 60):
-                with aspire_cleanup():
+                with aspire_cleanup(self.benchmark):
                     await self._converse()
         except (LimitReached, TimeoutError) as e:
             status, error = "limit_reached", str(e) or f"more than {self.limits['agent_minutes']} minutes"

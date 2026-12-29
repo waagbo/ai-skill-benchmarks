@@ -253,10 +253,13 @@ def candidate_key(skill_id: str, model: str, effort: str | None) -> str:
 
 
 def model_name(model: str) -> str:
-    """The family and the version: 'claude-<family>-4-2-20990101' becomes '<Family> 4.2'. Anything else stays as it is."""
+    """The family and the version: 'claude-<family>-4-2-20990101' becomes '<Family> 4.2'. The same for the models of other reviewers. Anything else stays as it is."""
     if m := re.search(r"claude-(?P<family>[a-z]+)-(?P<major>\d+)(?:-(?P<minor>\d{1,2}))?(?!\d)", model) \
             or re.search(r"claude-(?P<major>\d+)(?:-(?P<minor>\d{1,2}))?-(?P<family>[a-z]+)", model):
         return f"{m['family'].title()} {m['major']}" + (f".{m['minor']}" if m["minor"] else "")
+    if re.match(r"(mistral|deepseek)-", model):
+        name = re.sub(r"-\d{4,}$|-latest$|\bv(?=\d)", "", model)
+        return re.sub(r"(?<=\d)-(?=\d)", ".", name).replace("-", " ").title().replace("Deepseek", "DeepSeek")
     return model
 
 
@@ -264,7 +267,7 @@ def served_model(requested: str, observed: dict[str, int]) -> str:
     """The name, with its version, of the model that did the work. A short name such as an alias means another version over time.
 
     If a service fell back to another model for a part of the run, the requested one still names the run."""
-    names = [m for m in observed if requested.lower() in m.lower()] or list(observed) or [requested]
+    names = [m for m in observed if requested.lower().removesuffix("-latest") in m.lower()] or list(observed) or [requested]
     return model_name(names[0])
 
 

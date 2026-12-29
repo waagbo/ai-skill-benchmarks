@@ -18,6 +18,23 @@
       "effort": "high",
       "count": 2,
       "max_budget_usd": 8
+    },
+    {
+      "comment": "From other companies. The reviews are made in an environment of their own, see docs/metrics.md.",
+      "service": "mistral",
+      "model": "mistral-5-flash",
+      "effort": "high",
+      "count": 2,
+      "max_budget_usd": 5,
+      "price_per_million": { "input": 0.21, "cached_input": 0.025, "output": 0.6 }
+    },
+    {
+      "service": "mistral",
+      "model": "deepseek-v4-1-flash-1017",
+      "effort": "high",
+      "count": 2,
+      "max_budget_usd": 5,
+      "price_per_million": { "input": 0.3, "cached_input": 0.007, "output": 1.2 }
     }
   ],
   "developer_model": {

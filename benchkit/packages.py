@@ -73,8 +73,8 @@ def make(folder: Path) -> list[Path]:
 
 
 def collect(benchmark: Benchmark, folder: Path) -> list[str]:
-    """Puts the reviews where they belong. 'bench judge' and 'bench repeatability' then count them."""
-    done = []
+    """Puts each review in the empty seat it was made for. 'bench judge' and 'bench repeatability' then count them."""
+    done, panel = [], harness_config(benchmark)["reviewers"]
     for file in sorted(folder.glob("*/reviewer-*.json")):
         result, sealed = read_json(file), read_json(WORK / "sealed" / f"{file.parent.name}.json")
         scope = "run" if "run_id" in sealed else "candidate"
@@ -82,12 +82,20 @@ def collect(benchmark: Benchmark, folder: Path) -> list[str]:
         if problem := invalid({k: v for k, v in result.items() if k in schema["properties"]}, schema):
             raise BenchError(f"{file} is not a valid review: {problem}")
         if scope == "run":
-            write_json(RESULTS / benchmark.id / sealed["run_id"] / "reviews" / file.name, result)
-            done.append(sealed["run_id"])
+            reviews = RESULTS / benchmark.id / sealed["run_id"] / "reviews"
+            there = [read_json(f) for f in reviews.glob("reviewer-*.json")]  # none, if the run belongs to another benchmark
+            if there and (number := _seat(panel, there, result)):
+                write_json(reviews / f"reviewer-{number}.json", {**result, "reviewer": number})
+                done.append(sealed["run_id"])
             continue
         for target in (RESULTS / benchmark.id / "candidates").glob("*/repeatability.json"):
             known = read_json(target)
-            if known["run_ids"] == sealed["run_ids"]:
-                write_json(target, {**known, "reviews": [r for r in known["reviews"] if r["reviewer"] != result["reviewer"]] + [result]})
+            if known["run_ids"] == sealed["run_ids"] and (number := _seat(panel, known["reviews"], result)):
+                write_json(target, {**known, "reviews": [*known["reviews"], {**result, "reviewer": number}]})
                 done.append(known["key"])
     return done
+
+
+def _seat(panel: list[dict[str, Any]], there: list[dict[str, Any]], result: dict[str, Any]) -> int | None:
+    """The number of the empty seat for this review. None if it is there already, or if the panel has changed since."""
+    return next((s["reviewer"] for s in missing_seats(panel, there) if (s["model"], s["effort"]) == (result["requested_model"], result["requested_effort"])), None)

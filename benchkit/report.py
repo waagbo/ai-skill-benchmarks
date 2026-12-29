@@ -121,7 +121,8 @@ def datasets(benchmark: Benchmark) -> dict[str, list[dict[str, Any]]]:
 
 
 def _reviewer(judged: dict[str, Any]) -> str:
-    return " and ".join(f"{g['count']} × {_name(g, judged)} at {g['effort']} effort" for g in reviewers_of(judged))
+    *others, last = [f"{g['count']} × {_name(g, judged)} at {g['effort']} effort" for g in reviewers_of(judged)]
+    return f"{', '.join(others)} and {last}" if others else last
 
 
 def _name(group: dict[str, Any], judged: dict[str, Any]) -> str:
