@@ -1,8 +1,8 @@
 {
   "run_id": "20261228-210746-nib-agentic-@@model-1@@-xhigh",
   "started": "2026-12-28T21:07:46+00:00",
-  "status": "limit_reached",
-  "error": "more than 300 minutes",
+  "status": "completed",
+  "error": null,
   "benchmark": {
     "id": "csharp-task-board",
     "version": "1.1.0",
@@ -39,17 +39,17 @@
     "requested_effort": "xhigh",
     "observed": {
       "models": {
-        "@@model-2@@": 298
+        "@@model-2@@": 667
       },
       "subagent_models": {
-        "@@model-2@@": 997,
+        "@@model-2@@": 1482,
         "@@model-3@@": 8
       },
       "efforts": {
-        "xhigh": 143
+        "xhigh": 308
       },
       "subagent_efforts": {
-        "xhigh": 614,
+        "xhigh": 944,
         "medium": 8
       }
     }
@@ -76,7 +76,22 @@
         "contradiction": 20
       }
     },
-    "cost_usd": 0.6312
+    "cost_usd": 0.7821
   },
-  "workspace": "/tmp/project-d51phb23/app"
+  "workspace": "/tmp/project-d51phb23/app",
+  "resumed": {
+    "stopped_at_minutes": 480.1,
+    "limit_minutes": 1500.0,
+    "limits_minutes": [
+      300,
+      480.0,
+      1500.0
+    ],
+    "stops_at_minutes": [
+      300.1,
+      480.1
+    ],
+    "budget_usd": 120.0,
+    "note": "The limit was 300 minutes, then 480. Then the user lifted it for as long as the run makes progress, so 1500 is only a safety net. It had reached each limit while it made progress. It continued in the same session with a neutral message. The pauses do not count. The user also raised the money limit from $60 to $120."
+  }
 }
