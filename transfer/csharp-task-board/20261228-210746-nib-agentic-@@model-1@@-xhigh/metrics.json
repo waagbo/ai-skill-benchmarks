@@ -1,0 +1,100 @@
+{
+  "status": "limit_reached",
+  "time": {
+    "wall_seconds": 18006.5,
+    "agent_seconds": 17924.6,
+    "waiting_seconds_harness": 82.0,
+    "by_activity": {
+      "model": 7733.9,
+      "run_app": 6383.3,
+      "test": 2386.1,
+      "shell_other": 486.9,
+      "build": 304.9,
+      "database": 190.7,
+      "explore": 173.4,
+      "install": 154.2,
+      "version_control": 92.6,
+      "other_tools": 9.3,
+      "web": 8.3,
+      "edit": 0.6,
+      "skills_and_planning": 0.3
+    },
+    "subagent_seconds": 1825.3,
+    "subagents": 22,
+    "tool_calls": {
+      "Bash": 579,
+      "Read": 99,
+      "Agent": 22,
+      "Skill": 15,
+      "Write": 14,
+      "TaskStop": 9,
+      "WebFetch": 8,
+      "Edit": 6,
+      "ToolSearch": 5,
+      "SendMessage": 2,
+      "SendUserFile": 1,
+      "EnterWorktree": 1,
+      "WebSearch": 1
+    }
+  },
+  "interaction": {
+    "interruptions": 10,
+    "interruptions_by_kind": {
+      "question": 7,
+      "instruction": 3
+    },
+    "questions": 26,
+    "outcomes": {
+      "default_accepted": 15,
+      "alternative_chosen": 2,
+      "corrected": 4,
+      "open_question": 0,
+      "delegated": 5
+    },
+    "question_accuracy": 0.714,
+    "questions_scored_for_accuracy": 21,
+    "contradictions": 2,
+    "unmatched_questions": 5,
+    "developer_seconds": 1326.7,
+    "developer_breakdown": {
+      "reading": 865.2,
+      "deciding": 270,
+      "typing": 191.5
+    },
+    "words_read": 3432,
+    "words_typed": 166
+  },
+  "cost": {
+    "cost_usd": 28.5014,
+    "tokens": {
+      "inputTokens": 15228,
+      "outputTokens": 1244016,
+      "cacheReadInputTokens": 73755113,
+      "cacheCreationInputTokens": 3238342
+    },
+    "by_model": {
+      "@@model-2@@": 28.4861,
+      "@@model-3@@": 0.0153
+    },
+    "model_turns": 188
+  },
+  "observed": {
+    "models": {
+      "@@model-2@@": 298
+    },
+    "subagent_models": {
+      "@@model-2@@": 997,
+      "@@model-3@@": 8
+    },
+    "efforts": {
+      "xhigh": 143
+    },
+    "subagent_efforts": {
+      "xhigh": 614,
+      "medium": 8
+    }
+  },
+  "tool_approvals": 507,
+  "api_retries": 0,
+  "isolation_violations": 0
+}
