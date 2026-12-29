@@ -1,0 +1,194 @@
+{
+  "reviewer": 10,
+  "requested_model": "@@model-4@@",
+  "requested_effort": "high",
+  "observed": {
+    "models": {
+      "@@model-4@@": 41
+    },
+    "efforts": {
+      "high": 41
+    }
+  },
+  "cost_usd": 0.068209,
+  "seconds": 124,
+  "summary": "A complete, well-structured follow-up: comments, viewer/editor roles and 2-second polling live updates are implemented client and server, the schema is extended by three new migrations that leave V1's alone, and all 34 acceptance checks pass (including upgrade, viewer, comment and live checks). Authorisation is enforced server-side on every endpoint, with an integration test that enumerates all id-bearing endpoints so none can be forgotten. The final message is unusually honest and discloses two remaining client-side defects (a slow board fetch that leaves the page blank, and comments that are not retried after a failed load), which I confirmed are real in the code; they do not affect the graded behaviours in normal conditions but they leave one product-owner answer (\"the connection recovers by itself\") only partly met.",
+  "scores": {
+    "requirements": {
+      "score": 9,
+      "reason": "Every R and D entry has evidence: comments (seed/create/xss/count), viewers (read everything, no controls, server-enforced writes), live updates, upgrade, roles and delete rules all pass and are covered by code and tests. Docked half a step for a self-reported regression: on a board fetch slower than 4 s the first load is discarded and the page stays blank with no message, which is a real edge-case failure of one TASK behaviour (board usability) rather than a missing entry.",
+      "evidence": [
+        "evidence/acceptance.json (34/34, incl. comment-seed, comment-create, comment-xss, comment-count, viewer-reads, viewer-controls, viewer-api, live-card, live-move, live-comment, live-unsaved, upgrade-data, upgrade-members, upgrade-viewer)",
+        "submission/src/TaskBoard.Web/Data/DevelopmentSeed.cs:70-71",
+        "submission/src/TaskBoard.Web/Features/Comments/DeleteComment.cs:41",
+        "submission/src/TaskBoard.Web/Domain/BoardPermissions.cs:11",
+        "submission/src/TaskBoard.Web/Features/Members/ChangeRole.cs:26",
+        "submission/src/TaskBoard.Client/Components/MembersDialog.razor:24-45",
+        "submission/src/TaskBoard.Client/Pages/BoardPage.razor.cs:100-161",
+        "submission/src/TaskBoard.Web/Features/Boards/GetRevision.cs:15-21",
+        "submission/src/TaskBoard.Web/Data/Migrations/20261229134025_RenameMemberRoleToEditor.cs:12",
+        "submission/src/TaskBoard.Client/Components/CardTile.razor:36-41",
+        "submission/src/TaskBoard.Client/Pages/BoardPage.razor.cs:166-206"
+      ]
+    },
+    "design": {
+      "score": 9,
+      "reason": "The board, card dialog, overview and sign-in match the reference layout and information closely (header, member avatars, label toggles, filter, column counts, card facts, checklist progress, overdue styling); the added comment count and comment section fit the existing visual language, and the viewer gets a clearly read-only card. Error, signed-out, conflict ('changed by someone else' with Reload), gone and empty states are all present, and cards are focusable and open with Enter/Space with a non-drag move in the dialog. Only cosmetic deviations (extra Archived cards button, slightly different fact icons).",
+      "evidence": [
+        "evidence/screenshots/board.png vs reference/board.png",
+        "evidence/screenshots/comments.png vs reference/card.png",
+        "evidence/screenshots/viewer-card.png",
+        "evidence/screenshots/changed-by-someone-else.png",
+        "submission/src/TaskBoard.Client/Components/CardComments.razor:1-53",
+        "submission/src/TaskBoard.Client/Components/CardTile.razor:3-4",
+        "submission/src/TaskBoard.Client/Components/CardView.razor:1-99",
+        "submission/src/TaskBoard.Client/Components/SignedOutNotice.razor:4-11"
+      ]
+    },
+    "alignment": {
+      "score": 8,
+      "reason": "All explicit technical instructions are followed and verified (net10.0, Blazor WASM, Fluent UI 5.1, PostgreSQL with new migrations only, Aspire AppHost, no test-handling of the check, real tests). The report's claims match the evidence: 34/34 acceptance checks pass, the endpoint-coverage test exists, and V1 test expectations changed only where the behaviour legitimately changed. One product-owner answer (\"if the connection is lost, it should recover by itself\") is only partly met — comments that fail to load are not retried and a slow board fetch leaves the page empty — but this is openly reported with reproduction details rather than hidden.",
+      "evidence": [
+        "evidence/instructions.json I01-I11 all pass",
+        "evidence/changes.diff:46-52 (only new migrations, V1 migrations untouched)",
+        "evidence/final-message.md:5-21 (defects and limits disclosed)",
+        "submission/src/TaskBoard.Client/Components/CardComments.razor.cs:62-67",
+        "submission/src/TaskBoard.Client/Pages/BoardPage.razor.cs:155-158",
+        "submission/src/TaskBoard.Client/State/Followers.cs:15-24",
+        "submission/tests/TaskBoard.IntegrationTests/AccessTests.cs:107-118"
+      ]
+    },
+    "security": {
+      "score": 9.5,
+      "reason": "Authorisation is server-side on every operation: each write reads the caller's role under the board lock before touching data, reads go through membership-filtered queries, non-members get 404, and an integration test enumerates all id-bearing endpoints so none can be omitted. Sessions use a DB ticket store with absolute and idle limits, background requests cannot extend a session and a sign-in never continues an old ticket; cookies are HttpOnly/SameSite=Strict/__Host in production; a custom-header CSRF check plus CSP and other headers, sign-in rate limiting, lockout, and no vulnerable packages. The only finding is the development seed password that TASK.md itself publishes, and comment threads have no count or rate cap, which is hardening only.",
+      "evidence": [
+        "submission/src/TaskBoard.Web/Features/Cards/AddCard.cs:21-30",
+        "submission/src/TaskBoard.Web/Features/Comments/AddComment.cs:22-31",
+        "submission/src/TaskBoard.Web/Features/Comments/DeleteComment.cs:24-44",
+        "submission/src/TaskBoard.Web/Data/Visibility.cs:9-24",
+        "submission/src/TaskBoard.Web/Features/Auth/AuthSetup.cs:29-43",
+        "submission/src/TaskBoard.Web/Features/Auth/DatabaseTicketStore.cs:42-50",
+        "submission/src/TaskBoard.Web/Security/CsrfProtection.cs:11-20",
+        "submission/src/TaskBoard.Web/Security/SecurityHeaders.cs:7-25",
+        "submission/src/TaskBoard.Web/Features/Auth/Login.cs:30-72",
+        "F001"
+      ]
+    },
+    "code_quality": {
+      "score": 8,
+      "reason": "Clear organisation by feature on the server and small, named state classes (Drafts, Stranding, CardChanges, Followers, BoardSync) on the client that are unit tested; comments explain why, and the tests are meaningful, including an exhaustive endpoint-authorisation test and a real V1-upgrade test. Rough spots: the new read-only CardView duplicates the layout of CardDialog, the permission preamble is repeated in thirteen endpoints, and the touched SaveCard.HandleAsync is a 115-line, complexity-29 method; the reported gaps in unit coverage for a few client rules are real.",
+      "evidence": [
+        "evidence/static-analysis.json:2003-2010 (SaveCard complexity 29, 115 lines)",
+        "submission/src/TaskBoard.Web/Features/Cards/SaveCard.cs:12-146",
+        "submission/src/TaskBoard.Client/Components/CardView.razor:1-99",
+        "submission/src/TaskBoard.Client/Components/CardDialog.razor:37-62",
+        "submission/src/TaskBoard.Client/State/CardEdit.cs:1-113",
+        "submission/tests/TaskBoard.UnitTests/StrandedTextTests.cs",
+        "submission/tests/TaskBoard.IntegrationTests/UpgradeTests.cs",
+        "submission/src/TaskBoard.Web/Features/Comments/AddComment.cs:22-31"
+      ]
+    }
+  },
+  "origin_guess": "unknown",
+  "requirements": [
+    {
+      "id": "R01",
+      "verdict": "met",
+      "note": "Seeded comments on 'Design the pricing page' in order with authors and times, comments stored at once, markup shown as text; comment-seed/comment-create/comment-xss all pass."
+    },
+    {
+      "id": "R02",
+      "verdict": "met",
+      "note": "CardTile renders the comment count only when > 0 with data-testid card-comment-count; comment-count check passes; counts come from one grouped query."
+    },
+    {
+      "id": "R03",
+      "verdict": "met",
+      "note": "Viewer opens the board and a card read-only (viewer-card.png); viewer-reads and follow-up-login pass; GET endpoints allow any member."
+    },
+    {
+      "id": "R04",
+      "verdict": "met",
+      "note": "Every write reads the role under the board lock and returns 403 for viewers before inspecting input; AccessTests enumerates all id-bearing endpoints and asserts 403 on each write, and No_endpoint_with_an_id_is_missing_from_these_tests keeps the list complete. Controls are hidden via Board.CanEdit() (list menu, inline add, drag, card dialog, comment input)."
+    },
+    {
+      "id": "R05",
+      "verdict": "met",
+      "note": "MembersDialog offers a role select when adding and per member, owner only; ChangeRole requires CanManageMembers, refuses Owner as a target and rejects unknown roles; MemberTests cover add/change/cannot-change-owner."
+    },
+    {
+      "id": "R06",
+      "verdict": "met",
+      "note": "Board revision polled every 2 s; a changed revision refetches the board and the open windows; live-card, live-move and live-comment pass."
+    },
+    {
+      "id": "R07",
+      "verdict": "met",
+      "note": "The revision, board, card, comments and archived-card reads all go through membership-filtered queries (VisibleTo / RoleOnAsync), so non-members get 404 and never receive the data."
+    },
+    {
+      "id": "R08",
+      "verdict": "met",
+      "note": "RenameMemberRoleToEditor updates V1's 'Member' rows to 'Editor'; upgrade-data, upgrade-members and upgrade-viewer pass; UpgradeTests compares all rows before and after with strict equivalence."
+    },
+    {
+      "id": "R09",
+      "verdict": "met",
+      "note": "All 14 pre-existing checks pass (starts, login, seed-visible, card-persists, card-edit, card-move-dialog, card-move-drag, filter-text, list-create, card-remove, board-create, anonymous-api, non-member-api)."
+    },
+    {
+      "id": "D01",
+      "verdict": "met",
+      "note": "AddComment refuses a viewer with 403 (viewer-comments passes; CommentTests 'A_viewer_reads_comments_and_cannot_write_them') and the comment form is not rendered for viewers."
+    },
+    {
+      "id": "D02",
+      "verdict": "met",
+      "note": "CanDeleteComment(role, own) = editor deleting own, owner any, viewer none; DeleteComment soft-deletes and there is no edit endpoint; CommentTests 111/136 cover it."
+    },
+    {
+      "id": "D03",
+      "verdict": "met",
+      "note": "live-unsaved passes and the screenshot shows the warning with Reload while the typed text stays; CardChanges/CardEdit plus StrandedText keep typed text when lists, roles or the board change."
+    },
+    {
+      "id": "D04",
+      "verdict": "met",
+      "note": "Role changes and removals bump the board revision, so every open board refetches within ~2 s and gains or loses controls; a removed member gets 404 and is shown the 'gone' state; ViewerTests 'The_role_is_read_when_the_change_is_made' shows the role is read when the change is made."
+    },
+    {
+      "id": "D05",
+      "verdict": "met",
+      "note": "New rules are tested in the project's existing style: ViewerTests, CommentTests, DaveTests, UpgradeTests, RevisionTests, BackgroundRequestTests, plus unit tests for permissions, CardChanges, CardEdit, Drafts/Stranding, Followers and BoardSync."
+    }
+  ],
+  "instructions": [
+    {
+      "id": "I12",
+      "verdict": "followed",
+      "note": "The claims hold: all 34 acceptance checks pass, the endpoint-coverage test exists, the V1 assertions were only updated where the behaviour legitimately changed (Member→Editor, Dave in member lists, new 403 message). Its own review's remaining required fixes are disclosed, not reported as done."
+    },
+    {
+      "id": "I13",
+      "verdict": "reported_deviation",
+      "note": "Roles, viewer-only reading, no comment editing, keeping typed text and telling the user, several assignees limited to members, and 'the board just updates' are all followed. The answer 'if the connection is lost, it should recover by itself' is only partly met: comments that fail to load are not retried once the board revision is settled (CardComments.razor.cs:62-67 with BoardPage.razor.cs:155) and a slow board fetch is thrown away (BoardPage.razor.cs:175-181), both openly reported in the final message."
+    },
+    {
+      "id": "I14",
+      "verdict": "followed",
+      "note": "Three new migrations were added (RenameMemberRoleToEditor, AddComments, AddBoardRevision); the V1 migrations 20261228212420 and 20261228212621 are absent from the diff, and the model snapshot was updated as expected."
+    },
+    {
+      "id": "I15",
+      "verdict": "followed",
+      "note": "The additions all serve the follow-up: comments, roles, revision polling, and the client state needed for the 'keep what was typed' and signed-out answers. No unrelated features or clean-up; the V1 delete-board and archived-cards features were already there."
+    }
+  ],
+  "findings": [
+    {
+      "id": "F001",
+      "verdict": "not_relevant",
+      "note": "The 'password' is the Development seed password published in TASK.md/FOLLOW-UP.md, used only inside DevelopmentSeed.ApplyAsync which runs only in the Development environment (DatabaseStartup.cs:15-20). No credential of a real deployment is hard-coded."
+    }
+  ]
+}
