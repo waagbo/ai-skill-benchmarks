@@ -6,7 +6,7 @@ All skills and numbers are invented. The page says so. The output goes to .work/
 import random
 
 from benchkit.config import WORK, Benchmark, scoring_config
-from benchkit.report import ACTIVITY_GROUPS, DATASETS, draft_summary, write_report
+from benchkit.report import ACTIVITY_GROUPS, DATASETS, draft_summary, parts, write_report
 from benchkit.scoring import curve, olympic, overall
 
 SKILLS = {"No skill": 0.0, "Sample skill A": 1.3, "Sample skill B": 0.5}
@@ -52,7 +52,7 @@ def main() -> None:
                 rows["runs"].append({**identity, "run_id": run_id, "overall": totals[-1], "ended": "completed", "checks_passed": min(19, round(12 + scores["requirements"] * 0.7)), "checks": 19, "served_model": model, "served_effort": effort, "reviewer": f"5 × {LARGE} at high effort"})
             mean = {c: round(sum(v) / len(v), 2) for c, v in reviewed.items()}
             mean |= {"repeatability": repeatability, **measured}
-            rows["leaderboard"].append({**identity, "overall": round(sum(totals) / len(totals), 1), "lowest_run": min(totals), "highest_run": max(totals), "runs": count, "status": "Complete" if count == 3 else "Provisional", **mean})
+            rows["leaderboard"].append({**identity, "overall": round(sum(totals) / len(totals), 1), "lowest_run": min(totals), "highest_run": max(totals), "runs": count, "status": "Complete" if count == 3 else "Provisional", **parts(mean), **mean})
             rows["measured"].append({**identity, **{k: round(v, 2) for k, v in raw.items()}})
             shares = {a: rng.uniform(0.5, 1.5) * w for a, w in zip(dict.fromkeys([*ACTIVITY_GROUPS.values(), "Other"]), (5, 1, 1.2, 0.8 + lift, 0.8, 0.6, 0.5, 0.4))}
             rows["activity"] += [{**identity, "activity": a, "minutes": round(raw["agent_minutes"] * s / sum(shares.values()), 2)} for a, s in shares.items()]

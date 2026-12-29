@@ -64,6 +64,11 @@ def test_repeatability_counts_only_for_the_runs_it_compared(results):
     assert report.datasets(Benchmark.load("smoke"))["leaderboard"][0]["repeatability"] is None
 
 
+def test_quality_and_efficiency_are_scores_of_their_own():
+    parts = report.parts({"requirements": 9.0, "security": 9.0, "repeatability": 1.0, "agent_time": 4.0, "cost": 4.0, "question_accuracy": None})
+    assert parts == {"quality": 90.0, "efficiency": 40.0}
+
+
 def test_lift_compares_with_the_same_model_without_a_skill(results):
     add_run(results, 1, score=6)
     add_run(results, 2, skill="helper", score=8)

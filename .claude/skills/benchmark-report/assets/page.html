@@ -65,11 +65,11 @@
 
   <section id="leaderboard" data-embeddable>
     <h2>Leaderboard</h2>
-    <p class="sb-muted">Each row is one skill with one model at one effort level. Total is out of 100, with the lowest and highest single run below it. All other scores run from 1 to 10.</p>
+    <p class="sb-muted">Each row is one skill with one model at one effort level. Total is out of 100, with the lowest and highest single run below it. Quality combines the scores that the reviewers give to a run, and efficiency combines what was measured: time, interruptions, questions and cost. Both are out of 100, and more is better. All other scores run from 1 to 10.</p>
     <div class="sb-scroll">
       <table data-source="leaderboard" data-row-key="key">
         <thead><tr>
-          <th data-field="rank">Rank</th><th class="sb-l" data-field="key">Skill</th><th data-field="overall">Total</th>
+          <th data-field="rank">Rank</th><th class="sb-l" data-field="key">Skill</th><th data-field="overall">Total</th><th data-field="quality">Quality</th><th data-field="efficiency">Efficiency</th>
           <th data-field="requirements">Require-<br>ments</th><th data-field="design">Design</th><th data-field="alignment">Alignment</th><th data-field="security">Security</th><th data-field="code_quality">Code<br>quality</th><th data-field="repeatability">Repeat-<br>ability</th>
           <th data-field="agent_time">Agent<br>time</th><th data-field="developer_time">Developer<br>time</th><th data-field="interruptions">Interrup-<br>tions</th><th data-field="question_accuracy">Question<br>accuracy</th><th data-field="cost">Cost</th>
         </tr></thead>
@@ -193,6 +193,7 @@
   draw('board', 'leaderboard', (box, data) => box.replaceChildren(...data.map(r => el('tr', {},
     el('td', {}, String(r.rank)), name(r),
     el('td', { class: 'sb-total' }, el('strong', {}, num(r.overall)), el('br'), el('span', {}, r.status === 'Provisional' ? `provisional, ${r.runs} run${r.runs === 1 ? '' : 's'}` : `${num(r.lowest_run)} to ${num(r.highest_run)}`)),
+    ...[r.quality, r.efficiency].map(v => el('td', { class: 'sb-total' }, el('strong', {}, num(v)))),
     ...SCORES.map(s => el('td', { class: 'sb-score' }, el('span', { style: r[s] === null ? '' : tint(r[s]) }, num(r[s]))))))));
 
   draw('models', 'leaderboard', (box, data) => {

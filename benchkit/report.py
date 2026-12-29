@@ -12,7 +12,7 @@ from typing import Any
 
 from .config import RESULTS, SKILLS, BenchError, Benchmark, criteria, identified, model_name, read_json, scoring_config, served_model, write_json
 from .judge import reviewers_of
-from .scoring import leaderboard, measured_scores
+from .scoring import leaderboard, measured_scores, overall
 
 EFFORT = {"xhigh": "Extra"}  # the name that people see in the app
 
@@ -21,7 +21,7 @@ EXPECTED_RUNS = 3
 MEASURED = {"agent_time": "Agent time", "developer_time": "Developer time", "interruptions": "Interruptions", "question_accuracy": "Question accuracy", "cost": "Cost"}
 # Every table of the report, with the title and the description that readers of the data artifact see.
 DATASETS = {
-    "leaderboard": ("Leaderboard", "Total and score per criterion for every combination of skill, model and effort."),
+    "leaderboard": ("Leaderboard", "Total, quality, efficiency and score per criterion for every combination of skill, model and effort."),
     "measured": ("Time, questions and cost", "Averages per run, measured by the harness."),
     "activity": ("Agent time by activity", "Average minutes per run and activity, from the event log."),
     "reviews": ("Individual reviews", "Every score from every blind reviewer, and whether it counted."),
@@ -90,7 +90,7 @@ def datasets(benchmark: Benchmark) -> dict[str, list[dict[str, Any]]]:
         members = [r for r in runs if r["candidate"]["key"] == b["key"]]
         base = by_config.get(("baseline", c["model"], c["requested_effort"]))
         identity = {"key": b["key"], "skill": c["skill_name"], "model": c["model"], "effort": c["requested_effort"] or "default"}
-        rows["leaderboard"].append({**identity, "rank": b["rank"], "overall": b["overall"], "lowest_run": min(b["run_totals"].values()), "highest_run": max(b["run_totals"].values()), "runs": b["runs"],
+        rows["leaderboard"].append({**identity, "rank": b["rank"], "overall": b["overall"], **parts(b["scores"]), "lowest_run": min(b["run_totals"].values()), "highest_run": max(b["run_totals"].values()), "runs": b["runs"],
                                     "status": "Provisional" if b["provisional"] else "Complete",
                                     "lift": round(b["overall"] - base["overall"], 1) if base and base is not b else None, **{n: b["scores"].get(n) for n in scoring_config()["weights"]}})
         rows["measured"].append({**identity, **{k: None if v is None else round(v, 2) for k, v in b["raw"].items()}})
@@ -118,6 +118,12 @@ def datasets(benchmark: Benchmark) -> dict[str, list[dict[str, Any]]]:
             wanted = {q["id"]: q["text"] for q in benchmark.requirements()}
             rows["requirements"] += [{**identity, "run_id": r["run_id"], "requirement": wanted[q["id"]], "verdict": q["verdict"]} for q in r["judgement"]["requirements"] if q["id"] in wanted and q["verdict"] != "met"]
     return rows
+
+
+def parts(scores: dict[str, float | None]) -> dict[str, float | None]:
+    """How good the result is and what it took, each out of 100. A skill can be strong in one and weak in the other. Repeatability is in neither."""
+    part = lambda names: overall({n: scores.get(n) for n in names}, scoring_config()["weights"])
+    return {"quality": part([n for n in scores if n not in MEASURED and n != "repeatability"]), "efficiency": part(MEASURED)}
 
 
 def _reviewer(judged: dict[str, Any]) -> str:
