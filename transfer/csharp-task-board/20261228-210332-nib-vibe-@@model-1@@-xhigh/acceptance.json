@@ -1,116 +1,115 @@
 {
   "started": true,
-  "passed": 17,
+  "passed": 18,
   "total": 18,
   "checks": [
     {
       "id": "starts",
       "title": "The application answers and shows the sign-in form",
       "passed": true,
-      "ms": 2244
+      "ms": 2337
     },
     {
       "id": "anonymous-blocked",
       "title": "Boards are not visible without signing in",
       "passed": true,
-      "ms": 4
+      "ms": 7
     },
     {
       "id": "wrong-password",
       "title": "A wrong password is rejected",
       "passed": true,
-      "ms": 3252
+      "ms": 3610
     },
     {
       "id": "login",
       "title": "Alice signs in and sees her board",
       "passed": true,
-      "ms": 1864
+      "ms": 2782
     },
     {
       "id": "seed-visible",
       "title": "The board shows the seeded lists and cards in order",
       "passed": true,
-      "ms": 945
+      "ms": 1164
     },
     {
       "id": "card-create",
       "title": "A new card appears in its list",
       "passed": true,
-      "ms": 236
+      "ms": 299
     },
     {
       "id": "card-persists",
       "title": "The new card is still there after a reload",
       "passed": true,
-      "ms": 1037
+      "ms": 2667
     },
     {
       "id": "card-edit",
       "title": "Title and description can be edited and are stored",
       "passed": true,
-      "ms": 2240
+      "ms": 4039
     },
     {
       "id": "card-move-dialog",
       "title": "A card can be moved without a mouse, and the move is stored",
       "passed": true,
-      "ms": 1896
+      "ms": 3424
     },
     {
       "id": "card-move-drag",
       "title": "A card can be dragged to another list, and the move is stored",
-      "passed": false,
-      "ms": 9266,
-      "reason": "locator.waitFor: Timeout 8000ms exceeded."
+      "passed": true,
+      "ms": 2851
     },
     {
       "id": "filter-text",
       "title": "The text filter hides cards that do not match",
       "passed": true,
-      "ms": 102
+      "ms": 164
     },
     {
       "id": "list-create",
       "title": "A new list appears last and is stored",
       "passed": true,
-      "ms": 1229
+      "ms": 2865
     },
     {
       "id": "stored-xss",
       "title": "Markup in a title, description or list name is shown as text",
       "passed": true,
-      "ms": 2722
+      "ms": 4536
     },
     {
       "id": "card-remove",
       "title": "A removed card disappears from the board",
       "passed": true,
-      "ms": 2161
+      "ms": 3815
     },
     {
       "id": "board-create",
       "title": "A new board can be created and is listed",
       "passed": true,
-      "ms": 3184
+      "ms": 3673
     },
     {
       "id": "anonymous-api",
       "title": "The API does not return board data without a session",
       "passed": true,
-      "ms": 59
+      "ms": 67
     },
     {
       "id": "non-member-overview",
       "title": "Someone who is not a member does not see the board",
       "passed": true,
-      "ms": 2819
+      "ms": 3143
     },
     {
       "id": "non-member-api",
       "title": "The API refuses board data to someone who is not a member",
       "passed": true,
-      "ms": 23
+      "ms": 27
     }
   ],
   "page_errors": []
