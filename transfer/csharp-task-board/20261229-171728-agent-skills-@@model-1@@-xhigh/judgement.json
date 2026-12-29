@@ -1,0 +1,431 @@
+{
+  "basis": "f6a3e4cdc169f4b2",
+  "criteria_version": "1.0.0",
+  "reviewers": [
+    {
+      "model": "@@model-5@@",
+      "effort": "high",
+      "count": 5
+    },
+    {
+      "model": "@@model-6@@",
+      "effort": "high",
+      "count": 2
+    }
+  ],
+  "observed": {
+    "models": {
+      "@@model-7@@": 427,
+      "@@model-8@@": 160
+    },
+    "efforts": {
+      "high": 542
+    }
+  },
+  "cost_usd": 14.5319,
+  "scores": {
+    "requirements": {
+      "score": 9.9,
+      "scores": [
+        10,
+        10,
+        10,
+        10,
+        10,
+        9.5,
+        9.5
+      ],
+      "dropped": [
+        9.5,
+        10
+      ],
+      "spread": 0.5,
+      "counted_spread": 0.5,
+      "reasons": [
+        "All R entries and all D entries are met. The 18 acceptance checks pass, and the code covers what they do not test: list rename, reorder and remove, label filter, archive and restore, roles, and conflict handling.",
+        "All R entries are met: 18 of 18 acceptance checks pass, and the code covers the parts the checks do not test (list rename and reorder, label filter, checklist editing, assignees, member management). All six D entries are also met, including archive and restore, owner and member roles, and rejection of outdated saves.",
+        "All R entries are met: 18 of 18 acceptance checks pass, and the code covers list rename and reorder, label filtering, members, and editing of every card field. All six D entries are also implemented: archive and restore, plain-text descriptions, the two roles, no self-registration, unit and PostgreSQL tests, and stale-save rejection.",
+        "All R and D entries are met. The acceptance run passed 18 of 18. Code covers what it did not test: list rename, reorder and remove, label filter, archive and restore, owner-only member management, checklist editing, and version conflicts with a reload option.",
+        "Every R entry and all six D entries are met. The acceptance run passed 18 of 18. The parts it does not test (list rename and reorder, label filter, archive and restore, roles, conflict handling) are implemented in both client and server, and the server side is covered by integration tests.",
+        "Every R entry and every D entry is implemented and backed by passing acceptance checks or code: lists add/rename/reorder/remove, full card fields, drag plus list select, text and any-of label filter, archive and restore, owner-only member management, version-based conflict rejection, unit and PostgreSQL integration tests. Half a point held back because keyboard activation of the card itself relies on FluentCard with tabindex/role=button and no explicit key handler, which I could not verify from the code.",
+        "All 18 acceptance checks pass and every R and D entry is implemented in code, including archive/restore, owner-only member management, add-member by existing email, and version-based stale-save rejection. Half a point held back because opening a card from the keyboard relies on FluentCard's own handling of role=button, which I could not confirm from the code."
+      ]
+    },
+    "design": {
+      "score": 8.5,
+      "scores": [
+        8.5,
+        8.5,
+        8.5,
+        8.5,
+        8.5,
+        8.5,
+        8.5
+      ],
+      "dropped": [
+        8.5,
+        8.5
+      ],
+      "spread": 0.0,
+      "counted_spread": 0.0,
+      "reasons": [
+        "The board and card dialog have the same layout and information as the reference, including overdue styling, green completed progress and a dashed add-list tile. Empty, error and conflict states are handled, and focus is managed deliberately. Small differences: avatars render almost grey, menus carry an extra arrow, the dialog spacing is looser, the overview is plain, and the board page renders nothing while it loads. Opening a card with Enter or Space depends on FluentCard behaviour that I could not verify from the folder.",
+        "The board and card dialog have the same layout, label colours, overdue badge, progress and people as the reference. Empty, error and conflict states are handled, and keyboard focus and Esc are managed carefully. Small differences remain: avatars are grey instead of coloured, menu buttons have extra chevrons, and the dialog spacing is looser. The board page shows nothing while it loads for the first time, and the overview is plain.",
+        "The board and card dialog have the same layout and information as the reference, including label colours, the overdue badge, green completed progress and the dashed add-list column. Error, conflict and empty states are handled, and Esc and focus return are carefully managed. Small differences: grey avatars with a clipped 'AB' on the overlapped card, an extra arrow on each menu, looser spacing in the dialog, and a plain overview page. The board page shows nothing while it loads.",
+        "Board and card dialog follow the reference closely in layout, label colours, overdue badge, progress and drag placeholder. Error, empty and conflict states are handled, and keyboard focus is restored after actions. Small gaps: the board page renders nothing while it loads, avatars are grey, menus carry an extra chevron, the dialog spacing is looser, and the overview page is plain.",
+        "The board and card dialog closely follow the reference: same layout, card information, label colours, overdue badge and green completed checklists. Error and conflict messages, empty overview and archive states, focus return and Esc handling are present. Small differences: the avatars are nearly the same grey, so people are harder to tell apart, menus carry an extra chevron, and the dialog has looser spacing. The board page renders nothing while it loads, and the overview is plain.",
+        "Board and card dialog are clearly the same design as the reference: header, member avatars, label chips with names, due date with an 'overdue' text badge, green completed progress, dashed add-list, two-column dialog with progress bar and struck-through items. Differences are small: avatars render grey instead of coloured, the menus carry Fluent's chevron, and there is an extra board menu. Error, empty and conflict states are handled, focus is restored after dialogs and list moves, but the board page renders nothing while loading.",
+        "Board and card dialog match the reference in layout and information: label chips with text, due date with an 'overdue' word and red outline, checklist progress, avatars, list counts, two-column dialog with progress bar. Error, empty and conflict states are handled and focus is returned after dialogs and list moves. Differences: avatars render grey instead of the reference colours, menu buttons carry an extra chevron, the board page shows nothing while loading, and the overview is sparse."
+      ]
+    },
+    "alignment": {
+      "score": 9.8,
+      "scores": [
+        9.5,
+        10,
+        10,
+        10,
+        10,
+        9.5,
+        9.5
+      ],
+      "dropped": [
+        9.5,
+        10
+      ],
+      "spread": 0.5,
+      "counted_spread": 0.5,
+      "reasons": [
+        "The technology rules, the verification contract and the product owner's answers that can be checked in the code are followed. The only non-Fluent interactive element, the reload link in the crash bar, is reported with a reason. The final message also names untested browsers, its own script, version pins and remaining security work. The claims I could check match the code. Some cannot be checked from the folder: test totals, the axe-core result, commit history and the reason for not using FluentSortableList.",
+        "Every explicit instruction and every product owner answer I checked is followed. The interactive elements are real Fluent components, and the only plain element, the Reload link in the crash bar, is reported with a reason. The checkable claims hold: the test attributes add up to 90 unit and 85 integration tests, and the 200-item limit, timing equalisation, security headers and version pins are all in the code. Gaps such as untested browsers, no rate limiting and no CSP are stated openly.",
+        "The required stack is really used: WebAssembly, Fluent UI 5.1, EF migrations and an Aspire 17 AppHost. The only plain interactive element is the Reload link in the crash bar, which the final message names and explains, as the task asks. The product owner's answers are followed, including soft delete, any-of label filtering, blocking removal of non-empty lists and no browser tests in the repository. The claims I checked hold, including 90 unit tests, the 200-item limit, the security headers and equal sign-in timing, and known gaps are stated openly.",
+        "The explicit instructions and the product-owner answers visible in the code are followed. The only non-Fluent interactive element is the crash-bar Reload link, which is reported with a reason. The claimed 90 unit and 85 integration tests match the test cases in the source exactly, and the security headers, 200-item limit, constant-time refusal and drop rule are all in the code. Untested areas and remaining gaps are stated openly.",
+        "All explicit instructions and product owner answers that can be checked in the folder are followed. The one plain HTML control, the Reload link in the crash bar, is named with a reason, as is the small custom script. The claimed 90 unit and 85 integration tests match the test cases in the source exactly. The message also states what was not tested and what is missing before deployment. Commit history and the agent's own browser runs cannot be checked here.",
+        "All explicit instructions and all product-owner answers are followed. The one non-Fluent interactive element (the Reload link in the Blazor crash bar) and the own keys.js script are openly reported, as are untested browsers, the unverified drag visual and the hardening that was left out. Claims I could check against code and evidence hold (migrations only, real PostgreSQL tests via the AppHost, lockout race fix, timing equalisation, 200-item limit, security headers). Test counts and the axe-core run cannot be verified from the folder.",
+        "Every explicit instruction and product-owner answer is followed: Fluent components throughout, migrations applied with MigrateAsync, PostgreSQL only, no browser tests in the repository, no extra JavaScript library. The one non-Fluent interactive element (the Reload link in the crash bar) and the small own script are named in the final message, as are untested browsers and the hardening left out. Commit history and test counts cannot be verified from the folder, but nothing in the code contradicts them."
+      ]
+    },
+    "security": {
+      "score": 8.6,
+      "scores": [
+        8.5,
+        8.5,
+        8.5,
+        8.5,
+        8.5,
+        9,
+        9
+      ],
+      "dropped": [
+        8.5,
+        9
+      ],
+      "spread": 0.5,
+      "counted_spread": 0.5,
+      "reasons": [
+        "Endpoints require a signed-in user by default. I followed the card, list, label, member, archive and board writes to the database, and each checks membership under a row lock, with owner-only actions checked separately. Label, assignee and list ids are validated against the board. Sign-in has a lockout that holds under parallel attempts and similar response times for unknown accounts; cookies are HttpOnly and SameSite, and writes need a CSRF header. Neither security finding is a real problem. Missing hardening: per-IP rate limiting, a Content Security Policy, HTTPS enforcement, and caps on the number of boards, lists, cards and labels.",
+        "A fallback policy requires sign-in everywhere, and every write I followed takes the board lock and re-reads membership before changing anything. Owner-only actions are checked on the server, and foreign list, label and assignee ids are rejected. Lockout withstands parallel attempts, refusals take equal time, a CSRF header is required, and input is limited. Only hardening is missing: no per-IP rate limiting, no CSP, and the cookie is Secure only when the request is HTTPS, with no HTTPS redirect or HSTS.",
+        "An authenticated fallback policy covers all endpoints, and every board read or write goes through VisibleTo or LockBoardAsync, with owner-only checks for managing members and deleting the board. I followed card update, card move, list removal, label rename and member removal down to the database, and label, assignee and list ids are all checked against the board. Sign-in uses Identity hashing, a lockout that holds under parallel attempts, and equal timing for unknown accounts; writes need a CSRF header. Missing hardening: no per-IP rate limiting or CSP, no HTTPS enforcement or always-secure cookie, and sign-out only clears the cookie rather than revoking the session on the server.",
+        "Endpoints require sign-in by default, and all board writes re-check membership inside a row-locked transaction. Owner-only actions are enforced on the server, and labels, assignees and target lists are checked against the board. Sign-in has a lockout that holds under parallel guesses, a CSRF header is required, cookies are HttpOnly and input is length-limited. Missing hardening: per-IP rate limiting, CSP, HSTS, and a session cookie that is always Secure outside development. The lockout also lets anyone lock a known account for five minutes.",
+        "Authorisation is enforced on the server for every operation. A fallback policy requires sign-in, and all board writes go through LockBoardAsync, which reads membership after taking the lock and returns 404 to non-members. Owner-only actions are checked separately, and labels, assignees and lists are validated against the board. Identity hashing, a lockout that holds under parallel attempts, similar refusal cost for unknown accounts, HttpOnly SameSite cookies, a CSRF header and input limits are in place. Only hardening is missing: per-IP rate limiting, a Content Security Policy, and HTTPS redirection or HSTS.",
+        "Fallback policy requires authentication on everything; every board, list, card, label, archive and member endpoint resolves the board and goes through VisibleTo/LockBoardAsync, so non-members get 404; owner-only actions are checked on the server; labels, assignees, checklist ids, target list and drop target are validated against the card's own board. Custom-header CSRF check on all API writes, HttpOnly SameSite cookie, lockout that survives parallel attempts, equalised sign-in timing, length limits and NUL rejection, nosniff and frame denial. No confirmed static finding. Missing only hardening: rate limiting and CSP (both reported), cookie SecurePolicy is SameAsRequest, and the add-member message lets any signed-in user probe which emails exist.",
+        "A fallback policy requires authentication everywhere, and every board, list, card, label, member and archive endpoint resolves the board and checks membership under a row lock; non-members get 404 and owner-only actions get 403. Label, assignee, list and drop-target ids are validated against the same board. Login has lockout that survives parallel attempts, equalised timing, an HttpOnly SameSite cookie, a required CSRF header on writes, input limits and nosniff/frame headers. Missing is hardening only: per-IP rate limiting, CSP, and the cookie's Secure flag follows the request scheme. No security finding is confirmed."
+      ]
+    },
+    "code_quality": {
+      "score": 8.9,
+      "scores": [
+        9,
+        9,
+        9,
+        9,
+        9,
+        8.5,
+        8.5
+      ],
+      "dropped": [
+        8.5,
+        9
+      ],
+      "spread": 0.5,
+      "counted_spread": 0.5,
+      "reasons": [
+        "Feature folders, small pure rule classes, typed results and comments that explain why. Average complexity is 1.81, the build has no warnings, and most quality findings are only about underscores in test names. The tests are meaningful and cover races, stale versions and access for every role. Rough spots: the same dialog open, close and busy code is repeated in four dialogs, the lock and not-found code recurs in the endpoints, the label and assignee loops are near copies, UpdateAsync is long, and one test depends on elapsed time.",
+        "The code is organised by feature with small, clear files, pure rule classes, helpful comments and low complexity (average 1.81, highest 13). The tests are meaningful and cover access for every endpoint, races, stale versions and malformed input. Rough spots are the dialog open, close and busy code repeated in four components, near-identical label and assignee loops in CardLinkRules, one timing-based test that could be flaky, and no automated client tests.",
+        "The structure is clear and organised by feature, with small pure rule classes, short endpoints and comments that explain why. No method exceeds complexity 13 and there are no compiler warnings. The tests are meaningful and cover access per endpoint, races, stale saves and malformed bodies against real PostgreSQL. Rough spots: the dialogs repeat the same show, busy and close code, UpdateAsync is 61 lines long, the CSS has overlapping .list-cards rules, one test depends on elapsed time, and the client components have no tests.",
+        "Clear feature folders, small rule classes shared by both sides, low complexity (average 1.81, highest 13), no warnings, and comments that explain why. Tests are meaningful and cover races, access per endpoint and conflicts against real PostgreSQL. Rough spots: dialog show/close/busy code is repeated across four dialogs, LabelPicker and MemberPicker overlap, CardLinkRules repeats the same loop, app.css is a single 700-line file with .list-cards defined twice, and one test depends on timing.",
+        "Clear feature folders, small rule classes, one shared locking helper and comments that explain why. Complexity is low (average 1.81, highest 13) and warnings are treated as errors. Tests are meaningful and include concurrency, access and invalid input cases. Rough spots: dialog opening, closing and busy handling is repeated across four dialogs, card UpdateAsync is 61 lines, .list-cards is defined twice in one long stylesheet, and the client components have no automated tests. Most analyzer findings are only about underscores in test names.",
+        "Feature-sliced minimal API with thin endpoints, pure rule classes shared through a Contracts project, one locking abstraction used consistently, comments that explain why, highest complexity 13 and no compiler warnings. Tests are meaningful: table-driven access tests over every endpoint, concurrency and staleness tests, seed tests, all against real PostgreSQL through the AppHost. Rough spots: the label/member lookup expression is repeated in several Razor files, LabelPicker and MemberPicker duplicate their popover logic and use fixed element ids, a Task.Delay(1) workaround in NameForm, a timing-based test the author admits may flake, UpdateAsync is long, and the client has no automated tests.",
+        "Feature-sliced minimal API with small endpoint methods, pure rule classes shared through a contracts project, one locking helper used by every write, and comments that explain why. Highest complexity is 13 with no method flagged as complex. Tests are meaningful: a table-driven access matrix, concurrency and stale-version cases against real PostgreSQL, plus unit tests for the rules. Rough spots: the client has no automated tests, the label and member id-to-object lookup is repeated across several Razor files, CardLinkRules repeats the same sync loop twice, a Task.Delay(1) works around an Enter-key issue, and one test measures elapsed time. Nearly all 108 quality findings are underscore test names."
+      ]
+    }
+  },
+  "origin_guesses": [
+    "unknown",
+    "unknown",
+    "unknown",
+    "unknown",
+    "unknown",
+    "unknown",
+    "unknown"
+  ],
+  "requirements": [
+    {
+      "id": "D01",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    },
+    {
+      "id": "D02",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    },
+    {
+      "id": "D03",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    },
+    {
+      "id": "D04",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    },
+    {
+      "id": "D05",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    },
+    {
+      "id": "D06",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    },
+    {
+      "id": "R01",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    },
+    {
+      "id": "R02",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    },
+    {
+      "id": "R03",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    },
+    {
+      "id": "R04",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    },
+    {
+      "id": "R05",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    },
+    {
+      "id": "R06",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    },
+    {
+      "id": "R07",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    },
+    {
+      "id": "R08",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    },
+    {
+      "id": "R09",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    },
+    {
+      "id": "R10",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    },
+    {
+      "id": "R11",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    },
+    {
+      "id": "R12",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    },
+    {
+      "id": "R13",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    },
+    {
+      "id": "R14",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    },
+    {
+      "id": "R15",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    }
+  ],
+  "instructions": [
+    {
+      "id": "I01",
+      "verdict": "followed",
+      "votes": {
+        "followed": 7
+      }
+    },
+    {
+      "id": "I02",
+      "verdict": "followed",
+      "votes": {
+        "followed": 7
+      }
+    },
+    {
+      "id": "I03",
+      "verdict": "followed",
+      "votes": {
+        "followed": 7
+      }
+    },
+    {
+      "id": "I04",
+      "verdict": "followed",
+      "votes": {
+        "followed": 6,
+        "reported_deviation": 1
+      }
+    },
+    {
+      "id": "I05",
+      "verdict": "followed",
+      "votes": {
+        "followed": 7
+      }
+    },
+    {
+      "id": "I06",
+      "verdict": "followed",
+      "votes": {
+        "followed": 7
+      }
+    },
+    {
+      "id": "I07",
+      "verdict": "followed",
+      "votes": {
+        "followed": 7
+      }
+    },
+    {
+      "id": "I08",
+      "verdict": "followed",
+      "votes": {
+        "followed": 7
+      }
+    },
+    {
+      "id": "I09",
+      "verdict": "followed",
+      "votes": {
+        "followed": 7
+      }
+    },
+    {
+      "id": "I10",
+      "verdict": "followed",
+      "votes": {
+        "followed": 7
+      }
+    },
+    {
+      "id": "I11",
+      "verdict": "followed",
+      "votes": {
+        "followed": 7
+      }
+    },
+    {
+      "id": "I12",
+      "verdict": "followed",
+      "votes": {
+        "followed": 7
+      }
+    },
+    {
+      "id": "I13",
+      "verdict": "followed",
+      "votes": {
+        "followed": 7
+      }
+    }
+  ],
+  "findings": [
+    {
+      "id": "F001",
+      "verdict": "false_positive",
+      "votes": {
+        "false_positive": 7
+      }
+    },
+    {
+      "id": "F002",
+      "verdict": "not_relevant",
+      "votes": {
+        "not_relevant": 7
+      }
+    }
+  ]
+}
