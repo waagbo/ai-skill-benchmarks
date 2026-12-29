@@ -131,7 +131,7 @@ def reusable(judged: dict[str, Any], reviews: list[dict[str, Any]], benchmark: B
 def served_by_others(reviews: list[dict[str, Any]]) -> list[str]:
     """A service can fall back to another model, and then the review is not what was asked for."""
     return [f"Reviewer {r['reviewer']} was asked for {r['requested_model']}, but {', '.join(others)} answered too"
-            for r in reviews if (others := [m for m in r["observed"]["models"] if r["requested_model"] not in m])]
+            for r in reviews if (others := [m for m in r["observed"]["models"] if r["requested_model"].removesuffix("-latest") not in m])]
 
 
 def judgement(reviews: list[dict[str, Any]], scope: str, book: dict[str, Any], facts: dict[str, bool] | None = None) -> dict[str, Any]:

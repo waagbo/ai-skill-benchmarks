@@ -89,6 +89,8 @@ def test_another_model_version_gets_its_own_row(results):
     ("example", {"claude-other-1-0": 9}, "Other 1.0"),
     ("example", {}, "example"),
     ("example", {"something-else": 1}, "something-else"),
+    ("mistral-example-latest", {"mistral-example-9": 3}, "Mistral Example 9"),
+    ("deepseek-v9-1-example-2099", {"deepseek-v9-1-example-2099": 3}, "DeepSeek 9.1 Example"),
 ])
 def test_model_names_carry_the_version(requested, observed, name):
     assert config.served_model(requested, observed) == name

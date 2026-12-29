@@ -12,7 +12,7 @@ from pathlib import Path
 
 from .config import BenchError
 
-MODEL = re.compile(rb"claude-[a-z]+-\d[\w.-]*\w|(?:mistral|magistral|devstral|ministral)-[a-z0-9][\w.-]*\w|\b(?:sonnet|opus|haiku|fable)\b(?:[ -]\d+(?:\.\d+)*)?", re.I)
+MODEL = re.compile(rb"claude-[a-z]+-\d[\w.-]*\w|(?:mistral|magistral|devstral|ministral|deepseek)-[a-z0-9][\w.-]*\w|\b(?:sonnet|opus|haiku|fable)\b(?:[ -]\d+(?:\.\d+)*)?", re.I)
 PLACEHOLDER = re.compile(rb"@@model-\d+@@")
 LEFT_BEHIND = {"transcript.jsonl", "workspace.tar.gz"}  # too large, and not needed for the report
 

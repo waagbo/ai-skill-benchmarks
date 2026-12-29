@@ -139,8 +139,13 @@ def test_a_package_goes_there_and_back(tmp_path, monkeypatch, capsys):
     assert "2 more are made in another environment" in capsys.readouterr().out and read_json(run / "judgement.json")["basis"] != smoke.review_basis()
 
     service(monkeypatch, [(mistral.FINISH, content(6))])
+    task = read_json(package / "review.json")  # numbers from another panel, and a review that nobody asked for any more
+    write_json(package / "review.json", {**task, "seats": [{**s, "reviewer": s["reviewer"] + 7} for s in task["seats"]]})
+    write_json(package / "reviewer-8.json", {**old[0], "reviewer": 8, "requested_model": "third"})
     assert cli.main(["make-reviews", "--folder", str(out)]) == cli.main(["import-reviews", "-b", smoke.id, "--folder", str(out)]) == cli.main(["judge", "-b", smoke.id]) == 0
     result = read_json(run / "judgement.json")
     assert (result["basis"], result["scores"]["security"]["scores"], result["scores"]["security"]["score"]) == (smoke.review_basis(), [9, 9, 9, 6, 6], 8.0)
     assert [(g["model"], g["count"]) for g in result["reviewers"]] == [("m", 3), ("other", 2)]
+    assert sorted(f.name for f in (run / "reviews").iterdir()) == [f"reviewer-{n}.json" for n in range(1, 6)]
+    assert packages.collect(smoke, out) == []  # a second time adds nothing
     assert mistral.invalid(content(6), judge.review_schema("run", criteria())) == "" and packages.make(out) == []
