@@ -4,13 +4,22 @@
     "model": "sonnet",
     "effort": "low"
   },
-  "reviewer": {
-    "comment": "Keep these fixed for all candidates in a comparison. The report refuses to mix reviewer settings.",
-    "model": "opus",
-    "effort": "high",
-    "count": 5,
-    "max_budget_usd": 8
-  },
+  "reviewers": [
+    {
+      "comment": "Keep the reviewers fixed for all candidates in a comparison. The report refuses to mix reviewer settings.",
+      "model": "opus",
+      "effort": "high",
+      "count": 5,
+      "max_budget_usd": 8
+    },
+    {
+      "comment": "A second model, so that not every reviewer has the same blind spots.",
+      "model": "fable",
+      "effort": "high",
+      "count": 2,
+      "max_budget_usd": 8
+    }
+  ],
   "developer_model": {
     "comment": "The simulated developer answers instantly, so developer time is modelled, not measured. Sources in docs/metrics.md.",
     "reading_wpm": 238,

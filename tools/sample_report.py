@@ -47,9 +47,9 @@ def main() -> None:
                         out = m in dropped
                         if out:
                             dropped.remove(m)
-                        rows["reviews"].append({**identity, "run_id": run_id, "criterion": c, "reviewer": r, "score": m, "counted": "no" if out else "yes"})
+                        rows["reviews"].append({**identity, "run_id": run_id, "criterion": c, "reviewer": r, "reviewed_by": f"{LARGE} High", "score": m, "counted": "no" if out else "yes"})
                 totals.append(overall({**scores, **measured, "repeatability": repeatability}, weights))
-                rows["runs"].append({**identity, "run_id": run_id, "overall": totals[-1], "ended": "completed", "checks_passed": min(19, round(12 + scores["requirements"] * 0.7)), "checks": 19, "served_model": model, "served_effort": effort, "reviewer": f"{LARGE} at high effort"})
+                rows["runs"].append({**identity, "run_id": run_id, "overall": totals[-1], "ended": "completed", "checks_passed": min(19, round(12 + scores["requirements"] * 0.7)), "checks": 19, "served_model": model, "served_effort": effort, "reviewer": f"5 × {LARGE} at high effort"})
             mean = {c: round(sum(v) / len(v), 2) for c, v in reviewed.items()}
             mean |= {"repeatability": repeatability, **measured}
             rows["leaderboard"].append({**identity, "overall": round(sum(totals) / len(totals), 1), "lowest_run": min(totals), "highest_run": max(totals), "runs": count, "status": "Complete" if count == 3 else "Provisional", **mean})

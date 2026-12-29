@@ -142,10 +142,12 @@ class Benchmark:
         own = tree_hash(self.dir, entries)
         return hashlib.sha256((own + first.fingerprint()).encode()).hexdigest()[:16] if (first := self.continues) else own
 
-    def review_basis(self) -> str:
-        """Hash of everything that a review depends on besides the submission. Scores with different bases are not comparable."""
-        reviewer = harness_config(self)["reviewer"]
-        settings = [reviewer["model"], reviewer["effort"], reviewer["count"], self.manifest.get("skip_criteria", [])]
+    def review_basis(self, reviewers: list[dict[str, Any]] | None = None) -> str:
+        """Hash of everything that a review depends on besides the submission. Scores with different bases are not comparable.
+
+        With 'reviewers', the basis that these would have had under the present criteria and checks."""
+        groups = [[r["model"], r["effort"], r["count"]] for r in reviewers or harness_config(self)["reviewers"]]
+        settings = [*(groups[0] if len(groups) == 1 else groups), self.manifest.get("skip_criteria", [])]
         parts = [tree_hash(self.dir, ["requirements.json", "instructions.json", "acceptance"]), tree_hash(SKILLS / "benchmark-review"), json.dumps(settings)]
         return hashlib.sha256("\0".join(parts).encode()).hexdigest()[:16]
 
@@ -276,7 +278,7 @@ def harness_config(benchmark: Benchmark | None = None) -> dict[str, Any]:
     """config/harness.json, with the overrides from benchmark.json if there are any."""
     config = read_json(CONFIG / "harness.json")
     for section, values in (benchmark.manifest.get("harness", {}) if benchmark else {}).items():
-        config[section] = {**config[section], **values}
+        config[section] = {**config[section], **values} if isinstance(values, dict) else values
     return config
 
 

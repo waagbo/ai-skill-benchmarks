@@ -1,4 +1,4 @@
-"""Five independent blind reviews and Olympic scoring."""
+"""Independent blind reviews and Olympic scoring."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from typing import Any
 
 from claude_agent_sdk import AssistantMessage, ClaudeAgentOptions, HookMatcher, ResultMessage, query
 
-from .config import MAX_MESSAGE_BYTES, ROOT, SKILLS, BenchError
+from .config import MAX_MESSAGE_BYTES, ROOT, SKILLS, BenchError, Benchmark
 from .scoring import olympic
 
 READ_ONLY = ["Read", "Grep", "Glob"]
@@ -87,12 +87,41 @@ def _invalid(result: dict[str, Any]) -> str:
     return f"scores outside 1 to 10: {outside}" if outside else ""
 
 
-async def panel(bundle: Path, scope: str, config: dict[str, Any], book: dict[str, Any]) -> list[dict[str, Any]]:
-    """The reviewers work at the same time, each in its own session, so none can see or anchor on another."""
+async def panel(bundle: Path, scope: str, reviewers: list[dict[str, Any]], book: dict[str, Any], kept: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The reviewers work at the same time, each in its own session, so none can see or anchor on another.
+
+    A review in 'kept' is used again, if it has the model and the effort of a seat on the panel."""
+    kept, seats = list(kept), [r for r in reviewers for _ in range(r["count"])]
+
+    async def seat(number: int, config: dict[str, Any], known: dict[str, Any] | None) -> dict[str, Any]:
+        return {**known, "reviewer": number} if known else await review(bundle, scope, number, config, book)
+
+    def known(config: dict[str, Any]) -> dict[str, Any] | None:
+        found = next((r for r in kept if (r["requested_model"], r["requested_effort"]) == (config["model"], config["effort"])), None)
+        if found:
+            kept.remove(found)
+        return found
+
     try:
-        return list(await asyncio.gather(*(review(bundle, scope, n + 1, config, book) for n in range(config["count"]))))
+        return list(await asyncio.gather(*[seat(n, c, known(c)) for n, c in enumerate(seats, 1)]))
     finally:
         shutil.rmtree(bundle, ignore_errors=True)
+
+
+def reviewers_of(judged: dict[str, Any]) -> list[dict[str, Any]]:
+    """Who made a judgement. Older ones know only one kind of reviewer."""
+    return judged.get("reviewers") or [judged["reviewer"]]
+
+
+def reusable(judged: dict[str, Any], reviews: list[dict[str, Any]], benchmark: Benchmark) -> list[dict[str, Any]]:
+    """Reviews made with the present criteria and checks. Another panel is no reason to throw them away."""
+    return reviews if judged["basis"] == benchmark.review_basis(reviewers_of(judged)) else []
+
+
+def served_by_others(reviews: list[dict[str, Any]]) -> list[str]:
+    """A service can fall back to another model, and then the review is not what was asked for."""
+    return [f"Reviewer {r['reviewer']} was asked for {r['requested_model']}, but {', '.join(others)} answered too"
+            for r in reviews if (others := [m for m in r["observed"]["models"] if r["requested_model"] not in m])]
 
 
 def judgement(reviews: list[dict[str, Any]], scope: str, book: dict[str, Any], facts: dict[str, bool] | None = None) -> dict[str, Any]:
@@ -106,7 +135,7 @@ def judgement(reviews: list[dict[str, Any]], scope: str, book: dict[str, Any], f
         scores[criterion["id"]] = result
     combined = {
         "criteria_version": book["version"],
-        "reviewer": {"model": reviews[0]["requested_model"], "effort": reviews[0]["requested_effort"], "count": len(reviews)},
+        "reviewers": [{"model": m, "effort": e, "count": n} for (m, e), n in Counter((r["requested_model"], r["requested_effort"]) for r in reviews).items()],
         "observed": {"models": dict(sum((Counter(r["observed"]["models"]) for r in reviews), Counter())), "efforts": dict(sum((Counter(r["observed"]["efforts"]) for r in reviews), Counter()))},
         "cost_usd": round(sum(r["cost_usd"] or 0 for r in reviews), 4),
         "scores": scores,

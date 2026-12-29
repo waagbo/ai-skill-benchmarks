@@ -18,7 +18,7 @@ Ask Claude Code in this repository, for example: *"Benchmark my-skill against no
 | --- | --- |
 | `benchmark-orchestrator` | Runs the skills with a standardised human who always gives the same answers. Logs time, interruptions, questions and cost. Gives feedback on the test case |
 | `benchmark-review` | Sets the criteria and how to review |
-| `benchmark-judge` | Gets five blind reviews and drops the highest and the lowest score |
+| `benchmark-judge` | Gets blind reviews from two models and drops the highest and the lowest score |
 | `benchmark-report` | Creates a data artifact with an executive summary and a leaderboard |
 
 ## Run it yourself
