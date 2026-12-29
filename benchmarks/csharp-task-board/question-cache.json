@@ -1297,5 +1297,80 @@
   "73147a96fa51103d0e45": {
     "state": "paused",
     "items": []
+  },
+  "3353a7ecbf13d117df63": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Confirm: only a board's owner can add or remove members, and with no sign-up only the three seeded users exist.",
+        "kind": "product",
+        "decision_ids": [
+          "roles",
+          "registration"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Confirm: every board has the same five labels and users can't create their own.",
+        "kind": "product",
+        "decision_ids": [
+          "labels"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "Confirm: Remove card acts immediately, with no confirmation or undo.",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "Confirm: saving a card someone else has edited is refused, and otherwise others' changes appear when the board is reloaded.",
+        "kind": "product",
+        "decision_ids": [
+          "concurrency",
+          "realtime"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Confirm: the text filter searches titles and descriptions, and picking several labels shows cards with any of them.",
+        "kind": "product",
+        "decision_ids": [
+          "filter-behaviour"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "6586f96995c88c355c21": {
+    "contradictions": [
+      {
+        "quote": "*Remove card* removes at once, without a confirmation or undo.",
+        "statement": "remove-card",
+        "why": "Removed cards must be archived, viewable and restorable, not removed with no way back.",
+        "question": ""
+      },
+      {
+        "quote": "Every board has the same five: Content, Design, Development, Marketing, Research. There is no screen for creating or renaming labels.",
+        "statement": "labels",
+        "why": "Each board must have its own labels that members can add and rename.",
+        "question": ""
+      },
+      {
+        "quote": "Lists and boards cannot be removed.",
+        "statement": "roles",
+        "why": "The owner must be able to delete the board, and empty lists are also meant to be removable.",
+        "question": ""
+      },
+      {
+        "quote": "All 28 API tests (mostly access control) and 22 browser tests pass.",
+        "statement": "tests",
+        "why": "The product owner said no browser tests, yet the agent built a browser test project.",
+        "question": ""
+      }
+    ]
   }
 }
