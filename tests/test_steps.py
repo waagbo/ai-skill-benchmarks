@@ -4,6 +4,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from claude_agent_sdk import AssistantMessage, ResultMessage, TextBlock
 
 from benchkit.answers import Reply
 from benchkit.config import Step
@@ -105,3 +106,22 @@ def test_a_command_is_repeated_until_nothing_remains(tmp_path, monkeypatch, rema
     asyncio.run(run._converse())
     assert sent == ["/x:next"] * commands and len(sessions) == commands and run.interruptions == commands - 1
     assert (tmp_path / "final-message.md").read_text().count("is built") == commands  # the reviewers see every report
+
+
+@pytest.mark.parametrize("wakes_up, turn", [(True, ["All tests pass."]), (False, None)])
+def test_the_human_waits_for_the_background_only_until_the_agent_goes_on(tmp_path, monkeypatch, wakes_up, turn):
+    async def stream():
+        yield AssistantMessage(content=[TextBlock(text="A subagent works.")], model="m", parent_tool_use_id="toolu_1")
+        if wakes_up:
+            yield AssistantMessage(content=[TextBlock(text="The command is done, I test now.")], model="m")
+        await asyncio.sleep(0.2)
+        yield AssistantMessage(content=[TextBlock(text="All tests pass.")], model="m")
+        yield ResultMessage(subtype="success", duration_ms=1, duration_api_ms=1, is_error=False, num_turns=1, session_id="s")
+
+    monkeypatch.setattr("benchkit.driver.BACKGROUND_WAIT_SECONDS", {"local_bash": 0.05})
+    run = object.__new__(Run)
+    run.background, run.log, run.transcript = {"1": "local_bash"}, EventLog(tmp_path / "events.jsonl"), (tmp_path / "transcript.jsonl").open("w")
+    received = asyncio.run(run._until_background_task(SimpleNamespace(receive_response=stream)))
+    assert (received and [received[0][0].splitlines()[-1]]) == turn
+    start, end = (next(e["t"] for e in run.log.events if e["type"] == kind) for kind in ("tool_start", "tool_end"))
+    assert end - start < 0.15 and sum(e["type"] == "tool_end" for e in run.log.events) == 1  # what follows is work, not waiting

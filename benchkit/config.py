@@ -173,16 +173,12 @@ class Step:
     report: bool = False  # the work is finished after this step, and its closing message is the report on it
     snapshot: str | None = None  # the state after this step is also recorded as a run of this candidate
     setup: bool = False  # comes before the task, so most of its questions are about the skill and not about the application
+    planning: bool = False  # comes before the step that does the work. Then "go ahead" must not sound like the order to build everything
     repeat: str | None = None  # the human types the same command again, in a fresh session, for as long as this is true
 
     @property
     def last(self) -> bool:
         return self.next_command is None
-
-    @property
-    def planning(self) -> bool:
-        """Comes before the work itself. Then "go ahead" must not sound like the order to build everything."""
-        return not self.last and not self.report and not self.repeat
 
 
 @dataclass(frozen=True)
@@ -221,12 +217,13 @@ class Candidate:
             steps = [{k: v for k, v in s.items() if k != "snapshot"} for s in steps if not s.get("once")]
         commands = [s["prompt"].replace("{task}", "").strip() for s in steps]
         start = next(n for n, s in enumerate(steps) if "{task}" in s["prompt"])
+        work = next((n for n, s in enumerate(steps) if s.get("report") or s.get("repeat")), len(steps) - 1)
         sessions: list[list[Step]] = []
         for n, s in enumerate(steps):
             if n == 0 or s.get("fresh_session"):
                 sessions.append([])
             sessions[-1].append(Step(s["prompt"].replace("{task}", task), commands[n], s.get("done", "the agent reports that this step is complete"), commands[n + 1] if n + 1 < len(steps) else None,
-                                     s.get("approval", False), s.get("report", False), s.get("snapshot"), n < start, s.get("repeat")))
+                                     s.get("approval", False), s.get("report", False), s.get("snapshot"), n < start, n < work, s.get("repeat")))
         return sessions
 
     @property
