@@ -18,7 +18,7 @@ say "Close the way to the local network"
 cat > /usr/local/sbin/bench-firewall <<'F'
 #!/usr/bin/env bash
 set -e
-out=$(ip route show default | awk '{print $5; exit}')
+read -r gateway out < <(ip route show default | awk '{print $3, $5; exit}')
 for chain in OUTPUT DOCKER-USER; do
   iptables -N BENCH-LAN 2>/dev/null || iptables -F BENCH-LAN
   iptables -D "$chain" -o "$out" -j BENCH-LAN 2>/dev/null || true
@@ -26,6 +26,7 @@ for chain in OUTPUT DOCKER-USER; do
 done
 iptables -A BENCH-LAN -m conntrack --ctstate RELATED,ESTABLISHED -j RETURN
 iptables -A BENCH-LAN -p udp --dport 67 -j RETURN
+for protocol in udp tcp; do iptables -A BENCH-LAN -d "$gateway" -p "$protocol" --dport 53 -j RETURN; done  # names
 for net in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16; do iptables -A BENCH-LAN -d "$net" -j REJECT; done
 F
 chmod +x /usr/local/sbin/bench-firewall
