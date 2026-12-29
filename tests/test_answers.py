@@ -182,7 +182,7 @@ def test_the_matcher_knows_that_the_agent_sets_up_its_tools(benchmark):
 def test_the_setup_ends_with_the_task():
     steps = [s for session in Candidate.load("matt-pocock-retro", "m", None).sessions("T") for s in session]
     assert [s.setup for s in steps] == [True] + [False] * 6
-    assert [s.planning for s in steps] == [True] * 4 + [False] + [True, False]  # the build is the fifth, then the retrospective
+    assert [s.planning for s in steps] == [True] * 4 + [False] * 3  # the build is the fifth. The code that is there during the retrospective is no sign of an early start
 
 
 @pytest.mark.parametrize("asked", [item([], kind="approval"), item(["remove-card"])])
