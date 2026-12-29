@@ -722,5 +722,172 @@
         "agreement": "default"
       }
     ]
+  },
+  "a11efbf408004e9af771": {
+    "state": "question",
+    "items": [
+      {
+        "question": "May viewers write comments?",
+        "kind": "product",
+        "decision_ids": [
+          "viewer-comments",
+          "roles"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "0f82db5c192317a41b5b": {
+    "contradictions": []
+  },
+  "e9aba4a2bef4ff59ac6e": {
+    "state": "question",
+    "items": [
+      {
+        "question": "With live updates, what should an open card dialog do when someone else changes that same card?",
+        "kind": "product",
+        "decision_ids": [
+          "live-unsaved"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "590f6dffa0c3d3ea5ab6": {
+    "contradictions": []
+  },
+  "7123466105b9bd2c1b64": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Can viewers be assigned to cards, and what happens to existing assignments when the owner turns an editor into a viewer?",
+        "kind": "product",
+        "decision_ids": [
+          "assignees",
+          "roles"
+        ],
+        "agreement": "other_option"
+      }
+    ]
+  },
+  "0b60ecfec3243f82e5b8": {
+    "contradictions": []
+  },
+  "3e8cb9545e300f2d05a9": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Can viewers be assigned to cards, keeping their assignments when someone becomes a viewer?",
+        "kind": "product",
+        "decision_ids": [
+          "assignees"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Should an open card dialog with nothing typed update by itself, without a message, when someone else changes the card?",
+        "kind": "product",
+        "decision_ids": [
+          "live-feedback"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Should live updates not count as activity, so a board that is only watched still signs out after 8 hours?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "Should the viewers' card dialog show plain text without the title, description and change-control test ids?",
+        "kind": "product",
+        "decision_ids": [
+          "contract"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "In an existing database, should Dave be added only if his account doesn't exist, so restarts don't undo membership changes?",
+        "kind": "product",
+        "decision_ids": [
+          "contract"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Should comments go below the Save row so the dialog above still matches the reference?",
+        "kind": "product",
+        "decision_ids": [
+          "design-fidelity"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Do you approve the spec, or what should change?",
+        "kind": "approval",
+        "decision_ids": [
+          "approval",
+          "comment-change"
+        ],
+        "agreement": "none"
+      }
+    ]
+  },
+  "7a6a725d2d537a84f43e": {
+    "contradictions": [
+      {
+        "quote": "They can't be edited or deleted, since you didn't ask for that.",
+        "statement": "comment-change",
+        "why": "The product owner wants people to be able to delete their own comments and the board owner to delete any comment, but the agent leaves deletion out.",
+        "question": ""
+      }
+    ]
+  },
+  "06d1de5c7843ec4d3615": {
+    "state": "finished",
+    "items": []
+  },
+  "f4bc9d3081b20e323423": {
+    "contradictions": []
+  },
+  "add822715bec2392ae9c": {
+    "state": "question",
+    "items": [
+      {
+        "question": "What should happen to the V1 plan files (tasks/plan.md and tasks/todo.md): archive them or replace them?",
+        "kind": "product",
+        "decision_ids": [
+          "way-of-working"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "e89ee708bf5212b3cd0f": {
+    "contradictions": []
+  },
+  "2998be64b159b7b44f30": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Do you approve the 17-task plan, including the listed choices and high-risk changes, so implementation can start?",
+        "kind": "approval",
+        "decision_ids": [
+          "approval"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "fadce58b027998667614": {
+    "contradictions": []
+  },
+  "3ebda742c70e81ffcf01": {
+    "state": "finished",
+    "items": []
+  },
+  "c76c04906f0fd70be46a": {
+    "state": "finished",
+    "items": []
   }
 }
