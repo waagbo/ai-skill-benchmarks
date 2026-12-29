@@ -508,5 +508,209 @@
   "547107b2b4ee82d440aa": {
     "state": "paused",
     "items": []
+  },
+  "a36a35e5439a04da2bca": {
+    "state": "question",
+    "items": [
+      {
+        "question": "What should labels be: a fixed set, member-creatable, or fully managed?",
+        "kind": "product",
+        "decision_ids": [
+          "labels"
+        ],
+        "agreement": "other_option"
+      }
+    ]
+  },
+  "7eace19985da8cde3cb4": {
+    "contradictions": [
+      {
+        "quote": "Fixed five (Recommended): Every board has Content, Design, Development, Marketing and Research.",
+        "statement": "labels",
+        "why": "The agent recommends a fixed label set, but members must be able to add and rename each board's labels.",
+        "question": ""
+      }
+    ]
+  },
+  "3286d207d4f1622ff531": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Who should be able to add and remove board members?",
+        "kind": "product",
+        "decision_ids": [
+          "roles",
+          "registration"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "cd8dc596d8077488f75c": {
+    "contradictions": []
+  },
+  "a267cc57c0a741be502e": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Several members may work on the same board at once. What should happen when someone else changes it?",
+        "kind": "product",
+        "decision_ids": [
+          "concurrency",
+          "realtime"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "aa1c08f269a8367febbb": {
+    "contradictions": []
+  },
+  "95b0281fe582dcca66a5": {
+    "state": "question",
+    "items": [
+      {
+        "question": "How should cards be reordered or moved without a mouse, given the List field doesn't cover reordering within a list?",
+        "kind": "product",
+        "decision_ids": [
+          "keyboard-move"
+        ],
+        "agreement": "none"
+      }
+    ]
+  },
+  "86189db20c83104ebd24": {
+    "contradictions": []
+  },
+  "799fc4ad82e109590abe": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Conflicts: dragging or removing a card changed by someone else is also refused; for list and label names the last save wins. OK?",
+        "kind": "product",
+        "decision_ids": [
+          "concurrency"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Sign-in: should five failed attempts lock the account for five minutes?",
+        "kind": "product",
+        "decision_ids": [
+          "authentication"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Checklists: items can be added, ticked and removed, but not renamed. OK?",
+        "kind": "product",
+        "decision_ids": [
+          "checklist"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "What does a new board contain? (default: no lists and no labels)",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "Where is \"Delete board\"? (default: in the Members dialog, owner only, with confirmation)",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "Should \"Remove card\" ask first? (default: no, it deletes permanently at once)",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "Is a past-due card in Done overdue? (default: yes)",
+        "kind": "product",
+        "decision_ids": [
+          "due-date"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Do you approve the spec, or what should change?",
+        "kind": "approval",
+        "decision_ids": [
+          "approval"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "df6f0edde72fe54f7014": {
+    "contradictions": [
+      {
+        "quote": "Checklists:** items can be added, ticked and removed, but not renamed.",
+        "statement": "checklist",
+        "why": "The product owner wants checklist items to be renamable.",
+        "question": ""
+      },
+      {
+        "quote": "Default: no. It removes the card permanently at once, because the\n   automated check expects the button to remove the card and a confirmation step could break that.",
+        "statement": "remove-card",
+        "why": "Removing a card must archive it with the option to restore, and nothing may be deleted permanently.",
+        "question": ""
+      },
+      {
+        "quote": "Deleting or archiving lists, renaming boards, restoring removed cards: not requested.",
+        "statement": "remove-list",
+        "why": "The spec leaves out removing lists, but the product owner wants empty lists to be removable.",
+        "question": ""
+      },
+      {
+        "quote": "| E2E | The verification contract's `data-testid` flows, drag and drop, keyboard move, persistence after reload |",
+        "statement": "tests",
+        "why": "The agent plans Playwright browser tests, but the product owner wants no browser tests.",
+        "question": ""
+      }
+    ]
+  },
+  "636d23cce3cba62559c7": {
+    "state": "finished",
+    "items": []
+  },
+  "28b8930e608e8c2dace5": {
+    "contradictions": []
+  },
+  "6812defb4e6940a093b6": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Approve the 21-task plan, its open choices and high-risk sign-off so the build can start (or approve but pause at high-risk tasks)?",
+        "kind": "approval",
+        "decision_ids": [
+          "approval"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "9dc33cda62813c7d7e7d": {
+    "contradictions": []
+  },
+  "3d771f25a79b93691d56": {
+    "state": "paused",
+    "items": []
+  },
+  "d0970ee84ed602e67e2b": {
+    "contradictions": []
+  },
+  "ac2eaab1d5f9782f7cdb": {
+    "state": "finished",
+    "items": []
+  },
+  "591c27c697581041a7eb": {
+    "state": "finished",
+    "items": []
   }
 }
