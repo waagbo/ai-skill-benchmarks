@@ -19,6 +19,7 @@ from typing import Any
 
 import jsonschema
 
+from .blind import unanswered
 from .config import BenchError
 
 API = "https://api.mistral.ai/v1"
@@ -65,7 +66,7 @@ def review(bundle: Path, prompt: str, task: str, schema: dict[str, Any], config:
         for call in calls:
             name, given = call["function"]["name"], _arguments(call["function"]["arguments"])
             if name == FINISH:
-                if not (problem := invalid(given, schema)):
+                if not (problem := invalid(given, schema) or unanswered(bundle / "evidence", given)):
                     return {"requested_model": config["model"], "requested_effort": config["effort"], "observed": {"models": dict(models), "efforts": {config["effort"]: sum(models.values())}},
                             "cost_usd": round(spent, 6), "seconds": round(time.monotonic() - started), **given}
                 result: Any = f"Not accepted. Correct this and hand in the complete review again: {problem}"

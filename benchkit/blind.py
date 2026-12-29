@@ -111,6 +111,16 @@ def bundle_candidate(benchmark: Benchmark, run_dirs: list[Path], similarity: dic
     return ident, folder
 
 
+def unanswered(folder: Path, given: dict[str, Any]) -> str:
+    """What the review of one run leaves out, although the review skill asks for a verdict on it. 'folder' holds the evidence."""
+    if not (folder / "requirements.json").exists():
+        return ""
+    entries = {n: read_json(folder / f"{n}.json") for n in ("requirements", "instructions")}
+    entries["findings"] = [f for f in read_json(folder / "static-analysis.json").get("findings", []) if f["category"] == "security"]
+    missing = [e["id"] for name, listed in entries.items() for e in listed if e["id"] not in {v["id"] for v in given[name]}]
+    return f"there is no verdict for {', '.join(missing)}" if missing else ""
+
+
 def answers_given(run_dir: Path) -> list[str]:
     events = [json.loads(line) for line in (run_dir / "events.jsonl").read_text(encoding="utf-8").splitlines()]
     return list(dict.fromkeys(q.get("rule", q["answer"]) for e in events if e["type"] == "interruption_answered" for q in e["questions"] if q["decision_ids"] and q["outcome"] != "approval"))

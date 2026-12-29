@@ -72,6 +72,18 @@ def test_a_review_is_corrected_before_it_counts(bundle, monkeypatch):
         mistral.review(bundle, "", "", schema, {**SEAT, "max_budget_usd": 0.002})
 
 
+def test_a_review_answers_every_entry(bundle, monkeypatch):
+    finding = lambda i, category: {"id": i, "category": category}
+    for name, entries in {"requirements": [{"id": "R01"}], "instructions": [{"id": "I01"}, {"id": "I02"}], "static-analysis": {"findings": [finding("F001", "security"), finding("F002", "quality")]}}.items():
+        write_json(bundle / "evidence" / f"{name}.json", entries)
+    verdict = lambda i, v: {"id": i, "verdict": v, "note": ""}
+    part = content(8) | {"requirements": [verdict("R01", "met")], "instructions": [verdict("I02", "followed")]}
+    whole = part | {"instructions": [verdict("I01", "followed"), verdict("I02", "followed")], "findings": [verdict("F001", "false_positive")]}
+    sent = service(monkeypatch, [(mistral.FINISH, part)], [(mistral.FINISH, whole)])
+    assert mistral.review(bundle, "", "", judge.review_schema("run", criteria()), SEAT)["findings"] == whole["findings"]
+    assert sent[-1]["messages"][-1]["content"].endswith("there is no verdict for I01, F001")
+
+
 def test_a_passing_error_of_the_service_is_tried_again(monkeypatch):
     monkeypatch.setattr(mistral.time, "sleep", lambda _: None)
     answers = []
@@ -158,7 +170,7 @@ def test_a_package_goes_there_and_back(tmp_path, monkeypatch, capsys):
     assert cli.main(["judge", "-b", smoke.id]) == 0  # the seats of the other service stay empty
     assert "2 more are made in another environment" in capsys.readouterr().out and read_json(run / "judgement.json")["basis"] != smoke.review_basis()
 
-    service(monkeypatch, [(mistral.FINISH, content(6))])
+    service(monkeypatch, [(mistral.FINISH, content(6) | {"requirements": [{"id": r["id"], "verdict": "met", "note": ""} for r in smoke.requirements()]})])
     task = read_json(package / "review.json")  # numbers from another panel, and a review that nobody asked for any more
     write_json(package / "review.json", {**task, "seats": [{**s, "reviewer": s["reviewer"] + 7} for s in task["seats"]]})
     write_json(package / "reviewer-8.json", {**old[0], "reviewer": 8, "requested_model": "third"})

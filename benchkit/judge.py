@@ -12,6 +12,7 @@ from typing import Any
 
 from claude_agent_sdk import AssistantMessage, ClaudeAgentOptions, HookMatcher, ResultMessage, query
 
+from .blind import unanswered
 from .config import MAX_MESSAGE_BYTES, ROOT, SKILLS, BenchError, Benchmark
 from .scoring import olympic
 
@@ -74,7 +75,7 @@ async def review(bundle: Path, scope: str, number: int, config: dict[str, Any], 
             if isinstance(message, AssistantMessage):
                 models[message.model] += 1
             elif isinstance(message, ResultMessage):
-                if message.structured_output and not (problem := _invalid(message.structured_output)):
+                if message.structured_output and not (problem := _invalid(message.structured_output) or unanswered(bundle / "evidence", message.structured_output)):
                     return {"reviewer": number, "requested_model": config["model"], "requested_effort": config["effort"],
                             "observed": {"models": dict(models), "efforts": dict(efforts)}, "cost_usd": message.total_cost_usd,
                             "seconds": round(message.duration_ms / 1000), **message.structured_output}
