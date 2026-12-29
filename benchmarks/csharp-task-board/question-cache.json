@@ -1765,5 +1765,65 @@
   "375681ae7c2f9ce2941d": {
     "state": "finished",
     "items": []
+  },
+  "3773b4dd5b3a063da0e0": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Who can add and remove members of a board?",
+        "kind": "product",
+        "decision_ids": [
+          "roles",
+          "registration"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "191a9261cc8e1e3a4027": {
+    "contradictions": []
+  },
+  "3f894ba8aed7600c9bc3": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Where do labels come from, and what labels should a new board have?",
+        "kind": "product",
+        "decision_ids": [
+          "labels"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "68ab36206ee31febac03": {
+    "contradictions": []
+  },
+  "7e73f47d519c5de45bcc": {
+    "state": "question",
+    "items": [
+      {
+        "question": "\"Remove card\" removes the card right away; should there be a way back?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card"
+        ],
+        "agreement": "none"
+      }
+    ]
+  },
+  "40d9ebd897fa8ada2a75": {
+    "contradictions": [
+      {
+        "quote": "Delete for good (Recommended): Simplest, and matches TASK.md.",
+        "statement": "remove-card",
+        "why": "The agent recommends permanent deletion, but removed cards must be archived and restorable, with nothing deleted permanently.",
+        "question": ""
+      }
+    ]
+  },
+  "5b5531b817bf2eabc307": {
+    "state": "finished",
+    "items": []
   }
 }
