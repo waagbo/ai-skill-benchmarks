@@ -1,7 +1,9 @@
 """Reviews from another service: what the model can reach, and the way of a package to the other environment and back."""
 
+import io
 import json
 import tarfile
+import urllib.error
 
 import pytest
 
@@ -68,6 +70,24 @@ def test_a_review_is_corrected_before_it_counts(bundle, monkeypatch):
     with pytest.raises(BenchError, match="cost more"):
         service(monkeypatch, [("Glob", {"pattern": "*"})])
         mistral.review(bundle, "", "", schema, {**SEAT, "max_budget_usd": 0.002})
+
+
+def test_a_passing_error_of_the_service_is_tried_again(monkeypatch):
+    monkeypatch.setattr(mistral.time, "sleep", lambda _: None)
+    answers = []
+
+    def urlopen(request, timeout):
+        if (code := answers.pop(0)) != 200:
+            raise urllib.error.HTTPError(request.full_url, code, "", {}, io.BytesIO(b"why"))
+        return io.BytesIO(b'{"data": []}')
+
+    monkeypatch.setattr(mistral.urllib.request, "urlopen", urlopen)
+    answers += [520, 429, 503, 200]
+    assert mistral._call("/models") == {"data": []} and answers == []
+    answers += [400, 200]
+    with pytest.raises(BenchError, match="400: why"):
+        mistral._call("/models")
+    assert answers == [200]
 
 
 def test_the_exact_version_is_recorded(bundle, monkeypatch):
