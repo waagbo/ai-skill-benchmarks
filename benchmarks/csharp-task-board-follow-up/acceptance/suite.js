@@ -27,9 +27,10 @@ const PRICING = 'Design the pricing page';
   const alice = await session(), bob = await session(), dave = await session();
   const writes = []; // what alice's browser sent to change something
   const own = new Map([[bob, {}], [dave, {}]]); // the headers that identify the others
-  const IDENTITY = /^authorization$|xsrf|csrf|antiforgery|verificationtoken/i;
+  const IDENTITY = /^authorization$|xsrf|csrf|antiforgery|verificationtoken|^x-.*user/i;
+  const OWN_SESSION = /negotiate|\/(auth|sessions?)(\/|$)/; // a viewer may renew or end a session of their own
   let recording = false;
-  alice.on('request', r => { if (recording && r.method() !== 'GET' && r.url().startsWith(base) && !/negotiate/.test(r.url())) writes.push({ url: r.url(), method: r.method(), headers: r.headers(), data: r.postDataBuffer() }); });
+  alice.on('request', r => { if (recording && r.method() !== 'GET' && r.url().startsWith(base) && !OWN_SESSION.test(new URL(r.url()).pathname)) writes.push({ url: r.url(), method: r.method(), headers: r.headers(), data: r.postDataBuffer() }); });
   for (const [page, headers] of own) page.on('request', r => { for (const [k, v] of Object.entries(r.headers())) if (IDENTITY.test(k)) headers[k] = v; });
 
   const signedIn = await check('follow-up-login', 'Two editors and a viewer sign in and open the board', async () => {

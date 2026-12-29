@@ -2,6 +2,7 @@
 // Never copy this into a workspace: it would give away the solution.
 //
 //   node server.js <port> [fault,fault] [state-file]
+//   not a fault: names-user (requests also name the user, and the browser renews its session)
 //   faults: old (the version before the follow-up), no-live, lose-input, viewer-writes, viewer-controls, viewer-comments, xss, no-author, wrong-count, no-upgrade, demote
 const http = require('http');
 const fs = require('fs');
@@ -27,7 +28,7 @@ const body = req => new Promise(ok => { let s = ''; req.on('data', d => (s += d)
 
 const client = faults => {
   const $ = (s, r = document) => r.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
-  const api = async (path, method = 'GET', data) => { const r = await fetch('/api/' + path, { method, headers: { 'content-type': 'application/json' }, body: data && JSON.stringify(data) }); if (!r.ok) throw r; return r.json(); };
+  const api = async (path, method = 'GET', data) => { const r = await fetch('/api/' + path, { method, headers: { 'content-type': 'application/json', ...(faults.includes('names-user') && board && { 'x-user-id': board.me }) }, body: data && JSON.stringify(data) }); if (!r.ok) throw r; return r.json(); };
   const t = (name, tag, text = '', attributes = '') => `<${tag} data-testid="${name}" ${attributes}>${text}</${tag}>`;
   let board, open = null, source;
   const act = (name, run) => document.querySelectorAll(`[data-testid=${name}]`).forEach(e => (e.onclick = () => run(e)));
@@ -62,7 +63,7 @@ const client = faults => {
       document.body.insertAdjacentHTML('beforeend', t('card-dialog', 'div', t('card-dialog-title', 'input', '', `value="${esc(c.title)}" ${writes ? '' : 'readonly'}`) + t('card-dialog-description', 'textarea', esc(c.description))
         + `<div id="comments">${c.comments.map(line).join('')}</div>` + (writes || faults.includes('viewer-comments') ? t('comment-input', 'textarea') + t('comment-submit', 'button', 'Send') : '')
         + (writes ? t('card-dialog-list', 'select', board.lists.map(x => `<option value="${x.id}" ${x === l ? 'selected' : ''}>${esc(x.name)}</option>`).join('')) + t('card-dialog-save', 'button', 'Save') : '')));
-      act('comment-submit', async () => { const text = $('[data-testid=comment-input]').value; $('#comments').insertAdjacentHTML('beforeend', line([await api(url + '/comments', 'POST', { text }).then(r => r.author), text])); });
+      act('comment-submit', async () => { if (faults.includes('names-user')) await api('auth/renew', 'POST'); const text = $('[data-testid=comment-input]').value; $('#comments').insertAdjacentHTML('beforeend', line([await api(url + '/comments', 'POST', { text }).then(r => r.author), text])); });
       act('card-dialog-save', () => api(url, 'PUT', { title: $('[data-testid=card-dialog-title]').value, description: $('[data-testid=card-dialog-description]').value, list: +$('[data-testid=card-dialog-list]').value }).then(again));
     });
   };
@@ -81,6 +82,8 @@ http.createServer(async (req, res) => {
     return send(200, {}, { 'set-cookie': `sid=${sid}; HttpOnly; Path=/` });
   }
   if (!user) return send(401);
+  if ((req.headers['x-user-id'] ?? user) !== user) return send(409);
+  if (p[0] === 'auth') return send(200);
   if (p[0] === 'live') { res.writeHead(200, { 'content-type': 'text/event-stream' }); res.write('\n'); listeners.add(res); return req.on('close', () => listeners.delete(res)); }
   if (!p[1]) {
     if (req.method === 'POST') { boards.push({ id: next++, name: data.name, roles: { [user]: 'owner' }, lists: [] }); changed(user); }

@@ -10,6 +10,8 @@ const SUITE = {
   'no-live': ['live-card', 'live-move', 'live-comment'],
   'lose-input': ['live-unsaved'],
   'viewer-writes': ['viewer-api'],
+  'names-user': [], // not a fault
+  'names-user,viewer-writes': ['viewer-api'],
   'viewer-controls': ['viewer-controls', 'viewer-comments'],
   'viewer-comments': ['viewer-comments'],
   xss: ['comment-xss'],

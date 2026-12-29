@@ -1,7 +1,7 @@
 {
   "id": "csharp-task-board-follow-up",
   "name": "C# task board, follow-up",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "summary": "Comments, viewers and live updates for the finished task board of the same skill. Shows how well a skill prepares its own project for the next change.",
   "continues": "csharp-task-board",
   "workspace_files": ["FOLLOW-UP.md"],
