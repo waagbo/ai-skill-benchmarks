@@ -1,0 +1,16 @@
+{
+  "name": "bench-eslint",
+  "private": true,
+  "description": "The rules for TypeScript and JavaScript. Used on a copy of a submission, never shown to the agent.",
+  "dependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "eslint-plugin-no-unsanitized": "4.1.5",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "eslint-plugin-security": "4.2.1",
+    "eslint-plugin-sonarjs": "4.2.3",
+    "eslint-plugin-wc": "3.1.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.79.0"
+  }
+}

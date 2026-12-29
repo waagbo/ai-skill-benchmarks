@@ -1,10 +1,11 @@
 import contextlib
 import json
 import subprocess
+from argparse import Namespace
 
 import pytest
 
-from benchkit import blind, config, driver
+from benchkit import accept, blind, cli, config, driver
 from benchkit.config import BenchError, Benchmark, Candidate, archive, finished_runs
 
 
@@ -17,7 +18,7 @@ def world(tmp_path, monkeypatch):
     for ident, files, extra in (("first", ["TASK.md"], {}), ("second", ["FOLLOW-UP.md"], {"continues": "first"})):
         folder = config.BENCHMARKS / ident
         folder.mkdir()
-        (folder / "benchmark.json").write_text(json.dumps({"id": ident, "version": "1.0.0", "workspace_files": files, **extra}))
+        (folder / "benchmark.json").write_text(json.dumps({"id": ident, "version": "1.0.0", "workspace_files": files, "acceptance": {"requires": ["docker"]}, "analysis": {"profile": "dotnet"}, **extra}))
         (folder / files[0]).write_text(f"- The {ident} rule.\n")
         (folder / "prompt.md").write_text(f"Do the {ident} task")
         (folder / "answers.json").write_text(json.dumps({"persona": ident, "decisions": [{"id": "colour", "about": "Colour", "answer": ident}, {"id": f"only-{ident}", "about": "x", "answer": "x"}]}))
@@ -109,11 +110,23 @@ def test_the_reviewers_get_the_changes_without_the_origin(world, tmp_path):
 
 
 def test_two_runs_cannot_disturb_each_other(tmp_path, monkeypatch):
-    from benchkit import cli
-    monkeypatch.setattr(cli, "CACHE", tmp_path)
+    monkeypatch.setattr(cli, "LOCK", tmp_path / "lock")
     with cli.alone():
         with pytest.raises(BenchError):
             with cli.alone():
                 pass
     with cli.alone():
+        pass
+
+
+def test_nothing_is_tested_without_docker(world, monkeypatch, tmp_path):
+    """An application that cannot start its database must not count as a broken application."""
+    monkeypatch.setenv("DOCKER_HOST", f"unix://{tmp_path}/nobody")
+    with pytest.raises(BenchError, match="Docker does not answer"):
+        cli.cmd_evaluate(Namespace(benchmark="first", run=[], force=False))
+
+
+def test_a_test_case_without_docker_leaves_the_containers_of_others_alone(monkeypatch):
+    monkeypatch.setattr(accept, "_docker", lambda *a: pytest.fail(f"docker {a}"))
+    with accept.aspire_cleanup(Benchmark.load("web-component-table")):
         pass

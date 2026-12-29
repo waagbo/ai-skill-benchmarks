@@ -130,7 +130,7 @@
 
   <section id="method">
     <h2>Method</h2>
-    <p>Every submission gets {{REVIEWER}}. The highest and lowest score per criterion are dropped, and the rest is averaged. Reviewers do not see which skill or model made a submission, nor its time or cost. Repeatability is rated the same way, across all runs of a row. Time, questions and cost are measured by the harness.</p>
+    <p>Every submission is reviewed blind by {{REVIEWER}}. The highest and lowest score per criterion are dropped, and the rest is averaged. Reviewers do not see which skill or model made a submission, nor its time or cost. Repeatability is rated the same way, across all runs of a row. Time, questions and cost are measured by the harness.</p>
     <details>
       <summary>Weights and scales</summary>
       <div class="sb-cols"><ul>{{WEIGHTS}}</ul><ul>{{CURVES}}<li>Question accuracy: 1 at 0%, 10 at 100%</li><li>A metric without a value gives its weight to the others</li></ul></div>
@@ -239,7 +239,7 @@
       return el('div', { class: 'sb-row' }, el('span', {}, CRITERIA[c]),
         el('div', { style: 'padding-inline:8px' }, el('div', { class: 'sb-dots', style: `height:${tallest * 15 + 4}px` }, el('b', { style: `left:${at(score)}%` }), ...marks.map(r => {
           const n = (seen[r.score] = (seen[r.score] ?? -1) + 1);
-          return tip(el('i', { tabIndex: 0, role: 'img', class: r.counted === 'yes' ? '' : 'sb-out', style: `left:${at(r.score)}%;bottom:${n * 15 + 2}px;background:${dash.colors[0]}` }), `Reviewer ${r.reviewer}: ${r.score}${r.counted === 'yes' ? '' : ', not counted'}`);
+          return tip(el('i', { tabIndex: 0, role: 'img', class: r.counted === 'yes' ? '' : 'sb-out', style: `left:${at(r.score)}%;bottom:${n * 15 + 2}px;background:${dash.colors[0]}` }), `Reviewer ${r.reviewer} (${r.reviewed_by}): ${r.score}${r.counted === 'yes' ? '' : ', not counted'}`);
         }))),
         el('span', { class: 'sb-end' }, num(score)));
     }), el('div', { class: 'sb-row' }, el('span'), el('div', { class: 'sb-scale' }, el('span', {}, '1'), el('span', {}, '10')), el('span')));

@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import subprocess
 import tarfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -42,14 +43,19 @@ def write_json(path: Path, data: Any) -> None:
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
-def archive(workspace: Path, folder: Path) -> None:
+def archive(workspace: Path, folder: Path, as_committed: bool = False) -> None:
     """Keeps the source code with the results, because the workspace is a temporary folder.
 
-    The second archive also has the history, the git hooks and the files of the agent. A follow-up task goes on from there."""
+    The second archive also has the history, the git hooks and the files of the agent. A follow-up task goes on from there.
+    With 'as_committed', the first one leaves out what .gitignore leaves out, such as the output of a build in a folder of any name."""
     built = {"bin", "obj", "node_modules"}
-    for name, skip in (("submission", built | {".git"}), ("workspace", built)):
+    ignored: set[str] = set()
+    if as_committed:
+        listed = subprocess.run(["git", "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"], cwd=workspace, check=True, capture_output=True, text=True).stdout
+        ignored = {f"app/{name.rstrip('/')}" for name in listed.split("\0") if name}
+    for name, skip, left_out in (("submission", built | {".git"}, ignored), ("workspace", built, set())):
         with tarfile.open(folder / f"{name}.tar.gz", "w:gz") as target:
-            target.add(workspace, "app", filter=lambda f: None if skip & set(Path(f.name).parts) else f)
+            target.add(workspace, "app", filter=lambda f: None if skip & set(Path(f.name).parts) or f.name in left_out else f)
 
 
 def finished_runs(benchmark: "Benchmark", candidate: "Candidate") -> list[Path]:
@@ -64,17 +70,26 @@ def finished_runs(benchmark: "Benchmark", candidate: "Candidate") -> list[Path]:
 
 
 def submission(folder: Path) -> Path:
-    """The submission of a run: its workspace, or the archived copy if the workspace is gone."""
-    workspace, archive = Path(read_json(folder / "run.json")["workspace"]), folder / "submission.tar.gz"
-    if workspace.is_dir():
+    """The submission of a run: its workspace, or the archived copy if the workspace is gone or has output of a build in it."""
+    run, archive = read_json(folder / "run.json"), folder / "submission.tar.gz"
+    workspace = Path(run["workspace"])
+    if workspace.is_dir() and not run.get("as_committed"):
         return workspace
     if not archive.exists():
         raise BenchError(f"The submission of {folder.name} is gone: {workspace}")
     target = WORK / "restored" / folder.name
     if not target.exists():
         with tarfile.open(archive) as f:
-            f.extractall(target, filter="data")
+            f.extractall(target, filter=_only_inside)
     return target / "app"
+
+
+def _only_inside(member: tarfile.TarInfo, path: str) -> tarfile.TarInfo | None:
+    """Leaves out links that point outside the submission, instead of giving up."""
+    try:
+        return tarfile.data_filter(member, path)
+    except tarfile.FilterError:
+        return None
 
 
 def started_from(benchmark: "Benchmark", run: dict[str, Any]) -> Path | None:
@@ -127,10 +142,12 @@ class Benchmark:
         own = tree_hash(self.dir, entries)
         return hashlib.sha256((own + first.fingerprint()).encode()).hexdigest()[:16] if (first := self.continues) else own
 
-    def review_basis(self) -> str:
-        """Hash of everything that a review depends on besides the submission. Scores with different bases are not comparable."""
-        reviewer = harness_config(self)["reviewer"]
-        settings = [reviewer["model"], reviewer["effort"], reviewer["count"], self.manifest.get("skip_criteria", [])]
+    def review_basis(self, reviewers: list[dict[str, Any]] | None = None) -> str:
+        """Hash of everything that a review depends on besides the submission. Scores with different bases are not comparable.
+
+        With 'reviewers', the basis that these would have had under the present criteria and checks."""
+        groups = [[r["model"], r["effort"], r["count"]] for r in reviewers or harness_config(self)["reviewers"]]
+        settings = [*(groups[0] if len(groups) == 1 else groups), self.manifest.get("skip_criteria", [])]
         parts = [tree_hash(self.dir, ["requirements.json", "instructions.json", "acceptance"]), tree_hash(SKILLS / "benchmark-review"), json.dumps(settings)]
         return hashlib.sha256("\0".join(parts).encode()).hexdigest()[:16]
 
@@ -236,10 +253,13 @@ def candidate_key(skill_id: str, model: str, effort: str | None) -> str:
 
 
 def model_name(model: str) -> str:
-    """The family and the version: 'claude-<family>-4-2-20990101' becomes '<Family> 4.2'. Anything else stays as it is."""
+    """The family and the version: 'claude-<family>-4-2-20990101' becomes '<Family> 4.2'. The same for the models of other reviewers. Anything else stays as it is."""
     if m := re.search(r"claude-(?P<family>[a-z]+)-(?P<major>\d+)(?:-(?P<minor>\d{1,2}))?(?!\d)", model) \
             or re.search(r"claude-(?P<major>\d+)(?:-(?P<minor>\d{1,2}))?-(?P<family>[a-z]+)", model):
         return f"{m['family'].title()} {m['major']}" + (f".{m['minor']}" if m["minor"] else "")
+    if re.match(r"(mistral|deepseek)-", model):
+        name = re.sub(r"-\d{4,}$|-latest$|\bv(?=\d)", "", model)
+        return re.sub(r"(?<=\d)-(?=\d)", ".", name).replace("-", " ").title().replace("Deepseek", "DeepSeek")
     return model
 
 
@@ -247,7 +267,7 @@ def served_model(requested: str, observed: dict[str, int]) -> str:
     """The name, with its version, of the model that did the work. A short name such as an alias means another version over time.
 
     If a service fell back to another model for a part of the run, the requested one still names the run."""
-    names = [m for m in observed if requested.lower() in m.lower()] or list(observed) or [requested]
+    names = [m for m in observed if requested.lower().removesuffix("-latest") in m.lower()] or list(observed) or [requested]
     return model_name(names[0])
 
 
@@ -261,7 +281,7 @@ def harness_config(benchmark: Benchmark | None = None) -> dict[str, Any]:
     """config/harness.json, with the overrides from benchmark.json if there are any."""
     config = read_json(CONFIG / "harness.json")
     for section, values in (benchmark.manifest.get("harness", {}) if benchmark else {}).items():
-        config[section] = {**config[section], **values}
+        config[section] = {**config[section], **values} if isinstance(values, dict) else values
     return config
 
 

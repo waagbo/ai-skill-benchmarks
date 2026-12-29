@@ -284,7 +284,9 @@ class Run:
         }
         if self.start:
             record["started_from"] = self.start.name
-        archive(self.workspace, out)
+        # The output of an npm build can be in any folder, and reviewers should not have to read it.
+        record["as_committed"] = self.benchmark.manifest["analysis"]["profile"] == "web"
+        archive(self.workspace, out, record["as_committed"])
         write_json(out / "run.json", record)
         write_json(out / "metrics.json", metrics)
         return record

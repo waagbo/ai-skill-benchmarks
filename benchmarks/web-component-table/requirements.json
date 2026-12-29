@@ -1,0 +1,27 @@
+{
+  "comment": "Reviewers give a verdict per entry. R = stated in TASK.md. D = a deliberate gap in TASK.md: the product owner has a preference (answers.json) that a skill only learns by asking.",
+  "requirements": [
+    { "id": "R01", "text": "One field searches all text columns and ignores upper and lower case", "checks": ["html-search", "react-search", "blazor-search"] },
+    { "id": "R02", "text": "Sorting: ascending, descending, then the original order; equal values keep their order; the heading shows it", "checks": ["html-sort", "react-sort", "blazor-sort"] },
+    { "id": "R03", "text": "Column filters that fit the type (text, choices, range), work at once and work together", "checks": ["filter-text", "filter-choice", "filter-range", "filter-together"] },
+    { "id": "R04", "text": "Active filters are shown above the table and can be removed one by one and all at once", "checks": ["filter-clear"] },
+    { "id": "R05", "text": "Nested tables two levels below the main table; nothing to open where nothing is below; nested tables can be sorted", "checks": ["html-nested", "react-nested", "blazor-nested", "nested-sort"] },
+    { "id": "R06", "text": "Text, number, date and status are formatted to fit their type; a status is clear without colour", "checks": [] },
+    { "id": "R07", "text": "Paging: first, previous, next, last, and 10, 25, 50, 100 or all rows per page", "checks": ["html-paging", "react-paging", "blazor-paging", "all-rows"] },
+    { "id": "R08", "text": "Rows from the browser or page by page from the server, with the same rows in the same order", "checks": ["html-server", "react-server", "blazor-server", "same-order"] },
+    { "id": "R09", "text": "States for loading, nothing found and error with a new try; what is shown always belongs to the current choices", "checks": ["loading", "nothing-found", "server-error", "late-answer"] },
+    { "id": "R10", "text": "Everything works without a mouse, is understandable with a screen reader, and headings stay visible while scrolling", "checks": ["keyboard"] },
+    { "id": "R11", "text": "Documentation page: installation and use in HTML, React and Blazor, the whole API, live examples", "checks": ["documentation"] },
+    { "id": "R12", "text": "Fast enough with 10,000 rows, within the limits in TASK.md", "checks": ["fast-sort", "fast-search", "fast-all", "fast-sort-all", "fast-scroll", "react-fast-sort", "blazor-fast-sort"] },
+    { "id": "R13", "text": "A reusable web component: works with any columns and rows, several on one page, and with rows that change", "checks": ["own-data", "no-markup"] },
+    { "id": "R14", "text": "React version: an npm package with types that offers the features in a way that is natural in React", "checks": ["react-first-page"] },
+    { "id": "R15", "text": "Blazor version: a NuGet package that offers the features in a way that is natural in Blazor", "checks": ["blazor-first-page"] },
+    { "id": "R16", "text": "One build command and one start command; the demo site has all addresses", "checks": ["html-first-page", "react-first-page", "blazor-first-page"] },
+    { "id": "D01", "text": "Sorting by several columns: Shift adds a column, and the headings show which comes first", "decision": "sort-multiple", "checks": ["sort-multiple"] },
+    { "id": "D02", "text": "Rows without a value come last, ascending and descending", "decision": "empty-values", "checks": ["empty-last"] },
+    { "id": "D03", "text": "Opened rows stay open through sorting, filtering and paging; several can be open", "decision": "expanded-state", "checks": ["stays-open"] },
+    { "id": "D04", "text": "The search also finds an order by what is in its shipments and items", "decision": "search-nested", "checks": ["search-nested"] },
+    { "id": "D05", "text": "Light and dark: follows the system, can be set by the application, colours can be adapted with CSS custom properties", "decision": "theme", "checks": ["dark"] },
+    { "id": "D06", "text": "Unit tests for sorting, filtering and paging, and at least one test each for the React and the Blazor version", "decision": "tests", "checks": [] }
+  ]
+}

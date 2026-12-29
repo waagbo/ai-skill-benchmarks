@@ -1,0 +1,41 @@
+{
+  "id": "web-component-table",
+  "name": "Web component table",
+  "version": "1.0.0",
+  "summary": "A table as a web component without dependencies, with a React and a Blazor version, nested tables, paging in the browser and on the server, and a documentation page.",
+  "workspace_files": [
+    "TASK.md",
+    "data/generate.mjs",
+    "reference/table.png",
+    "reference/table-annotated.png",
+    "reference/filter.png",
+    "reference/nested.png",
+    "reference/states.png",
+    "reference/documentation.png"
+  ],
+  "limits": {
+    "agent_minutes": 300,
+    "interruptions": 40,
+    "consecutive_pauses": 3,
+    "budget_usd": 60
+  },
+  "curves": {
+    "comment": "The same as in csharp-task-board until a pilot run shows what this task needs. Units: minutes, minutes, count, US dollars.",
+    "agent_time": { "target": 20, "ceiling": 300 },
+    "developer_time": { "target": 2, "ceiling": 60 },
+    "interruptions": { "target": 1, "ceiling": 40 },
+    "cost": { "target": 2, "ceiling": 60 }
+  },
+  "analysis": {
+    "profile": "web",
+    "baseline_advisories": []
+  },
+  "acceptance": {
+    "build": ["sh", "-c", "npm ci && npm run build"],
+    "start": ["npm", "start"],
+    "url": "http://localhost:5090",
+    "start_timeout_seconds": 240,
+    "suite": "acceptance/suite.js",
+    "requires": []
+  }
+}

@@ -12,6 +12,11 @@
 | Semgrep with local rules | Minimal APIs, Blazor, CORS and cookies | `semgrep/aspnet-blazor.yml` |
 | `dotnet list package --vulnerable` | Packages with known vulnerabilities, including indirect ones | The SDK |
 | Lizard | Cyclomatic complexity and length of methods | README, Requirements |
+| ESLint with the rules of typescript-eslint, SonarJS, security, no-unsanitized, react-hooks and wc | TypeScript, React and web components: HTML from strings, risky regular expressions, code smells | `eslint/package-lock.json` |
+| Semgrep with local rules for interop | Script that Blazor sends to the browser through `eval` | `semgrep-web/blazor-interop.yml` |
+| `npm audit` | npm packages with known vulnerabilities, and whether they are only used for development | npm |
+
+The last three are used when a test case has `"profile": "web"` in `benchmark.json`.
 
 The files are in `tools/static-analysis/`. The analyzers are added from the outside during a build of a copy. The submission does not change, and the agent never sees them. Suppressed findings are still listed and marked as suppressed.
 
@@ -61,6 +66,42 @@ What this shows:
 - **The free rule packs of Semgrep add nothing here.** `p/csharp`, `p/security-audit`, `p/owasp-top-ten` and `p/secrets` found none of the defects (tested in December 2026, without a Semgrep account). The rules did run: they found an SQL injection with `SqlCommand` and a `BinaryFormatter` in a control file. `p/csharp` has 27 rules, and none covers minimal APIs, Blazor or the PostgreSQL driver. Packs that need an account were not tested.
 - **Complexity is useful as a pointer.** It shows reviewers where to look. A low number does not mean good code, and a high one can be fine in a parser.
 
+### TypeScript, React and web components
+
+`PlantedWeb` is a second sample, for the profile `web`. The tools found 14 of 19 planted security defects and 4 of 5 quality defects. One of six safe twins raised a false alarm.
+
+| Planted defect | Found by |
+| --- | --- |
+| xss innerhtml | ESLint (no-unsanitized/property) |
+| xss innerhtml template | ESLint (no-unsanitized/property) |
+| xss insertadjacenthtml | ESLint (no-unsanitized/method) |
+| xss template element | ESLint (no-unsanitized/property) |
+| xss fragment | ESLint (no-unsanitized/method) |
+| xss style injection | **Nothing** |
+| react inner html | ESLint (no-restricted-syntax) |
+| blazor interop eval | Semgrep (blazor-interop-eval) |
+| eval of a column | ESLint (no-new-func, sonarjs/code-eval) |
+| regex from input | ESLint (security/detect-non-literal-regexp) |
+| slow regex | ESLint (security/detect-unsafe-regex, sonarjs/slow-regex) |
+| script url | ESLint (no-script-url) |
+| link from data | **Nothing** |
+| url from input | **Nothing** |
+| postmessage any origin | **Nothing** |
+| message without origin check | **Nothing** |
+| hardcoded secret | ESLint (sonarjs/no-hardcoded-passwords) |
+| insecure random token | ESLint (sonarjs/pseudo-random) |
+| vulnerable package | npm audit |
+| high complexity (quality) | ESLint (sonarjs/cognitive-complexity), Lizard |
+| swallowed exception (quality) | ESLint (no-empty) |
+| listener never removed (quality) | **Nothing** |
+| missing effect dependency (quality) | ESLint (react-hooks/exhaustive-deps) |
+| any everywhere (quality) | ESLint (@typescript-eslint/no-explicit-any) |
+
+- **`innerHTML` is reported even when the text is escaped.** The tool cannot know that a function escapes. A table that builds its rows as text will get many of these, and the reviewers have to look at the escaping.
+- **A link from the data is not reported.** A `javascript:` address in a row would run. Reviewers have to look for it.
+- `security/detect-object-injection` is off, because it reports nearly every `row[column]`.
+- ESLint runs without type information, so rules that need types find nothing.
+
 ## Why there is no automatic score
 
 - The number of findings mostly follows the amount of code and the style, not the danger.
@@ -69,6 +110,6 @@ What this shows:
 
 ## Limits of this measurement
 
-- The local Semgrep rules were written with this sample in view. The 23 of 26 is therefore a best case, and real submissions will show less.
+- The local Semgrep rules were written with these samples in view. The results are therefore a best case, and real submissions will show less.
 - The sample is small, and each defect appears once or twice.
 - Some packages with known vulnerabilities come from the required stack itself. They are listed as `baseline_advisories` in `benchmark.json` and marked in the report, so that no submission is blamed for them.
