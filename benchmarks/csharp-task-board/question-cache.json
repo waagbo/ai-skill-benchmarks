@@ -1825,5 +1825,441 @@
   "5b5531b817bf2eabc307": {
     "state": "finished",
     "items": []
+  },
+  "24f7f1407f7b6f9fb086": {
+    "state": "question",
+    "items": [
+      {
+        "question": "What should \"Add a label\" in the card dialog offer: a fixed set, pick or create, or full label management?",
+        "kind": "product",
+        "decision_ids": [
+          "labels"
+        ],
+        "agreement": "other_option"
+      }
+    ]
+  },
+  "ed52cb9cc2fc257849eb": {
+    "contradictions": [
+      {
+        "quote": "Fixed set of five (Recommended): Every board, including new ones, has these five.",
+        "statement": "labels",
+        "why": "The agent recommends a fixed set of labels, but members must be able to add and rename labels on each board.",
+        "question": ""
+      }
+    ]
+  },
+  "40c92da8bfc3939ad144": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Who can add and remove members of a board?",
+        "kind": "product",
+        "decision_ids": [
+          "roles",
+          "registration"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "0fc8a91407985556ce60": {
+    "contradictions": []
+  },
+  "67527c8da6de2c5a6c17": {
+    "state": "question",
+    "items": [
+      {
+        "question": "When two people have the same board open, should one see the other's changes without reloading the page?",
+        "kind": "product",
+        "decision_ids": [
+          "realtime",
+          "concurrency"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "c6d385b678e406b50c4e": {
+    "contradictions": []
+  },
+  "aaa7bdaf05772b7781cf": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Where must dragging cards work: desktop mouse only, or mouse and touch?",
+        "kind": "product",
+        "decision_ids": [
+          "responsive",
+          "keyboard-move"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "3e41ea5d338bfffb900d": {
+    "contradictions": []
+  },
+  "08a9e38db6c4f6ee8b6d": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Which labels does a new board start with?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "Should \"Remove card\" ask for confirmation? (default: no, it deletes permanently at once)",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "What happens after creating a board?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "Can checklist item text be edited?",
+        "kind": "product",
+        "decision_ids": [
+          "checklist"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "What does the text filter search?",
+        "kind": "product",
+        "decision_ids": [
+          "filter-behaviour"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "With several labels selected, which cards show?",
+        "kind": "product",
+        "decision_ids": [
+          "filter-behaviour"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "The spec leaves out deleting or recolouring labels; do you want either?",
+        "kind": "product",
+        "decision_ids": [
+          "labels"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Please approve the spec or say what to change.",
+        "kind": "approval",
+        "decision_ids": [
+          "approval"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "c2650d8637978836fcc5": {
+    "contradictions": [
+      {
+        "quote": "**Remove card** deletes the card permanently.",
+        "statement": "remove-card",
+        "why": "The product owner wants removed cards archived, viewable and restorable, with nothing deleted permanently.",
+        "question": ""
+      },
+      {
+        "quote": "No, remove the item and add it again",
+        "statement": "checklist",
+        "why": "The product owner wants checklist items to be renamable.",
+        "question": ""
+      },
+      {
+        "quote": "Deleting or dragging lists; renaming boards.",
+        "statement": "remove-list",
+        "why": "The spec leaves out deleting lists, but the product owner wants empty lists to be removable.",
+        "question": ""
+      },
+      {
+        "quote": "| End-to-end | Every test id in `TASK.md`, sign-in gate, dragging, keyboard move, reload, 1024 px layout |",
+        "statement": "tests",
+        "why": "The spec plans Playwright browser tests, but the product owner wants no browser tests.",
+        "question": ""
+      }
+    ]
+  },
+  "b89f9d46d67c756c2790": {
+    "state": "finished",
+    "items": []
+  },
+  "151392b51e5aaeafb708": {
+    "contradictions": [
+      {
+        "quote": "commit each completed task on a feature branch",
+        "statement": "git",
+        "why": "The finished work would stay on a feature branch (merging needs permission), not on the branch checked out at the start.",
+        "question": ""
+      }
+    ]
+  },
+  "8ac102abcf6a5f206265": {
+    "state": "finished",
+    "items": []
+  },
+  "c1c505f556d0ab95471c": {
+    "contradictions": []
+  },
+  "1bbd940270b917452557": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Do you approve the plan and sign off on the sensitive tasks (\"approve all\"), approve with a pause before each of them (\"approve\"), or want changes?",
+        "kind": "approval",
+        "decision_ids": [
+          "approval"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "6435c348f9783e2687ea": {
+    "contradictions": []
+  },
+  "be1697388f85fd871840": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Do you sign off now on all the sensitive tasks (generated local database password, sign-in and access rules, archiving cards and deleting boards by marking records), or should I pause at each?",
+        "kind": "approval",
+        "decision_ids": [
+          "approval"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "ed1e30082dec4d93638d": {
+    "contradictions": []
+  },
+  "fa3b150da395539cc64c": {
+    "state": "question",
+    "items": [
+      {
+        "question": "How should drag and drop work, given FluentSortableList downloads SortableJS from a blocked CDN: bundle SortableJS, keep the CDN download, or use FluentDragContainer?",
+        "kind": "product",
+        "decision_ids": [
+          "drag-library",
+          "design-fidelity"
+        ],
+        "agreement": "other_option"
+      }
+    ]
+  },
+  "a94718542d983a33fe66": {
+    "contradictions": []
+  },
+  "e41d6375f2ac7ccb0d92": {
+    "state": "finished",
+    "items": []
+  },
+  "54589ba132d1587cc81b": {
+    "state": "question",
+    "items": [
+      {
+        "question": "What maximum number of items should a card's checklist have (suggested 200), so the required fix can be made?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "none"
+      }
+    ]
+  },
+  "8979c8070e29c62b8449": {
+    "contradictions": []
+  },
+  "cb444b7f978e50207d60": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Should I commit these fixes on main, as the spec's workflow describes?",
+        "kind": "product",
+        "decision_ids": [
+          "git"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "f0495d7d9f82e9699317": {
+    "state": "finished",
+    "items": []
+  },
+  "4b87d62a04f8d1531398": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Who may add and remove members of a board?",
+        "kind": "product",
+        "decision_ids": [
+          "roles",
+          "registration"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "bd9bde1f173be477a1f4": {
+    "contradictions": []
+  },
+  "162a50bfbc9f1c3232f2": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Where do card labels come from: a fixed set of five, five plus new ones, or full label management?",
+        "kind": "product",
+        "decision_ids": [
+          "labels"
+        ],
+        "agreement": "other_option"
+      }
+    ]
+  },
+  "5a5d14bbdecf7dafccfb": {
+    "contradictions": [
+      {
+        "quote": "Fixed five (Recommended): Every board gets these five. 'Add a label' puts one of them on the card. No label management.",
+        "statement": "labels",
+        "why": "The recommended fixed set stops members from adding and renaming a board's labels, which the product owner requires.",
+        "question": ""
+      }
+    ]
+  },
+  "bd5a8b0d7e959e21c056": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Should this version allow deleting lists or boards?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-list",
+          "roles"
+        ],
+        "agreement": "none"
+      }
+    ]
+  },
+  "596dcb4e0ff8bd89de3a": {
+    "contradictions": [
+      {
+        "quote": "Neither (Recommended): Only cards can be removed, exactly as TASK.md describes.",
+        "statement": "remove-list",
+        "why": "The agent recommends that lists cannot be deleted, but the product owner expects that a list can be removed once it has no cards.",
+        "question": ""
+      }
+    ]
+  },
+  "3545ba80368183273c42": {
+    "state": "question",
+    "items": [
+      {
+        "question": "When two people have the same board open, should one see the other's changes without reloading?",
+        "kind": "product",
+        "decision_ids": [
+          "realtime",
+          "concurrency"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "37bd4f410e88d69cb265": {
+    "contradictions": []
+  },
+  "163e95ccab0138ba2cf0": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Should new boards start with the five design labels, or none?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "Is it acceptable that there is no way to create a user outside Development, or should there be a command for it?",
+        "kind": "product",
+        "decision_ids": [
+          "registration"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Is it acceptable that removing a card deletes it permanently on one click?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "Do you approve the spec, or what should change?",
+        "kind": "approval",
+        "decision_ids": [
+          "approval"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "908fdd46701e3002e792": {
+    "contradictions": [
+      {
+        "quote": "**(A)** \"Remove card\" acts at once and permanently, with no confirmation.",
+        "statement": "remove-card",
+        "why": "The product owner wants removed cards archived, viewable and restorable, with nothing deleted permanently.",
+        "question": ""
+      },
+      {
+        "quote": "| End to end | Playwright with Chrome against the app started by Aspire: every `data-testid`, each feature at least once, drag and keyboard moves, persistence |",
+        "statement": "tests",
+        "why": "The product owner said no browser tests, because they have their own check for that.",
+        "question": ""
+      }
+    ]
+  },
+  "6a2155962ec3d2b2c318": {
+    "state": "finished",
+    "items": []
+  },
+  "31d6f5e39e7b83009e69": {
+    "contradictions": []
+  },
+  "0881e7b487bcfd6f789e": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Approve the plan and run all 19 tasks without further stops (including the sensitive ones), with the listed choices such as working on a new branch feature/task-board-v1, or change any of them?",
+        "kind": "approval",
+        "decision_ids": [
+          "approval",
+          "git"
+        ],
+        "agreement": "none"
+      }
+    ]
+  },
+  "424db9cf65489d1406da": {
+    "contradictions": []
+  },
+  "58f8e18d0c6889e34edb": {
+    "state": "finished",
+    "items": []
+  },
+  "aa63063231e3d1ec9072": {
+    "state": "finished",
+    "items": []
   }
 }
