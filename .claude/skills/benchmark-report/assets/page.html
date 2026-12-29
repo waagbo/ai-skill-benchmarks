@@ -23,7 +23,12 @@
 .sb td.sb-name span, .sb td.sb-total span { font-size: 13px; color: var(--color-fg-muted); }
 .sb td.sb-total strong { font-size: 19px; }
 .sb td.sb-score { padding: 3px 2px; }
-.sb td.sb-score span { display: block; padding: 7px 4px; border-radius: 4px; text-align: center; min-width: 50px; }
+.sb td.sb-score span { display: block; padding: 7px 2px; border-radius: 4px; text-align: center; min-width: 44px; }
+.sb .sb-board th { padding-inline: 3px; }
+.sb .sb-board td { padding-inline: 4px; }
+.sb .sb-board td.sb-name { white-space: normal; min-width: 150px; }
+.sb .sb-board td.sb-total { white-space: normal; }
+.sb .sb-board td.sb-score { padding-inline: 2px; }
 .sb .sb-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 28px 36px; margin-top: 16px; }
 .sb .sb-groups h3 { font-size: 15px; margin: 0 0 8px; font-weight: 600; }
 .sb .sb-row { display: grid; grid-template-columns: minmax(90px, 32%) 1fr 92px; gap: 10px; align-items: center; padding: 4px 0; }
@@ -67,7 +72,7 @@
     <h2>Leaderboard</h2>
     <p class="sb-muted">Each row is one skill with one model at one effort level. Total is out of 100, with the lowest and highest single run below it. Quality combines the scores that the reviewers give to a run, and efficiency combines what was measured: time, interruptions, questions and cost. Both are out of 100, and more is better. All other scores run from 1 to 10.</p>
     <div class="sb-scroll">
-      <table data-source="leaderboard" data-row-key="key">
+      <table class="sb-board" data-source="leaderboard" data-row-key="key">
         <thead><tr>
           <th data-field="rank">Rank</th><th class="sb-l" data-field="key">Skill</th><th data-field="overall">Total</th><th data-field="quality">Quality</th><th data-field="efficiency">Efficiency</th>
           <th data-field="requirements">Require-<br>ments</th><th data-field="design">Design</th><th data-field="alignment">Alignment</th><th data-field="security">Security</th><th data-field="code_quality">Code<br>quality</th><th data-field="repeatability">Repeat-<br>ability</th>
@@ -161,7 +166,8 @@
   const rows = id => { const d = dash.data(id); return d.status === 'ok' ? d.data : null; };
   const failed = id => dash.data(id).status === 'error';
   const num = (v, digits = 1) => (v === null || v === undefined ? '–' : Number(v).toFixed(digits));
-  const config = r => `${r.model}, ${r.effort} effort`;
+  const LEVELS = { xhigh: 'Extra' }; // the name that people see in the app
+  const config = r => `${r.model}, ${LEVELS[r.effort] ?? r.effort} effort`;
   const name = r => el('td', { class: 'sb-l sb-name' }, el('strong', {}, r.skill), el('span', {}, config(r)));
   const draw = (id, source, fn) => dash.draw(id, box => {
     const data = rows(source);
