@@ -215,6 +215,12 @@ function drawBoard() {
       e.preventDefault();
       const list = Number(x.dataset.id), others = [...x.querySelectorAll('.card')].filter(c => Number(c.dataset.id) !== dragged);
       const index = others.filter(c => { const r = c.getBoundingClientRect(); return r.top + r.height / 2 < e.clientY; }).length;
+      if (FAULTS.includes('shows-first')) {
+        const from = board.lists.find(l => l.cards.some(c => c.id === dragged));
+        board.lists.find(l => l.id === list).cards.splice(index, 0, ...from.cards.splice(from.cards.findIndex(c => c.id === dragged), 1));
+        drawBoard();
+        await new Promise(stored => setTimeout(stored, 300));
+      }
       await api(`${b}/cards/${dragged}`, 'PUT', { list, index }); reload();
     };
   });
