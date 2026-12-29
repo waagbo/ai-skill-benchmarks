@@ -21,10 +21,12 @@ def service(monkeypatch, *turns):
     """Answers like the service, with one list of tool calls for each turn. Returns what it was sent."""
     sent, turns = [], list(turns)
 
-    def call(_path, body):
+    def call(path, body=None):
+        if path == "/models":
+            return {"data": [{"id": "small", "name": "small-1"}, {"id": "other", "name": "other-4-1", "aliases": []}]}
         sent.append(json.loads(json.dumps(body)))
         calls = [{"id": f"c{n}", "function": {"name": name, "arguments": json.dumps(given)}} for n, (name, given) in enumerate(turns.pop(0) if len(turns) > 1 else turns[0])]
-        return {"model": "other-4-1", "usage": {"prompt_tokens": 1000, "completion_tokens": 100, "prompt_tokens_details": {"cached_tokens": 400}}, "choices": [{"message": {"role": "assistant", "content": "", "tool_calls": calls}}]}
+        return {"model": "other", "usage": {"prompt_tokens": 1000, "completion_tokens": 100, "prompt_tokens_details": {"cached_tokens": 400}}, "choices": [{"message": {"role": "assistant", "content": "", "tool_calls": calls}}]}
 
     monkeypatch.setattr(mistral, "_call", call)
     return sent
@@ -68,12 +70,29 @@ def test_a_review_is_corrected_before_it_counts(bundle, monkeypatch):
         mistral.review(bundle, "", "", schema, {**SEAT, "max_budget_usd": 0.002})
 
 
+def test_the_exact_version_is_recorded(bundle, monkeypatch):
+    schema = judge.review_schema("run", criteria())
+    observed = lambda model: mistral.review(bundle, "", "", schema, {**SEAT, "model": model})["observed"]["models"]
+    service(monkeypatch, [(mistral.FINISH, content(8))])
+    assert observed("other") == {"other-4-1": 1}
+    assert observed("newer") == {"other": 1}  # another model answered, and that must stay visible
+    answer = mistral._call
+
+    def call(path, body=None):
+        if path == "/models":
+            raise BenchError("Mistral cannot be reached")
+        return answer(path, body)
+
+    monkeypatch.setattr(mistral, "_call", call)
+    assert observed("other") == {"other": 1}
+
+
 def test_a_broken_picture_does_not_stop_the_review(bundle, monkeypatch):
     sent = service(monkeypatch, [("Read", {"file_path": "shot.png"}), ("Glob", {"pattern": "*.png"})], [(mistral.FINISH, content(8))])
     accept = mistral._call
 
-    def call(path, body):
-        if "image_url" in json.dumps(body["messages"]):
+    def call(path, body=None):
+        if body and "image_url" in json.dumps(body["messages"]):
             raise BenchError("Mistral answered 400: Image could not be loaded as a valid image")
         return accept(path, body)
 

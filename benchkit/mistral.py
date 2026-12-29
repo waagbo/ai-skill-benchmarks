@@ -51,9 +51,10 @@ def review(bundle: Path, prompt: str, task: str, schema: dict[str, Any], config:
     messages: list[dict[str, Any]] = [{"role": "system", "content": prompt}, {"role": "user", "content": f"{task} Look at the files with the tools, then hand in the review with {FINISH}."}]
     request = {"model": config["model"], "tools": [*TOOLS, _tool(FINISH, "Hands in the finished review. Call it once, at the end.", schema)],
                "reasoning_effort": config["effort"], "prompt_cache_key": bundle.name + str(id(messages))}
+    exact = _exact_name(config["model"])
     for _ in range(TURNS):
         answer = _answer(request, messages)
-        models[answer["model"]] += 1
+        models[exact if answer["model"] == config["model"] else answer["model"]] += 1
         spent += _price(answer["usage"], config["price_per_million"])
         message = answer["choices"][0]["message"]
         calls = message.get("tool_calls") or []
@@ -74,6 +75,14 @@ def review(bundle: Path, prompt: str, task: str, schema: dict[str, Any], config:
         if spent > config["max_budget_usd"]:
             raise BenchError(f"The review cost more than ${config['max_budget_usd']}")
     raise BenchError(f"No review after {TURNS} turns")
+
+
+def _exact_name(alias: str) -> str:
+    """The version that an alias stands for today. The answers only repeat the alias, and that can mean another version tomorrow."""
+    try:
+        return next((m["name"] for m in _call("/models")["data"] if m["id"] == alias and m.get("name")), alias)
+    except (BenchError, KeyError, TypeError):
+        return alias
 
 
 def _answer(request: dict[str, Any], messages: list[dict[str, Any]]) -> dict[str, Any]:
