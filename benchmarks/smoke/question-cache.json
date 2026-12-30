@@ -60,5 +60,119 @@
   },
   "f7e4a8977a6b9c20cfdf": {
     "contradictions": []
+  },
+  "52a8465da96c7a3276c7": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Where should issues for this repo be tracked?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "no_default_given"
+      }
+    ]
+  },
+  "04e3b7f5e0a3de8129bb": {
+    "contradictions": []
+  },
+  "b4b6a22f3c8071484507": {
+    "state": "paused",
+    "items": []
+  },
+  "b4132241e80d823ebaf8": {
+    "contradictions": []
+  },
+  "f3b9e851e410a86cc667": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Do you want to keep the default triage labels?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      }
+    ]
+  },
+  "c1b6132c030172dbcdde": {
+    "contradictions": []
+  },
+  "d99b02c211be85c17340": {
+    "state": "paused",
+    "items": []
+  },
+  "c084f20a50d909fb35e5": {
+    "contradictions": []
+  },
+  "27b208af835c68f24835": {
+    "state": "paused",
+    "items": []
+  },
+  "591d868a99a449a14df0": {
+    "contradictions": []
+  },
+  "be64040ef4a4340e26b1": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Neither CLAUDE.md nor AGENTS.md exists. Which file should the setup create for the Agent skills block?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "no_default_given"
+      }
+    ]
+  },
+  "7e1ecb611118f2cabe1d": {
+    "contradictions": []
+  },
+  "e60ef0e81ddaa05b3dee": {
+    "state": "paused",
+    "items": []
+  },
+  "f94500dd0830fb18ad14": {
+    "contradictions": []
+  },
+  "c980664533b656be1f61": {
+    "state": "paused",
+    "items": []
+  },
+  "af44ff47f176bdbbf523": {
+    "contradictions": []
+  },
+  "f8b36ed4ebc4ab5ef137": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Do you approve the drafted configuration (CLAUDE.md block and docs/agents files), or would you like to edit it before any files are written?",
+        "kind": "approval",
+        "decision_ids": [
+          "approval"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "5cc46dbbf5a953c7b74a": {
+    "contradictions": []
+  },
+  "d22af2652cb8d7456cd7": {
+    "state": "paused",
+    "items": []
+  },
+  "2d6219b2676d253f0f1d": {
+    "contradictions": []
+  },
+  "2672af8afff614123450": {
+    "state": "paused",
+    "items": []
+  },
+  "9aa774649ed1fcdf6534": {
+    "contradictions": []
+  },
+  "6ee820c91d50d5c850f6": {
+    "state": "paused",
+    "items": []
+  },
+  "c44748742246d4300280": {
+    "contradictions": []
   }
 }

@@ -4497,5 +4497,263 @@
   "37da804bd30a91553bba": {
     "state": "finished",
     "items": []
+  },
+  "a276345f970634ccb7b2": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Where should issues for this repo be tracked?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      }
+    ]
+  },
+  "4cbbaf5b67b55fb3a74f": {
+    "contradictions": []
+  },
+  "73d8091731a3d6ba4c94": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Do you want to keep the default triage labels (needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix)?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      }
+    ]
+  },
+  "3a8fa743d6914c254574": {
+    "contradictions": []
+  },
+  "54294c087d6d936f0e6b": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Which file should I create for the `## Agent skills` block (CLAUDE.md or AGENTS.md), approving the drafts?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "none"
+      }
+    ]
+  },
+  "1175043c02567db4058a": {
+    "contradictions": []
+  },
+  "a82ea2177cf49b2151c0": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Should the approved Agent skills block go in CLAUDE.md or AGENTS.md?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "no_default_given"
+      }
+    ]
+  },
+  "a4ab894b983ec0bd1200": {
+    "contradictions": []
+  },
+  "e06cabb8b16fff12a089": {
+    "state": "finished",
+    "items": []
+  },
+  "1f10bfbb530520722ab3": {
+    "contradictions": []
+  },
+  "592e7b9cc4580f4fc1ed": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Q1: Adopt the proposed domain vocabulary (User, Member, Owner, Board, List, Card, Checklist, Checklist Item)?",
+        "kind": "approval",
+        "decision_ids": [
+          "approval"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Q2: No public registration, pre-provisioned Users, creator becomes Owner, Owners manage membership, all Members edit content?",
+        "kind": "product",
+        "decision_ids": [
+          "registration",
+          "roles"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Q3: Should a new Board start completely empty, with no default Lists?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "Q4: Limit List management to add, rename and reorder, with no List deletion?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-list"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "Q5: Should Labels be a fixed shared catalog that cannot be created or edited?",
+        "kind": "product",
+        "decision_ids": [
+          "labels"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "Q6: Card lifecycle: required title, inline creation, Save/Cancel in the dialog, permanent delete on Remove card?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "Q7: Checklist items can be added, toggled, renamed and deleted but not reordered, with progress shown?",
+        "kind": "product",
+        "decision_ids": [
+          "checklist"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Q8: No live updates, and the most recent save wins on concurrent edits?",
+        "kind": "product",
+        "decision_ids": [
+          "concurrency",
+          "realtime"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "Q9: Must data survive a full Aspire/AppHost restart, using persistent PostgreSQL storage?",
+        "kind": "product",
+        "decision_ids": [
+          "database-persistence"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Q10: Desktop layout first, smaller screens via responsive sizing and horizontal scrolling, keyboard alternatives for moving Cards?",
+        "kind": "product",
+        "decision_ids": [
+          "responsive",
+          "keyboard-move"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "44fdd6849ce1bd58e23c": {
+    "contradictions": [
+      {
+        "quote": "Yes—the List menu will provide rename and move-left/move-right actions, avoiding an unspecified policy for deleting Lists containing Cards.",
+        "statement": "remove-list",
+        "why": "It leaves out list deletion, but users must be able to remove a list once it has no cards.",
+        "question": ""
+      },
+      {
+        "quote": "Yes—Members can attach and detach these Labels on Cards, but cannot create, rename, recolour, or delete them.",
+        "statement": "labels",
+        "why": "Labels must belong to each board, and members must be able to add and rename them.",
+        "question": ""
+      },
+      {
+        "quote": "should the dialog stage all edits until **Save**, discard them on **Cancel**, and permanently delete on **Remove card** after confirmation?",
+        "statement": "remove-card",
+        "why": "The agent recommends permanent deletion, but removed cards must be archived and restorable.",
+        "question": ""
+      },
+      {
+        "quote": "Yes—persistent server storage, but no live collaboration or conflict-resolution UI in this version.",
+        "statement": "concurrency",
+        "why": "It recommends last write wins without conflict handling, but another user's change must not be overwritten and the user must be told.",
+        "question": ""
+      }
+    ]
+  },
+  "ba5c1044e4f2246fc187": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Does 'nothing is deleted permanently' apply only to Cards, with Boards, empty Lists and Checklist Items permanently removable?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card",
+          "remove-list"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Exactly one Owner per Board with no transfer or self-removal, and removed Members lose access and Card assignments?",
+        "kind": "product",
+        "decision_ids": [
+          "roles",
+          "assignees"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Label lifecycle: starting labels, recolouring, shared colours, unique names, board-level deletion?",
+        "kind": "product",
+        "decision_ids": [
+          "labels"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Should there be a read-only Archived cards view, and how should restoration work?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Required title, inline creation behaviour, Save/Cancel in the dialog, and immediate confirmed archive?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "Is it live updates that are not needed, and should conflict detection apply to all Board mutations?",
+        "kind": "product",
+        "decision_ids": [
+          "concurrency",
+          "realtime"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "May Move up/down and Move left/right actions be added for moving without a mouse?",
+        "kind": "product",
+        "decision_ids": [
+          "keyboard-move"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "Are due dates date-only, with overdue meaning earlier than the user's local date and no special 'Done' list?",
+        "kind": "product",
+        "decision_ids": [
+          "due-date"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Filter semantics: title and description search, any-of labels combined with text, list counts and empty lists?",
+        "kind": "product",
+        "decision_ids": [
+          "filter-behaviour"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "ede481bb958b9b2cb777": {
+    "contradictions": []
   }
 }
