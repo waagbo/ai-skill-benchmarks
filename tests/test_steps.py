@@ -8,7 +8,7 @@ from claude_agent_sdk import AssistantMessage, ResultMessage, TextBlock
 
 from benchkit.answers import Reply
 from benchkit.config import Candidate, Step
-from benchkit.driver import EventLog, Run
+from benchkit.driver import EventLog, LimitReached, Run
 
 
 def question(*ids):
@@ -46,6 +46,41 @@ def test_finished_work_is_not_corrected(tmp_path, asked, last, report, checked):
     run._receive, run._unlanded = receive, lambda: False
     asyncio.run(run._take_step(SimpleNamespace(query=query), Step("Do it", "/x", "done", None if last else "/y", report=report)))
     assert (False in corrected) == checked  # True stands for the check at the end of a step
+
+
+@pytest.mark.parametrize("asks, ends", [(True, True), (False, False)])
+def test_a_question_in_a_form_ends_a_series_of_pauses(tmp_path, asks, ends):
+    """An agent that asks in a form and then stops each time is slow, but it is not stuck."""
+    turns = []
+
+    async def answer_message(_messages):
+        return Reply("finished") if len(turns) == 5 else Reply("paused", "Please go on.", [{"decision_ids": [], "outcome": "pause"}])
+
+    async def answer_tool(_questions):
+        return Reply("question", "", [{"decision_ids": [], "outcome": "delegated"}], ["No preference."])
+
+    async def correct(reply, _text, finished_step=False):
+        return reply
+
+    async def query(_prompt):
+        turns.append(1)
+
+    async def receive(_client):
+        if asks:
+            await run._gate("AskUserQuestion", {"questions": [{"question": "Which one?"}]}, None)
+        return ["I stop here."], SimpleNamespace(is_error=False)
+
+    run = object.__new__(Run)
+    run.owner = SimpleNamespace(answer_message=answer_message, answer_tool=answer_tool, correct=correct)
+    run.log, run.out, run.limits = EventLog(tmp_path / "events.jsonl"), tmp_path, {"consecutive_pauses": 3, "interruptions": 40}
+    run.next_command, run.background, run.reported, run.interruptions, run.documents_read, run.workspace = None, {}, [], 0, set(), Path(tmp_path)
+    run._receive, run._unlanded = receive, lambda: False
+    step = run._take_step(SimpleNamespace(query=query), Step("Do it", "/x", "done", None))
+    if ends:
+        asyncio.run(step)
+    else:
+        with pytest.raises(LimitReached, match="paused 4 times"):
+            asyncio.run(step)
 
 
 def test_work_during_a_planning_step_is_noticed(tmp_path):
