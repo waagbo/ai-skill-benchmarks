@@ -6,6 +6,7 @@ run on a machine. Compare the speed with the other machines, because agent time 
 import hashlib
 import multiprocessing
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -45,6 +46,28 @@ def run(*command: str, fine: tuple[int, ...] = (0,)) -> None:
 run.failed = False
 
 
+def templates() -> None:
+    """The exit code does not tell whether they are there: 106 means installed already, and also that the search of NuGet is blocked."""
+    name, version = TEMPLATES.split("@")
+
+    def there() -> bool:
+        listed = subprocess.run(["dotnet", "new", "uninstall"], capture_output=True, text=True, check=False).stdout
+        return re.search(rf"{re.escape(name)}\s+Version: {re.escape(version)}\s", listed) is not None
+
+    if not there():
+        subprocess.run(["dotnet", "new", "install", TEMPLATES], capture_output=True, check=False)
+    if there():
+        print("ok   templates", TEMPLATES, flush=True)
+        return
+    with tempfile.TemporaryDirectory() as tmp:  # the package itself comes from another host than the search
+        file = Path(tmp) / f"{name}.{version}.nupkg".lower()
+        run("curl", "-sSfL", "-o", str(file), f"https://api.nuget.org/v3-flatcontainer/{name.lower()}/{version}/{file.name}")
+        run("dotnet", "new", "install", str(file))
+    if not there():
+        print("FAIL templates", TEMPLATES, "are not installed", flush=True)
+        run.failed = True
+
+
 def work(_: int = 0) -> float:
     start, data = time.perf_counter(), b"x" * 65536
     for _i in range(12000):
@@ -65,7 +88,7 @@ if __name__ == "__main__":
     if "--speed" not in sys.argv:
         for image in IMAGES:
             run("docker", "pull", "-q", image)
-        run("dotnet", "new", "install", TEMPLATES, fine=(0, 106))  # 106: installed already
+        templates()
         restore()
     speed()
     sys.exit(run.failed)
