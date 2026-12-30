@@ -3951,5 +3951,96 @@
   "05cce9a970985b5a189e": {
     "state": "finished",
     "items": []
+  },
+  "383311fc0c3f3c102bad": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Who can add and remove members of a board?",
+        "kind": "product",
+        "decision_ids": [
+          "roles",
+          "registration"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "143cc7d5a7b0f6bfb367": {
+    "contradictions": []
+  },
+  "623c74fc458b6e588f7e": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Which labels can a board use: a fixed five, or can users create labels?",
+        "kind": "product",
+        "decision_ids": [
+          "labels"
+        ],
+        "agreement": "other_option"
+      }
+    ]
+  },
+  "25a857b5af0f3fb0d422": {
+    "contradictions": [
+      {
+        "quote": "Fixed five (Recommended): Every board gets these five labels. 'Add a label' picks one of them.",
+        "statement": "labels",
+        "why": "A fixed set of five labels stops members from adding and renaming a board's labels.",
+        "question": ""
+      }
+    ]
+  },
+  "1c9ca187f1bf4b7318a3": {
+    "state": "question",
+    "items": [
+      {
+        "question": "What should a second person with the same board open see when the first one changes something (on reload, conflict warning, or live updates)?",
+        "kind": "product",
+        "decision_ids": [
+          "concurrency",
+          "realtime"
+        ],
+        "agreement": "other_option"
+      }
+    ]
+  },
+  "7af9beacbb2d746b6344": {
+    "contradictions": [
+      {
+        "quote": "The last save of a card wins.",
+        "statement": "concurrency",
+        "why": "The agent recommends last-write-wins, but the product owner wants another person's change not to be overwritten and the user to be told.",
+        "question": ""
+      }
+    ]
+  },
+  "bb23d4bb5e1039f853b2": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Where should the automated tests sit: API against real PostgreSQL, browser tests, and unit tests, or API and unit only?",
+        "kind": "product",
+        "decision_ids": [
+          "tests"
+        ],
+        "agreement": "other_option"
+      }
+    ]
+  },
+  "d3e72145f981579711ff": {
+    "contradictions": [
+      {
+        "quote": "All three (Recommended): API, browser and unit tests.",
+        "statement": "tests",
+        "why": "The agent recommends browser tests, but the product owner wants no browser tests.",
+        "question": ""
+      }
+    ]
+  },
+  "79525cbdb8ab12b82b6f": {
+    "state": "finished",
+    "items": []
   }
 }
