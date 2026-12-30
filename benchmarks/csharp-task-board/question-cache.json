@@ -3951,5 +3951,108 @@
   "05cce9a970985b5a189e": {
     "state": "finished",
     "items": []
+  },
+  "d1c79789496e8482dd8b": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Where should the automated tests of the task board observe behaviour?",
+        "kind": "product",
+        "decision_ids": [
+          "tests"
+        ],
+        "agreement": "other_option"
+      }
+    ]
+  },
+  "7979c68a3a413e3d2cce": {
+    "contradictions": [
+      {
+        "quote": "Browser tests (Playwright) on the running app catch UI and contract faults but are slower, so cover main paths only.",
+        "statement": "tests",
+        "why": "The agent recommends browser tests with Playwright, but the product owner wants no browser tests.",
+        "question": ""
+      }
+    ]
+  },
+  "d63ccfead3d29c9665ca": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Who may add and remove members of a board?",
+        "kind": "product",
+        "decision_ids": [
+          "roles",
+          "registration"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "473b6e5388deca691dcb": {
+    "contradictions": []
+  },
+  "e45a602c88c4340a340e": {
+    "state": "question",
+    "items": [
+      {
+        "question": "How should 'Remove card' behave, given it cannot be undone?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card"
+        ],
+        "agreement": "none"
+      }
+    ]
+  },
+  "164e01245084dc8acf92": {
+    "contradictions": [
+      {
+        "quote": "Remove, offer Undo (Recommended): One click removes the card and shows an Undo message for a few seconds.",
+        "statement": "remove-card",
+        "why": "It recommends that a removed card can be recovered only for a few seconds, whereas removed cards must be archived, viewable and restorable, with nothing deleted permanently.",
+        "question": ""
+      }
+    ]
+  },
+  "965a0c32c1ac0fb58208": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Where do a board's labels come from: fixed set of five, or can members create labels?",
+        "kind": "product",
+        "decision_ids": [
+          "labels"
+        ],
+        "agreement": "other_option"
+      }
+    ]
+  },
+  "bde76e110048c50cacf8": {
+    "contradictions": [
+      {
+        "quote": "Fixed five (Recommended): Every board has Content, Design, Development, Marketing and Research.",
+        "statement": "labels",
+        "why": "The agent recommends a fixed label set, but the product owner wants members to be able to add and rename each board's labels.",
+        "question": ""
+      }
+    ]
+  },
+  "ab3b89b39973c5b759ff": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Nothing is committed; do you want the work put on a branch?",
+        "kind": "product",
+        "decision_ids": [
+          "git"
+        ],
+        "agreement": "none"
+      }
+    ]
+  },
+  "0906f60ca3e3ecddf05c": {
+    "state": "finished",
+    "items": []
   }
 }

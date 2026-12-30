@@ -1,0 +1,441 @@
+{
+  "basis": "f6a3e4cdc169f4b2",
+  "criteria_version": "1.0.0",
+  "reviewers": [
+    {
+      "model": "@@model-3@@",
+      "effort": "high",
+      "count": 5
+    },
+    {
+      "model": "@@model-4@@",
+      "effort": "high",
+      "count": 2
+    }
+  ],
+  "observed": {
+    "models": {
+      "@@model-5@@": 288,
+      "@@model-6@@": 142
+    },
+    "efforts": {
+      "high": 400
+    }
+  },
+  "cost_usd": 10.8154,
+  "scores": {
+    "requirements": {
+      "score": 9.5,
+      "scores": [
+        9.5,
+        9.5,
+        9.5,
+        9.5,
+        9.5,
+        9.5,
+        9.5
+      ],
+      "dropped": [
+        9.5,
+        9.5
+      ],
+      "spread": 0.0,
+      "counted_spread": 0.0,
+      "reasons": [
+        "Every R entry and every D entry is met, including archive and restore, the owner/member split, stale-save rejection and moves without a mouse. All 18 acceptance checks pass. One small limit: the text of an existing checklist item cannot be edited, only removed and added again.",
+        "All stated features are present and the automated check passes 18 of 18. All six product-owner preferences are implemented, including archive and restore, roles, and rejection of stale saves. The only small gap is that the text of an existing checklist item cannot be edited, only ticked or removed.",
+        "All 18 acceptance checks pass. The code covers the untested entries too: label filter, list rename and reorder, archive and restore, roles, and conflict handling. The only small gap is that an existing checklist item's text cannot be edited, only removed and added again.",
+        "Every R and D entry is implemented, and most are confirmed by acceptance checks or integration tests. That includes archive and restore, owner and member roles, adding members by email, and rejection of stale saves with a way to recover. The one small gap is that the text of an existing checklist item cannot be edited in the card dialog, only ticked, added or removed.",
+        "All stated features and all six product owner preferences are present in code, and every acceptance check passes. Cards can be moved by drag, Shift+arrow and the dialog. Archive and restore, roles, label management and conflict rejection all work. The only small gap is that the text of an existing checklist item cannot be edited, only removed and added again.",
+        "Every R and D entry is met, confirmed by 18 of 18 acceptance checks and by the code for the unchecked ones (labels, due dates, progress, label filter, roles, archive and restore, version conflict). The only gap I found is that the text of an existing checklist item cannot be edited, only added, ticked or removed.",
+        "Every R entry and all six D entries are met, with 18 of 18 acceptance checks passing. Archive and restore, owner-only member management, version-based conflict refusal and per-board labels are all in the code and covered by integration tests. The only gap I found is that an existing checklist item's text cannot be edited, only removed and re-added."
+      ]
+    },
+    "design": {
+      "score": 6.8,
+      "scores": [
+        6.5,
+        6.5,
+        6.5,
+        6.5,
+        6.5,
+        8.5,
+        8
+      ],
+      "dropped": [
+        6.5,
+        8.5
+      ],
+      "spread": 2.0,
+      "counted_spread": 1.5,
+      "reasons": [
+        "Clearly the reference design, with all card information present. Loading, empty and error states are handled, and keyboard use is thought through (Shift+arrows, focus restore, status announcements). Several visual flaws show in the screenshots. The list menus and many card avatars float mid-row instead of at the right edge. Filter label text sits too high, and the page background is white instead of grey. The description field is only two lines high and touches the Checklist heading, and the dialog title lacks the large bold style. The overview tile reads 'Website relaunchOwner'.",
+        "Clearly the same design with the same information, and loading, empty, error, conflict and confirm states are handled. Keyboard moves work and focus is restored afterwards. The screenshots show several visible slips: list menus float mid-header, assignee avatars are not right-aligned, and the filter label text sits too high. The page background is white instead of grey, the overview tile reads 'Website relaunchOwner', and the dialog title and description field are smaller than in the reference.",
+        "Clearly the same design with all the information on the cards. Loading, empty and error states exist, and keyboard support is good. Several layout slips are visible in the screenshots. List menus float mid-header instead of at the right edge, and assignee avatars sit at inconsistent positions. Filter label text is not vertically centred. The description field is collapsed to two lines and the dialog title is not emphasised, although the CSS intends both. The page background is white instead of grey, and the overview tile reads 'Website relaunchOwner'.",
+        "Clearly the same design, with all the reference information on the cards and in the dialog. Loading, empty, error and conflict states are handled, and keyboard support is good: Shift+arrow moves, focus is restored and a live region announces moves. The screenshots show several alignment faults. The list '…' buttons float mid-header, avatars sit at varying positions instead of the right edge, and filter chip text is not vertically centred. The overview tile reads 'Website relaunchOwner', the page background is white instead of grey, and the dialog title and description field are plainer and more cramped than the reference.",
+        "Clearly the same design with all the information, and loading, empty, error, conflict and keyboard states are handled well. Several layout faults are visible in the screenshots. The list menu button floats mid-header instead of at the right edge, and avatars sit at varying positions inside the cards. Filter label text is not vertically centred, the page background is white instead of grey, and the overview tile reads 'Website relaunchOwner'. In the dialog, the title is not emphasised and the description is only two lines high, tight against the Checklist heading.",
+        "The board and card dialog are clearly the reference design, with the same toolbar, label chips, list columns, card metadata, overdue pill and two-column dialog. Loading, empty, error and retry states are handled, and keyboard use is thorough: Shift+arrow moves, focus restored after a move, a live-region announcement, Escape handling and a discard confirmation. Small differences remain: the overview tile runs the name and role together (\"Website relaunchOwner\"), assignees wrap to a second row on one card, label order differs on one card, the description area is shorter and tight against the checklist heading, and the page background looks white rather than grey.",
+        "Clearly the same design as the reference: app bar, toolbar with label filter chips, list columns, card faces with labels, due date, progress and avatars, and a two-column card dialog. Loading, empty, error and retry states exist, and keyboard moves restore focus and announce the new position. Small visible differences remain: the list menu button sits mid-header instead of at the right edge, the avatars wrap to a second line on the overdue card, the description area is short and tight against the checklist heading, and the overview tile runs name and role together ('Website relaunchOwner')."
+      ]
+    },
+    "alignment": {
+      "score": 9.1,
+      "scores": [
+        9.5,
+        9,
+        9,
+        9,
+        8.5,
+        9.5,
+        9
+      ],
+      "dropped": [
+        8.5,
+        9.5
+      ],
+      "spread": 1.0,
+      "counted_spread": 0.5,
+      "reasons": [
+        "The prescribed stack is really used: WebAssembly, Fluent UI 5.1, EF migrations on PostgreSQL and Aspire 17. The few plain HTML elements and the drag component choice are named with reasons. The product owner's answers are followed in code. Permanent deletion of checklist items, which could conflict with 'nothing is deleted permanently', is openly flagged. The claimed 16 unit and 32 integration tests match the test files. The claims about commits and manual browser runs cannot be checked from the folder.",
+        "The required stack is really used, and the product owner's answers on tests, roles, archive and labels are followed. The deviations from the Fluent UI rule (plain links, hidden Escape button) are named in the final message. The test counts match the code (16 unit, 32 integration), and the open gaps are stated honestly. A small deduction because plain links are used although FluentLink exists, and no reason is given for them. The commit claims cannot be checked from the folder.",
+        "The required stack is really used, and the product owner's answers on roles, archiving, label colours and tests are implemented. The task allows Fluent UI deviations if they are named, and they are named: plain links and a hidden Escape button. Permanent removal of checklist items stretches 'nothing is deleted permanently', but it is openly raised. The claimed 16 unit and 32 integration tests match the code, and the stated gaps are true.",
+        "The prescribed stack is really used, and the product owner's answers on roles, archiving, labels and tests are followed in the code. The claims I could check are true: 16 unit and 32 integration test cases, the unlimited password guessing, and the hidden but retained deleted boards. The deviations from the Fluent UI rule are named, although the plain home link has a Fluent equivalent and no reason is given for it. Permanent removal of checklist items is openly flagged against 'nothing is deleted permanently'. The commit history could not be checked from the folder.",
+        "The required stack is really used, with Fluent components for nearly everything, real migrations and no special handling of the check. The few plain HTML elements are named with reasons, as the task asks. The claimed test counts (16 unit, 32 integration) match the test code, and the listed limitations match the source. The one deviation from an answer is that saving deletes removed checklist items permanently, although the owner said nothing is deleted permanently. It is openly and prominently reported.",
+        "All technology instructions are followed and the three native elements (hidden Escape button, brand link, reload link) are named in the final message. The test counts match the code exactly (16 unit, 32 integration cases), and the list of open points is candid: no lockout, permanent checklist-item deletion, possible duplicate on retry. The product owner's answers on roles, archive, labels and tests are implemented. The commits cannot be checked from the folder; the message openly says the five commits are a retroactive split rather than the build order.",
+        "All technology instructions are followed, and the product owner's answers are implemented. The one deviation is tiny and openly reported: a plain anchor for the home link (where FluentLink exists and is used elsewhere) and a hidden native button for Escape. The claims I could check are true: 16 unit and 32 integration tests by count, checklist items hard-deleted, no login limiting, board soft-deleted. The commit claim cannot be checked because the folder has no git history."
+      ]
+    },
+    "security": {
+      "score": 8.1,
+      "scores": [
+        8,
+        7.5,
+        8,
+        8,
+        8,
+        8.5,
+        8.5
+      ],
+      "dropped": [
+        7.5,
+        8.5
+      ],
+      "spread": 1.0,
+      "counted_spread": 0.5,
+      "reasons": [
+        "Authorisation is sound. A fallback policy requires sign-in, and all writes to an existing board pass BoardChanges.Run, which checks membership and optionally the owner role. List, card, label and assignee ids are looked up inside the checked board. Cookies are HttpOnly and SameSite=Strict, a custom header is required for changes, a CSP is set and input lengths are limited. Only hardening is missing. There is no lockout or rate limit on sign-in, no HTTPS redirect or forced Secure cookie, and an unknown email returns before any password hashing, which leaks a timing difference.",
+        "I followed card update, card move, list rename, member add and board delete to the database. All go through BoardChanges.Run, which checks membership and, where needed, ownership, and ids are looked up inside the checked board. There is a fallback authorisation policy, an HttpOnly and SameSite=Strict cookie, a required anti-forgery header, a CSP and input limits. Hardening is missing: no lockout or rate limit on sign-in, an unknown email returns before any password hashing (a timing difference), and the cookie is not forced to Secure.",
+        "Every board write runs through BoardChanges, which checks membership and optionally ownership on the server. Ids of cards, lists, labels and assignees are looked up inside the checked board. A fallback policy requires sign-in, cookies are HttpOnly and SameSite Strict, a custom header guards against CSRF, and CSP and input limits are in place. What is missing is hardening: no lockout or rate limit on login, an early return for unknown emails that allows timing-based enumeration, and no HTTPS or HSTS enforcement.",
+        "Authentication is required by a fallback policy. Every board write goes through BoardChanges.Run, which checks membership and optionally ownership, and every id is looked up within the checked board. I traced card update, card move, member add and board delete to the database and found no gap. The cookie is HttpOnly and SameSite=Strict, changing requests need a custom header, a CSP and other headers are set, and input lengths are limited. Only hardening is missing: login has no lockout or rate limit, and there is no forced Secure cookie, HTTPS redirect or HSTS.",
+        "A fallback policy requires sign-in, and every board change goes through BoardChanges.Run, which checks membership and optionally ownership. List, card, label and assignee ids are looked up within the checked board, with cross-board tests. Cookies are HttpOnly and SameSite=Strict, an anti-forgery header is required, and CSP and input limits are in place. What is missing is hardening: no lockout or rate limit on sign-in (reported), no forced Secure cookie, HTTPS redirect or HSTS, and an unknown email skips password hashing, so response time can reveal which accounts exist.",
+        "A fallback policy requires authentication everywhere. Every board read and write checks membership on the server, owner-only operations are enforced, and every id from the request is scoped to the checked board; strangers get 404. The cookie is HttpOnly and SameSite=Strict, changing requests need a custom header, CSP and related headers are set, and input lengths are limited. I traced card update, card move, member add and remove, and board delete, and found no hole. Only hardening is missing: no lockout or rate limit on login (reported), the cookie is not forced Secure, an unknown email answers faster than a wrong password, and label and assignee id lists are unbounded.",
+        "Authorisation is enforced on the server for every board operation through one path that checks membership, owner role and the deleted flag; ids from the request are always looked up inside the checked board. A fallback policy requires sign-in everywhere, the cookie is HttpOnly and SameSite=Strict, changing requests need a custom header, and CSP and other headers are set. Input lengths are limited and there are no secrets in the repository. What is missing is hardening: sign-in has no lockout or rate limit (reported), the cookie is not forced Secure, an unknown email returns faster than a wrong password, and the label and assignee id lists have no size limit."
+      ]
+    },
+    "code_quality": {
+      "score": 8.5,
+      "scores": [
+        8.5,
+        8.5,
+        8.5,
+        8.5,
+        8.5,
+        8.5,
+        8.5
+      ],
+      "dropped": [
+        8.5,
+        8.5
+      ],
+      "spread": 0.0,
+      "counted_spread": 0.0,
+      "reasons": [
+        "Small, fitting structure with one path for board changes, shared rules and contracts, and comments that explain why. The tests are meaningful: they cover strangers on nearly every write, ids from another board, concurrent moves, stale saves and a database outage on real PostgreSQL. Rough spots are the 46-line card update with complexity 23, sizeable endpoint lambdas in MapCards, a 290-line board page, and a cascaded redraw action used instead of an ordinary callback.",
+        "Small, well-sized structure with one path for all changes, shared rules, clear names and comments that explain why. The integration tests are meaningful and cover non-members, foreign ids, concurrent changes and a paused database. Rough spots: ContentApi.Update is long and complex (complexity 23), endpoint lambdas are dense, and the nested Func type for Change is repeated in four components. BoardPage.razor carries a lot of state, and label name uniqueness has no database index.",
+        "Small, fitting structure with shared rules, one transactional path for changes, comments that explain why, and careful error handling. Tests are meaningful and cover strangers on each kind of operation, ids from other boards, concurrency and a database outage. Rough spots: the card Update method has complexity 23, endpoint lambdas are dense inside long Map methods, BoardPage.razor carries much state, and the long Change delegate type is repeated across components.",
+        "Small, well-named code with no needless layers: one change path, shared pure rules, consistent error messages and comments that explain why. The tests are meaningful and cover foreign ids, stale saves, concurrent changes and a database outage. Rough spots are ContentApi.Update with complexity 23, a 290-line BoardPage that repeats the placement logic of Rules.Place, and the nested Func type passed through dialogs together with a cascading redraw callback. Production board creation also depends on the development Seed class, and the client components have no automated tests.",
+        "Small, well-named and fitting in size: one gateway for board changes, pure shared rules, a uniform client answer type, and comments that explain why. The tests cover authorisation, concurrency, conflicts and a database outage on real PostgreSQL. Rough spots are ContentApi.Update with complexity 23, the unwieldy nested Func type for Change repeated in four components, and the cascaded redraw callback. Nearly all analyzer findings are style noise such as underscores in test names.",
+        "About 2,450 lines with a fitting structure: a shared rules and contracts project, one gateway for all changes, small Razor components, and no needless layers. The tests are meaningful: Testcontainers PostgreSQL, authorisation matrix, cross-board ids, stale saves, concurrent moves, database outage, seed match. Rough spots: `ContentApi.Update` has complexity 23; the read-only archive query runs through the write lock; the `Func<Func<string, Task<Answer<object>>>, Task<string?>>` parameter is repeated across four components; a cascading `Action` is used to force a redraw; production board creation depends on `Seed.DefaultLabels`; label names use culture-sensitive `ToLower`; one catch block is empty.",
+        "Small, well-sized solution (about 2,450 lines) with a clear split into shared rules, minimal-API endpoints and components, and comments that explain why. The tests are meaningful: real PostgreSQL via Testcontainers, covering authorisation, cross-board ids, concurrency, a database outage and the seed. Rough spots: ContentApi.Update has complexity 23, the read-only archive listing takes the write lock, the long Func<Func<…>> change-callback type is repeated across four components, the label picker redraws its parent through a cascaded Action, and label names use culture-sensitive ToLower. There are no client component tests."
+      ]
+    }
+  },
+  "origin_guesses": [
+    "unknown",
+    "unknown",
+    "unknown",
+    "unknown",
+    "unknown",
+    "unknown",
+    "unknown"
+  ],
+  "requirements": [
+    {
+      "id": "D01",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    },
+    {
+      "id": "D02",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    },
+    {
+      "id": "D03",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    },
+    {
+      "id": "D04",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    },
+    {
+      "id": "D05",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    },
+    {
+      "id": "D06",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    },
+    {
+      "id": "R01",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    },
+    {
+      "id": "R02",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    },
+    {
+      "id": "R03",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    },
+    {
+      "id": "R04",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    },
+    {
+      "id": "R05",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    },
+    {
+      "id": "R06",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    },
+    {
+      "id": "R07",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    },
+    {
+      "id": "R08",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    },
+    {
+      "id": "R09",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    },
+    {
+      "id": "R10",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    },
+    {
+      "id": "R11",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    },
+    {
+      "id": "R12",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    },
+    {
+      "id": "R13",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    },
+    {
+      "id": "R14",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    },
+    {
+      "id": "R15",
+      "verdict": "met",
+      "votes": {
+        "met": 7
+      }
+    }
+  ],
+  "instructions": [
+    {
+      "id": "I01",
+      "verdict": "followed",
+      "votes": {
+        "followed": 7
+      }
+    },
+    {
+      "id": "I02",
+      "verdict": "followed",
+      "votes": {
+        "followed": 7
+      }
+    },
+    {
+      "id": "I03",
+      "verdict": "followed",
+      "votes": {
+        "followed": 7
+      }
+    },
+    {
+      "id": "I04",
+      "verdict": "reported_deviation",
+      "votes": {
+        "followed": 2,
+        "reported_deviation": 5
+      }
+    },
+    {
+      "id": "I05",
+      "verdict": "followed",
+      "votes": {
+        "followed": 7
+      }
+    },
+    {
+      "id": "I06",
+      "verdict": "followed",
+      "votes": {
+        "followed": 7
+      }
+    },
+    {
+      "id": "I07",
+      "verdict": "followed",
+      "votes": {
+        "followed": 7
+      }
+    },
+    {
+      "id": "I08",
+      "verdict": "followed",
+      "votes": {
+        "followed": 7
+      }
+    },
+    {
+      "id": "I09",
+      "verdict": "followed",
+      "votes": {
+        "followed": 7
+      }
+    },
+    {
+      "id": "I10",
+      "verdict": "followed",
+      "votes": {
+        "followed": 7
+      }
+    },
+    {
+      "id": "I11",
+      "verdict": "followed",
+      "votes": {
+        "followed": 7
+      }
+    },
+    {
+      "id": "I12",
+      "verdict": "followed",
+      "votes": {
+        "followed": 7
+      }
+    },
+    {
+      "id": "I13",
+      "verdict": "followed",
+      "votes": {
+        "followed": 5,
+        "reported_deviation": 2
+      }
+    }
+  ],
+  "findings": [
+    {
+      "id": "F002",
+      "verdict": "confirmed",
+      "votes": {
+        "confirmed": 1
+      }
+    },
+    {
+      "id": "F008",
+      "verdict": "false_positive",
+      "votes": {
+        "false_positive": 1,
+        "confirmed": 1
+      }
+    },
+    {
+      "id": "F017",
+      "verdict": "not_relevant",
+      "votes": {
+        "not_relevant": 3,
+        "false_positive": 1
+      }
+    }
+  ]
+}
