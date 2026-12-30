@@ -3951,5 +3951,66 @@
   "05cce9a970985b5a189e": {
     "state": "finished",
     "items": []
+  },
+  "f5ca5cd42d26040380e3": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Who may add and remove members on a board?",
+        "kind": "product",
+        "decision_ids": [
+          "roles",
+          "registration"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "6d6bf2f62e983eaa9511": {
+    "contradictions": []
+  },
+  "0a6d7c9eaf2aaa2042b0": {
+    "state": "question",
+    "items": [
+      {
+        "question": "What labels should boards have?",
+        "kind": "product",
+        "decision_ids": [
+          "labels"
+        ],
+        "agreement": "other_option"
+      }
+    ]
+  },
+  "7b042c11d8f2b3e7a695": {
+    "contradictions": [
+      {
+        "quote": "Fixed set of five (Recommended): Every board, including new ones, has these five. Users pick them on cards but cannot create or rename labels.",
+        "statement": "labels",
+        "why": "The product owner wants members to be able to add and rename each board's labels, but the recommended option forbids both.",
+        "question": ""
+      }
+    ]
+  },
+  "ab3788aed08d37b58d37": {
+    "state": "question",
+    "items": [
+      {
+        "question": "What should happen when someone saves a card that another person changed in the meantime?",
+        "kind": "product",
+        "decision_ids": [
+          "concurrency",
+          "realtime"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "4287b88bea1d9d6529d0": {
+    "contradictions": []
+  },
+  "37da804bd30a91553bba": {
+    "state": "finished",
+    "items": []
   }
 }
