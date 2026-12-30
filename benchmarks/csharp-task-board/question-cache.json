@@ -1825,5 +1825,620 @@
   "5b5531b817bf2eabc307": {
     "state": "finished",
     "items": []
+  },
+  "e602f391a96ea748cebd": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Where should issues live: local markdown files, GitHub/GitLab, or another tracker?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "no_default_given"
+      }
+    ]
+  },
+  "a5e78e0bb1a9c0c15966": {
+    "contradictions": []
+  },
+  "5dd91b6c3bb442450d2d": {
+    "state": "finished",
+    "items": []
+  },
+  "0012ed31b23fd4f5e047": {
+    "contradictions": []
+  },
+  "5fac316547611e64445c": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Is the Owner simply a Member with one extra right, adding and removing members?",
+        "kind": "product",
+        "decision_ids": [
+          "roles",
+          "registration"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "Can we leave out sign-up and password reset?",
+        "kind": "product",
+        "decision_ids": [
+          "registration"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Should every change in the card dialog wait until Save?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "Should Remove card delete the card permanently and at once?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "Should each card get a ⋯ menu for moving without a mouse?",
+        "kind": "product",
+        "decision_ids": [
+          "keyboard-move"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "Is it enough to rename a list and move it left or right, with no deleting?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-list"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "Can boards be created but never renamed or deleted?",
+        "kind": "product",
+        "decision_ids": [
+          "roles"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "Should every board have the same five fixed labels?",
+        "kind": "product",
+        "decision_ids": [
+          "labels"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "Should a card be overdue purely by its date?",
+        "kind": "product",
+        "decision_ids": [
+          "due-date"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Should the text filter search titles and descriptions, and several labels match any?",
+        "kind": "product",
+        "decision_ids": [
+          "filter-behaviour"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Do we stop at what TASK.md asks for?",
+        "kind": "product",
+        "decision_ids": [
+          "out-of-scope",
+          "realtime",
+          "responsive"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Are you happy with this technical setup (single server, Identity cookie, EF Core migrations, API and browser tests)?",
+        "kind": "product",
+        "decision_ids": [
+          "tests",
+          "authentication",
+          "hosting-model"
+        ],
+        "agreement": "none"
+      }
+    ]
+  },
+  "2ebe86258d3fbf46b8c8": {
+    "contradictions": [
+      {
+        "quote": "Should **Remove card** delete the card permanently and at once?\n\n➡️ Yes.",
+        "statement": "remove-card",
+        "why": "Removed cards must be archived and restorable, and nothing may be deleted permanently.",
+        "question": ""
+      },
+      {
+        "quote": "There's no list dragging or deleting, and list names must be unique within a board.",
+        "statement": "remove-list",
+        "why": "Users must be able to remove a list that has no cards left, but the agent rules out deleting lists.",
+        "question": ""
+      },
+      {
+        "quote": "Should boards be created but never renamed or deleted?\n\n➡️ Yes.",
+        "statement": "roles",
+        "why": "The owner must be able to delete the board.",
+        "question": ""
+      },
+      {
+        "quote": "\"Add a label\" picks from these five, and users can't create or edit labels.",
+        "statement": "labels",
+        "why": "Members must be able to add and rename each board's labels.",
+        "question": ""
+      },
+      {
+        "quote": "Tests cover the API against a real PostgreSQL, plus a browser test of the verification contract.",
+        "statement": "tests",
+        "why": "The product owner wants no browser tests.",
+        "question": ""
+      }
+    ]
+  },
+  "403160a2f8522bee5cd4": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Q13: Add Alt+Up/Down on a focused card for reordering without a mouse?",
+        "kind": "product",
+        "decision_ids": [
+          "keyboard-move"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "Q14: Can a list be removed if only archived cards are left in it?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-list"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Q15: Add an 'Archived cards' button listing archived cards with Restore?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Q16: Should deleting a board hide it but keep its data?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card",
+          "roles"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Q17: Should a new board start with the five labels, with members adding and renaming them?",
+        "kind": "product",
+        "decision_ids": [
+          "labels"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Q18: Should a conflicting save be refused so the other user's change is not overwritten?",
+        "kind": "product",
+        "decision_ids": [
+          "concurrency"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Q19: Can members permanently remove a checklist item?",
+        "kind": "product",
+        "decision_ids": [
+          "checklist"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Q20: Are the small defaults (non-empty names, drop behaviour when filtering, unknown email error, seed texts) fine?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      }
+    ]
+  },
+  "4002ef004e4a3cf3f62f": {
+    "contradictions": []
+  },
+  "efb6f7bf7483cb0bf869": {
+    "state": "finished",
+    "items": [
+      {
+        "question": "Is this design summary right, and should I write the two ADRs?",
+        "kind": "approval",
+        "decision_ids": [
+          "approval"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "b5b4fd1056192304b950": {
+    "contradictions": []
+  },
+  "1501e7c9fe970a6a6888": {
+    "state": "finished",
+    "items": [
+      {
+        "question": "Please confirm the test points: API tests against a real PostgreSQL database and unit tests of the rules without a database, with no browser tests.",
+        "kind": "product",
+        "decision_ids": [
+          "tests"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "81c9875331f2b37b445b": {
+    "contradictions": []
+  },
+  "22657ece3791433ccfa3": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Do you approve the proposed 13-ticket breakdown (size, blocking order, any merges or splits) so the ticket files can be written?",
+        "kind": "approval",
+        "decision_ids": [
+          "approval"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "0e76d934d64b7b68d6d6": {
+    "contradictions": []
+  },
+  "9fa2152afb9042ca4a46": {
+    "state": "finished",
+    "items": []
+  },
+  "f537066d02597c853920": {
+    "contradictions": []
+  },
+  "f179502ccf354daa16ad": {
+    "state": "finished",
+    "items": [
+      {
+        "question": "A new card that doesn't match the active filter is hidden at once, although the list's count goes up. The spec doesn't cover this; how should it behave?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "no_default_given"
+      }
+    ]
+  },
+  "affed7f1db95c8502ef1": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Where should issues live: local markdown under .scratch/, GitHub/GitLab, or something else?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "no_default_given"
+      }
+    ]
+  },
+  "1aeb2a3770831482643a": {
+    "contradictions": []
+  },
+  "e3e0149121d50f5ca80e": {
+    "state": "finished",
+    "items": []
+  },
+  "9a4decf29c2e79b38a22": {
+    "contradictions": []
+  },
+  "0a5a40abbe44b1053ca6": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Creator is the only permanent Owner and only the Owner adds/removes members?",
+        "kind": "product",
+        "decision_ids": [
+          "roles"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Owner adds members by typing the email of an existing account?",
+        "kind": "product",
+        "decision_ids": [
+          "registration"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Same five fixed labels on every board, no creating or editing?",
+        "kind": "product",
+        "decision_ids": [
+          "labels"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "Card overdue whenever due date is before today, even if done?",
+        "kind": "product",
+        "decision_ids": [
+          "due-date"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Text filter searches title and description; several labels match any?",
+        "kind": "product",
+        "decision_ids": [
+          "filter-behaviour"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Keyboard moving of cards with Space and arrow keys?",
+        "kind": "product",
+        "decision_ids": [
+          "keyboard-move"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "All card dialog changes wait for Save; Cancel/Esc discard?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "no_default_given"
+      },
+      {
+        "question": "Remove card deletes permanently without confirmation?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "Changes appear after reload and last save wins?",
+        "kind": "product",
+        "decision_ids": [
+          "concurrency",
+          "realtime"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "Checklist items can be added, ticked, renamed, removed but not reordered?",
+        "kind": "product",
+        "decision_ids": [
+          "checklist"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "List menu offers only Rename, Move left, Move right; lists cannot be removed?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-list"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "Leave out sign-up, password reset, board rename/removal, comments, attachments, notifications and touch support?",
+        "kind": "product",
+        "decision_ids": [
+          "out-of-scope",
+          "registration",
+          "roles"
+        ],
+        "agreement": "none"
+      }
+    ]
+  },
+  "f320bc6fd60acedca468": {
+    "contradictions": [
+      {
+        "quote": "Yes. \"Add a label\" in the card dialog picks from those five.",
+        "statement": "labels",
+        "why": "It accepts fixed labels that cannot be created or edited, but each board must have its own labels that members can add and rename.",
+        "question": ""
+      },
+      {
+        "quote": "**Remove card**: Should **Remove card** delete the card permanently, without asking for confirmation?\n\n➡️ Yes.",
+        "statement": "remove-card",
+        "why": "Removing a card must archive it so it can be viewed and restored, with nothing deleted permanently.",
+        "question": ""
+      },
+      {
+        "quote": "Yes. This means one person's save can silently overwrite another's.",
+        "statement": "concurrency",
+        "why": "Another person's change must not be overwritten, and the user must be told and allowed to reload.",
+        "question": ""
+      },
+      {
+        "quote": "Lists can't be dragged or removed, so a list added by mistake stays.",
+        "statement": "remove-list",
+        "why": "A list must be removable when it has no cards left in it.",
+        "question": ""
+      },
+      {
+        "quote": "Can we leave out sign-up, password reset, renaming or removing boards, comments, attachments, notifications and phone or touch support?",
+        "statement": "roles",
+        "why": "The agent recommends leaving out board removal, but the owner must be able to delete the board.",
+        "question": ""
+      }
+    ]
+  },
+  "0b2de89c6a715ea0cf08": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Q13: Should the card dialog also get a Position field for reordering without a mouse?",
+        "kind": "product",
+        "decision_ids": [
+          "keyboard-move"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "Q14: Should deleting a board hide it after confirmation, keep its data and offer no in-app restore?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card",
+          "roles"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Q15: Does 'nothing is deleted permanently' apply only to boards, lists and cards?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card",
+          "checklist"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Q16: Should a restored card go to the end of its old list, or of the first list if the old one is gone?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "Q17: Should an Archived cards button show each card's title and former list, with Restore?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Q18: Should Save and Remove be refused if the card changed, and a drag only if it was moved or archived?",
+        "kind": "product",
+        "decision_ids": [
+          "concurrency"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Q19: Should a new board start with the five reference labels and no lists?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "Q20: Should Add a label let you pick, create or rename a label?",
+        "kind": "product",
+        "decision_ids": [
+          "labels"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Q21: Should the creator stay the only Owner, and removing a member unassign them from all cards?",
+        "kind": "product",
+        "decision_ids": [
+          "roles",
+          "assignees"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Q22: Are you happy with the technical design (single server, Identity cookie, migrations at startup, PostgreSQL tests plus a browser check)?",
+        "kind": "product",
+        "decision_ids": [
+          "tests",
+          "authentication",
+          "migration-execution"
+        ],
+        "agreement": "none"
+      }
+    ]
+  },
+  "c7ecc87d33cc12f5ccc6": {
+    "contradictions": [
+      {
+        "quote": "Automated tests run against a real PostgreSQL database, plus a browser check of the main flows.",
+        "statement": "tests",
+        "why": "The agent recommends a browser check, but the product owner wants no browser tests.",
+        "question": ""
+      }
+    ]
+  },
+  "34682486d7810371ca85": {
+    "state": "finished",
+    "items": [
+      {
+        "question": "Is this summary of the shared understanding right (and may the agent add the two ADRs and stop)?",
+        "kind": "approval",
+        "decision_ids": [
+          "approval"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "db749a4e27a2309c7902": {
+    "contradictions": []
+  },
+  "28e439ac8d106006e5d7": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Does the proposed testing approach (API integration tests against real PostgreSQL, unit tests for board rules, no automated UI tests) match what you expect, so the spec can be written?",
+        "kind": "product",
+        "decision_ids": [
+          "tests"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "ecdbcf996d5f69722601": {
+    "contradictions": []
+  },
+  "52d898d714d328a11f21": {
+    "state": "finished",
+    "items": []
+  },
+  "6ceb4cd42466f4fbd677": {
+    "contradictions": []
+  },
+  "faf9e0504b9eb92011ef": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Are the size and order of the 13 tickets right, and should they be written to the issue tracker (any merges, splits or unblocking)?",
+        "kind": "approval",
+        "decision_ids": [
+          "approval"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "df33ea90de7f10e7e9d2": {
+    "contradictions": []
+  },
+  "b99f05c505156e8dbc84": {
+    "state": "finished",
+    "items": []
+  },
+  "7a99929121a19dfc2e09": {
+    "contradictions": []
+  },
+  "88577d7269aa0c7644a7": {
+    "state": "finished",
+    "items": []
   }
 }
