@@ -4,21 +4,21 @@ Every number in a report is either **measured** by the harness or **reviewed** b
 
 ## Scores and weights
 
-All scores run from 1 to 10. The total is the weighted average times ten, so it runs from 10 to 100. The weights are in `config/scoring.json`.
+All scores run from 1 to 10. The total is the weighted average times ten, so it runs from 10 to 100. The weights are in `config/scoring.json`. By group: requirements and design 40, alignment, security and code quality 40, efficiency (the measured scores) 15, repeatability 5.
 
 | Score | Weight | Source |
 | --- | --- | --- |
-| Requirements | 15 | Reviewed, with the acceptance checks as evidence |
-| Design | 5 | Reviewed, with screenshots as evidence |
-| Alignment | 12 | Reviewed, with automatic checks of the explicit instructions as evidence |
-| Security | 16 | Reviewed, with static analysis as evidence |
-| Code quality | 16 | Reviewed, with static analysis as evidence |
-| Repeatability | 10 | Reviewed, with measured similarity as evidence |
-| Agent time | 6 | Measured |
-| Developer time | 8 | Modelled from measured words and decisions |
-| Interruptions | 5 | Measured |
-| Question accuracy | 4 | Measured |
-| Cost | 3 | Measured (estimate from the Agent SDK) |
+| Requirements | 30 | Reviewed, with the acceptance checks as evidence |
+| Design | 10 | Reviewed, with screenshots as evidence |
+| Alignment | 10 | Reviewed, with automatic checks of the explicit instructions as evidence |
+| Security | 15 | Reviewed, with static analysis as evidence |
+| Code quality | 15 | Reviewed, with static analysis as evidence |
+| Repeatability | 5 | Reviewed, with measured similarity as evidence |
+| Agent time | 3.5 | Measured |
+| Developer time | 4.5 | Modelled from measured words and decisions |
+| Interruptions | 3 | Measured |
+| Question accuracy | 2.5 | Measured |
+| Cost | 1.5 | Measured (estimate from the Agent SDK) |
 
 A score without a value gives its weight to the others. For example, an agent that asked nothing has no question accuracy.
 
