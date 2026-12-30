@@ -10,6 +10,7 @@ import subprocess
 import tarfile
 import tempfile
 import time
+from contextlib import nullcontext
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
@@ -23,6 +24,7 @@ from claude_agent_sdk import (
 from .accept import aspire_cleanup
 from .answers import STOP, ProductOwner, Reply
 from .config import MAX_MESSAGE_BYTES, RESULTS, ROOT, BenchError, Benchmark, Candidate, Step, archive, harness_config, tree_hash, write_json
+from .gateway import HOST, Gateway
 from .metrics import categorise_tool, compute, cost, count_words
 
 HUMAN_TOOLS = {"AskUserQuestion", "ExitPlanMode"}
@@ -160,6 +162,9 @@ class Run:
         self.report: list[str] = []  # the closing messages of this step
         self.snapshots: list[dict[str, Any]] = []
         self.owner = ProductOwner(benchmark, self._ask_matcher)
+        # A model of another service that is known from the reviews. Every other name belongs to Claude Code.
+        service = next((r for r in harness_config()["reviewers"] if r.get("service") and r["model"] == candidate.model), None)
+        self.gateway = Gateway(service, candidate.effort) if service else None
         self.start = start
         self.workspace = prepare_workspace(benchmark, candidate, start)
         self.first_commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.workspace, capture_output=True, text=True, check=True).stdout.strip()
@@ -221,7 +226,9 @@ class Run:
         level = (data.get("effort") or {}).get("level")
         if level:
             self.log.add("effort_seen", level=level, subagent="agent_id" in data)
-        if ROOT.name in json.dumps(data.get("tool_input", {})):  # also as part of the name of a folder with session logs
+        given = json.dumps(data.get("tool_input", {}))
+        # The name of this folder, also as part of the name of a folder with session logs. And the service that the agent itself runs on, which would answer it here.
+        if ROOT.name in given or (self.gateway and HOST in given):
             self.log.add("isolation_violation", tool=data.get("tool_name"))
             return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                            "permissionDecisionReason": "This path is outside the project."}}
@@ -241,20 +248,27 @@ class Run:
             plugins=plugins, permission_mode="default", can_use_tool=self._gate,
             hooks={"PreToolUse": [HookMatcher(hooks=[self._guard])]},
             strict_mcp_config=True, wait_for_background_agents=True, max_buffer_size=MAX_MESSAGE_BYTES,
-            env={"GH_TOKEN": "", "GITHUB_TOKEN": ""},  # the agent must not act on the operator's account
-            max_budget_usd=self.limits["budget_usd"] - (cost(self.log.events)["cost_usd"] or 0))
+            env={"GH_TOKEN": "", "GITHUB_TOKEN": "", **(self.gateway.environment() if self.gateway else {})},  # the agent must not act on the operator's account
+            # Claude Code knows only its own prices, see _within_budget for the others.
+            max_budget_usd=None if self.gateway else self.limits["budget_usd"] - (cost(self.log.events)["cost_usd"] or 0))
+
+    def _within_budget(self) -> None:
+        if self.gateway and self.gateway.used(everything=True)["cost_usd"] > self.limits["budget_usd"]:
+            raise LimitReached(f"more than ${self.limits['budget_usd']}")
 
     async def execute(self) -> dict[str, Any]:
         self.started = datetime.now(timezone.utc).isoformat(timespec="seconds")
         status, error = "completed", None
         try:
             async with asyncio.timeout(self.limits["agent_minutes"] * 60):
-                with aspire_cleanup(self.benchmark):
+                with aspire_cleanup(self.benchmark), self.gateway or nullcontext():
                     await self._converse()
         except (LimitReached, TimeoutError) as e:
             status, error = "limit_reached", str(e) or f"more than {self.limits['agent_minutes']} minutes"
         except Exception as e:  # noqa: BLE001 - the run is recorded as failed, with the reason
             status, error = "error", f"{type(e).__name__}: {e}"
+        if self.gateway and status != "completed":  # a run that was cut off has a price too
+            self.log.add("turn_end", **self.gateway.used(), num_turns=0, subtype="cut_off")
         self.log.add("run_end", at=self.finished_at, status=status, error=error)
         self.log.close()
         self.transcript.close()
@@ -312,6 +326,8 @@ class Run:
                 self.background.clear()
                 async with ClaudeSDKClient(self._options()) as client:
                     self.log.add("session_start")
+                    if self.gateway:
+                        self.gateway.start_session()
                     for step in session:
                         again = await self._take_step(client, step)
 
@@ -434,6 +450,7 @@ class Run:
             parent = getattr(message, "parent_tool_use_id", None)
             if isinstance(message, AssistantMessage):
                 at_work(bool(parent))
+                self._within_budget()
                 self.log.add("model_seen", model=message.model, subagent=bool(parent))
                 for block in message.content:
                     if isinstance(block, ToolUseBlock):
@@ -461,7 +478,8 @@ class Run:
             elif isinstance(message, SystemMessage) and message.subtype == "api_retry":
                 self.log.add("api_retry", delay_ms=message.data.get("retry_delay_ms"))
             elif isinstance(message, ResultMessage):
-                self.log.add("turn_end", cost_usd=message.total_cost_usd, num_turns=message.num_turns, model_usage=message.model_usage, subtype=message.subtype)
+                used = self.gateway.used() if self.gateway else {"cost_usd": message.total_cost_usd, "model_usage": message.model_usage}
+                self.log.add("turn_end", **used, num_turns=message.num_turns, subtype=message.subtype)
                 messages.append(text.strip() or str(message.result or ""))
                 text, result = "", message
         if result is None:

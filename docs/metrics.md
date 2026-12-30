@@ -94,6 +94,14 @@ The criteria and their anchors are in `.claude/skills/benchmark-review/criteria.
 
 Every combination of skill, model and effort level is a row of its own. The name of the model carries the version that served the run. A short name such as an alias points to a newer version sooner or later, and runs of two versions must not end up in one row. `run.json` stores what was requested **and** what was observed: the model that served each message, and the effort level in effect at each tool call. They can differ, for example when a service falls back to another model. The report shows both. Models and effort levels of sub-agents are stored separately, because a sub-agent may use another one on purpose. The same is stored for every reviewer. If the reviews in a report come from different models or versions, the summary says so.
 
+**Models of another service** can do the work too, if `config/harness.json` has them as reviewers with a `service` and a price. `bench run -m <model>` then starts a small server on the same machine (`benchkit/gateway.py`). Claude Code sends its requests there, and the server translates them for the service. So the program, the skill and the simulated human stay the same, and only the model changes. What to know about such runs:
+
+- They need the environment with the key. The key is not on the machine, because the network proxy adds it to each request, so the agent cannot read it. The harness also refuses commands that name the service. Search the transcript for it after the run, because a script can hide a name.
+- The server leaves out the name, email address and account of the person who started the run.
+- The cost comes from the tokens that the service reports and the prices in `config/harness.json`.
+- Every tool is there from the start, instead of being loaded on demand, and a few tools of the cloud environment are missing.
+- If reviewers use the same model as the run, say so in the report.
+
 ## What can be compared
 
 A report contains only runs with the same test case and the same way of reviewing. Two hashes make sure of that:

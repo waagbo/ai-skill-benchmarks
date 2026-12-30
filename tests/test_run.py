@@ -40,3 +40,25 @@ def test_a_run_that_fails_before_the_agent_starts_says_why(run, monkeypatch):
     record = asyncio.run(run.execute())
     assert (record["status"], record["error"]) == ("error", "ConnectionError: no service")
     assert read_json(run.out / "metrics.json")["time"]["agent_seconds"] == 0
+
+
+def test_a_model_of_another_service_goes_through_the_gateway(tmp_path, monkeypatch):
+    monkeypatch.setattr(driver, "RESULTS", tmp_path / "results")
+    monkeypatch.setattr(driver.tempfile, "tempdir", str(tmp_path))
+    model = next(r["model"] for r in driver.harness_config()["reviewers"] if r.get("service"))
+    made = driver.Run(Benchmark.load("smoke"), Candidate.load("baseline", model, "high"), "one")
+
+    async def converse():
+        made.log.add("session_start")
+        options = made._options()
+        assert options.env["ANTHROPIC_BASE_URL"].startswith("http://127.0.0.1:") and options.max_budget_usd is None
+        refused = await made._guard({"tool_name": "Bash", "tool_input": {"command": f"curl https://{driver.HOST}/v1/models"}}, None, None)
+        assert refused["hookSpecificOutput"]["permissionDecision"] == "deny"
+        made.gateway.calls.append({"model": model, "tokens": {"inputTokens": 5}, "cost_usd": 3.0, "seconds": 1})
+        made._within_budget()
+
+    monkeypatch.setattr(made, "_converse", converse)
+    monkeypatch.setattr("benchkit.mistral._call", lambda path, body=None: {"data": [{"id": model, "name": model}]})
+    record = asyncio.run(made.execute())
+    assert (record["status"], record["error"]) == ("limit_reached", "more than $2")
+    assert read_json(made.out / "metrics.json")["cost"] == {"cost_usd": 3.0, "tokens": {"inputTokens": 5, "outputTokens": 0, "cacheReadInputTokens": 0, "cacheCreationInputTokens": 0}, "by_model": {model: 3.0}, "model_turns": 0}
