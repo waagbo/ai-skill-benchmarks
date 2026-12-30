@@ -60,6 +60,14 @@ def test_an_experiment_is_neither_compared_nor_listed(results, tmp_path, monkeyp
     assert [e["reason"] for e in report.load_runs(Benchmark.load("smoke"))[1]] == [report.EXPERIMENT]
 
 
+def test_a_run_can_be_left_out_by_hand(results):
+    add_run(results, 1)
+    file = results / "smoke" / add_run(results, 2)[0] / "run.json"
+    write_json(file, json.loads(file.read_text()) | {"left_out": "Made on a slower machine"})
+    rows = report.datasets(Benchmark.load("smoke"))
+    assert rows["leaderboard"][0]["runs"] == 1 and rows["excluded"][0]["reason"] == "Made on a slower machine"
+
+
 def test_repeatability_counts_only_for_the_runs_it_compared(results):
     names = [add_run(results, n)[0] for n in (1, 2, 3)]
     file = results / "smoke" / "candidates" / "baseline-example-4-2-high" / "repeatability.json"

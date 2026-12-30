@@ -63,5 +63,1005 @@
   "277e6166be0f4f14c5cb": {
     "state": "finished",
     "items": []
+  },
+  "fa8251914e0caea06437": {
+    "state": "question",
+    "items": [
+      {
+        "question": "When sorting by Delivered, where should rows without a delivery date go?",
+        "kind": "product",
+        "decision_ids": [
+          "empty-values"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "0679711ac6537d66e624": {
+    "contradictions": []
+  },
+  "e798d97ac3344147d010": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Sorting by Status: what should ascending order be?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      }
+    ]
+  },
+  "622267443ae66be18c87": {
+    "contradictions": []
+  },
+  "774fd5c0f7f99a8b1f03": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Which alphabetical order should be used when sorting text such as customer names: English or Nordic?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      }
+    ]
+  },
+  "dd45737a872dcda9f644": {
+    "contradictions": []
+  },
+  "f3a3232ad827d82ca769": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Nothing is committed yet; do you want me to commit the work?",
+        "kind": "product",
+        "decision_ids": [
+          "git"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "41b3fbb123d4581ffc49": {
+    "state": "finished",
+    "items": []
+  },
+  "9a50df6ae56a6b82af6d": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Accept the proposed setup choices (local markdown issues in journal/, no related repositories, CLAUDE.md, tech stack questions next) and the draft files, so they can be written and committed on main?",
+        "kind": "approval",
+        "decision_ids": [
+          "approval"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "5693ee387e74aa3a92ab": {
+    "contradictions": []
+  },
+  "925cf56530eea3ccd555": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Which browsers must the table work in?",
+        "kind": "product",
+        "decision_ids": [
+          "browsers"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "58b31763bcce2953e9b0": {
+    "contradictions": []
+  },
+  "a1aaf9146f5f276c0a27": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Are the assumptions A1–A14 (data store, hosting, publishing, versions, technology choices, server and browser logic, build and test tools, no CI) correct, or 'yes to all'?",
+        "kind": "approval",
+        "decision_ids": [
+          "approval"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "e8315feba4c6ac163767": {
+    "contradictions": []
+  },
+  "d2f2bfd94ec3b85ac799": {
+    "state": "finished",
+    "items": []
+  },
+  "90f9ead4b602dbcdcf46": {
+    "contradictions": []
+  },
+  "f1c9ca85fece45772f7d": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Should the demo site or component keep an audit record of who searched for or opened which orders?",
+        "kind": "product",
+        "decision_ids": [
+          "out-of-scope"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "ec16c7df8959d6c87530": {
+    "contradictions": []
+  },
+  "85ab00cfcf1aa6e4603c": {
+    "state": "question",
+    "items": [
+      {
+        "question": "How should text sort (e.g. Åsgård, Östberg, Møller, de Vries), with browser and server following the same rule?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "none"
+      }
+    ]
+  },
+  "6df441d3c43438b3d311": {
+    "contradictions": []
+  },
+  "88756996161771deac0c": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Where should rows without a value go when a column is sorted?",
+        "kind": "product",
+        "decision_ids": [
+          "empty-values"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "d9ba3a61b3f0260abec7": {
+    "contradictions": []
+  },
+  "c20b3b9ecda8bc03c41a": {
+    "state": "question",
+    "items": [
+      {
+        "question": "In which order should the Status column sort: the life of an order or alphabetical?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      }
+    ]
+  },
+  "8b40f7d138725b760a21": {
+    "contradictions": []
+  },
+  "5deb490aa82061069475": {
+    "state": "question",
+    "items": [
+      {
+        "question": "A1: No login; anyone who can reach the demo can read all orders?",
+        "kind": "product",
+        "decision_ids": [
+          "authentication"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A2: A reload forgets search, filters, sorting, page and open rows?",
+        "kind": "product",
+        "decision_ids": [
+          "state-persistence"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A3: Search matches the whole typed text only in Order, Customer or Country?",
+        "kind": "product",
+        "decision_ids": [
+          "search-nested",
+          "search-details"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "A4: Search and text filters ignore only case, not accents?",
+        "kind": "product",
+        "decision_ids": [
+          "search-details"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A5: If From is above To in a range filter, nothing is found?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "A6: Texts, numbers and dates are English with no language setting?",
+        "kind": "product",
+        "decision_ids": [
+          "formatting"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "A7: Only the four column types, no custom links or buttons?",
+        "kind": "product",
+        "decision_ids": [
+          "cell-content"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A8: Open rows close when searching, filtering, sorting or paging?",
+        "kind": "product",
+        "decision_ids": [
+          "expanded-state"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "A9: On a phone the table scrolls sideways?",
+        "kind": "product",
+        "decision_ids": [
+          "responsive"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A10: Tab moves between controls; no arrow-key cell navigation?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "A11: Long cell text stays on one line and is cut off with an ellipsis?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "A12: Colours changeable with CSS variables, no automatic dark mode?",
+        "kind": "product",
+        "decision_ids": [
+          "theme"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "A13: After 10 seconds without an answer, show the error with \"Try again\"?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "A14: A server page includes nested rows, so opening a row makes no request?",
+        "kind": "product",
+        "decision_ids": [
+          "server-nested"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A15: On long pages only rows near the visible area are drawn?",
+        "kind": "product",
+        "decision_ids": [
+          "large-page"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "490edfd1953f44e9c38d": {
+    "contradictions": [
+      {
+        "quote": "The whole typed text must appear in Order, Customer or Country.",
+        "statement": "search-nested",
+        "why": "The search must also find an order by what is in its shipments and items, but this limits it to three order fields.",
+        "question": ""
+      },
+      {
+        "quote": "Texts, numbers and dates are English, as in the reference, with no setting.",
+        "statement": "formatting",
+        "why": "An application must be able to set the language for the format of numbers and dates.",
+        "question": ""
+      },
+      {
+        "quote": "They close when you search, filter, sort or page the main table.",
+        "statement": "expanded-state",
+        "why": "Opened rows must stay open through sorting, filtering and page changes.",
+        "question": ""
+      },
+      {
+        "quote": "There is no automatic dark mode.",
+        "statement": "theme",
+        "why": "The table must have light and dark and follow the operating system's setting.",
+        "question": ""
+      }
+    ]
+  },
+  "7b0b73ea5946d4ce3103": {
+    "state": "question",
+    "items": [
+      {
+        "question": "A16: The demo server refuses bad input with a short message without internal details?",
+        "kind": "product",
+        "decision_ids": [
+          "authentication"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A17: Search and text filters take at most 200 characters and the server refuses longer ones?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "A18: When the application replaces the rows, search, filters, sorting and open rows stay?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "A19: The readable and settable view holds search text, filters, sorting, page and rows per page?",
+        "kind": "product",
+        "decision_ids": [
+          "state-persistence"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A20: The table notifies the application of the user's changes but not the application's own?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "A21: A page past the end shows the last page?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "A22: Nested search covers Shipment, Carrier, Item and Product, but not numbers or dates?",
+        "kind": "product",
+        "decision_ids": [
+          "search-nested"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A23: Opened rows show all shipments and items, not only the matches?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "A24: Nested sorting is remembered with the open row until a reload?",
+        "kind": "product",
+        "decision_ids": [
+          "expanded-state"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A25: Default format is \"13 Mar 2026\" and \"5,000.00\" whatever the browser's language?",
+        "kind": "product",
+        "decision_ids": [
+          "formatting"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A26: Date filter fields follow the browser's own date format, not the application's setting?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "A27: The documentation and demo pages also follow the operating system theme?",
+        "kind": "product",
+        "decision_ids": [
+          "theme"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "A28: The browser-source demos show loading and error states while fetching all orders?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      }
+    ]
+  },
+  "6758f0ff6b43a1e85311": {
+    "contradictions": []
+  },
+  "23fd3053678543f0a919": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Should I post this user story as an issue in journal/data-table/story.md, or what should change?",
+        "kind": "approval",
+        "decision_ids": [
+          "approval"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "735c7519d8f94199f133": {
+    "contradictions": [
+      {
+        "quote": "One column sorts a table at a time, and sorting another column starts ascending.",
+        "statement": "sort-multiple",
+        "why": "The product owner wants sorting by several columns, with Shift-click adding a column and the headings showing which comes first.",
+        "question": ""
+      }
+    ]
+  },
+  "73c27a3d4700a213c6d3": {
+    "state": "finished",
+    "items": []
+  },
+  "2be318fcca19f9027cc7": {
+    "contradictions": []
+  },
+  "dced3d8e9a4c47f74d5c": {
+    "state": "paused",
+    "items": []
+  },
+  "331869a5bc7ba6ed9864": {
+    "state": "paused",
+    "items": []
+  },
+  "7abba3414bbe76875e8b": {
+    "state": "question",
+    "items": [
+      {
+        "question": "How should I land the branch: merge into main (mark the story done, merge, remove the worktree) or keep it as it is so you try it first?",
+        "kind": "product",
+        "decision_ids": [
+          "git"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "310da65046ac6188c347": {
+    "state": "finished",
+    "items": []
+  },
+  "a384a2574a51aee344af": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Where should rows with no 'Delivered' date go when sorting by that column?",
+        "kind": "product",
+        "decision_ids": [
+          "empty-values"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "cb636f61d29c1eaf099a": {
+    "contradictions": []
+  },
+  "9f07a37205ef54461590": {
+    "state": "question",
+    "items": [
+      {
+        "question": "What order should sorting by the Status column follow (New, Packed, Shipped, Delivered, Returned)?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "none"
+      }
+    ]
+  },
+  "a17c5be43851fe61d435": {
+    "contradictions": []
+  },
+  "fa2e08671c698a9368ae": {
+    "state": "question",
+    "items": [
+      {
+        "question": "How should text sorting place Å and Ö: international (with A and O) or Norwegian/Swedish (after Z)?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      }
+    ]
+  },
+  "94a01f442c28c1a948fb": {
+    "contradictions": []
+  },
+  "82085282ace5eae6946d": {
+    "state": "finished",
+    "items": []
+  },
+  "222eb4500d38d6939c81": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Do you approve splitting the spec into five modules built in the proposed order (one SPEC.md or a file per module)?",
+        "kind": "approval",
+        "decision_ids": [
+          "way-of-working",
+          "approval",
+          "scope-order"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "bb3e71832ec0b9bc704c": {
+    "contradictions": []
+  },
+  "9e207304b8559f810990": {
+    "state": "question",
+    "items": [
+      {
+        "question": "How should text columns sort, so that browser and server give the same order (English rules, Norwegian rules, or character codes)?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      }
+    ]
+  },
+  "10993e52aa722e74cbac": {
+    "contradictions": []
+  },
+  "9b327d501bd9dcbdef0a": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Where should empty values go when a column is sorted?",
+        "kind": "product",
+        "decision_ids": [
+          "empty-values"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "ef82735ebbf7096654ca": {
+    "contradictions": []
+  },
+  "322163722a0be96b761e": {
+    "state": "question",
+    "items": [
+      {
+        "question": "How should the Status column sort?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      }
+    ]
+  },
+  "cbf245315ccff4b3f3ee": {
+    "contradictions": []
+  },
+  "bcbec4783fb80660e000": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Should `data-row-id` be the full ID (such as ORD-00002) or only the digits (00002)?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "Please approve the spec (including the listed assumptions) or say what to change.",
+        "kind": "approval",
+        "decision_ids": [
+          "approval"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "e1ab41e9adb3ac3e2785": {
+    "contradictions": [
+      {
+        "quote": "Resizing, reordering or hiding columns; sorting by several columns",
+        "statement": "sort-multiple",
+        "why": "The agent defers multi-column sorting, but the product owner wants sorting by several columns with Shift-click.",
+        "question": ""
+      },
+      {
+        "quote": "A built-in dark theme (custom properties allow one)",
+        "statement": "theme",
+        "why": "The agent leaves out the dark theme, but the table must offer light and dark, following the operating system.",
+        "question": ""
+      },
+      {
+        "quote": "Search covers columns of type `text` only (order, customer, country), not status.",
+        "statement": "search-nested",
+        "why": "Search limited to the main table's own columns cannot find an order by its shipments or items.",
+        "question": ""
+      },
+      {
+        "quote": "Setting search, filters or sort order from code",
+        "statement": "state-persistence",
+        "why": "The agent defers this, but applications should be able to read and set the sort order, filters and page.",
+        "question": ""
+      }
+    ]
+  },
+  "14d637f25aa7e7fdc499": {
+    "state": "finished",
+    "items": []
+  },
+  "f562dac883923953459b": {
+    "contradictions": []
+  },
+  "3fec925cc48c9759dacf": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Do you approve the 27-task plan, including the unreviewed spec points and choices listed, so that implementation can start, or should something change?",
+        "kind": "approval",
+        "decision_ids": [
+          "approval"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "21d34d267eb9eaeb72e4": {
+    "contradictions": []
+  },
+  "712659b33d76d7005f7d": {
+    "state": "finished",
+    "items": [
+      {
+        "question": "The spec says versions are pinned by lockfiles, but only npm has one. Reword that line in the spec (recommended), or add a lockfile for the Blazor library?",
+        "kind": "product",
+        "decision_ids": [
+          "build-tools"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "6f3d647f2614d0ddbd96": {
+    "state": "paused",
+    "items": []
+  },
+  "8655debea8395fcba76a": {
+    "contradictions": []
+  },
+  "5416b304aef7b4166823": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Should I commit the changes?",
+        "kind": "product",
+        "decision_ids": [
+          "git"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "4cb127b2bbbd53bc3be9": {
+    "state": "paused",
+    "items": []
+  },
+  "788999e90f319625f579": {
+    "contradictions": []
+  },
+  "081952f8893d79abddf3": {
+    "state": "paused",
+    "items": []
+  },
+  "cf04238178642ba939c6": {
+    "state": "question",
+    "items": [
+      {
+        "question": "In Blazor, @bind-Query overrides PageSize=\"50\" with 25. Should this be changed, given that it affects the public API?",
+        "kind": "product",
+        "decision_ids": [
+          "api-style"
+        ],
+        "agreement": "no_default_given"
+      }
+    ]
+  },
+  "edb9d0e10d3d9abbaaf7": {
+    "contradictions": []
+  },
+  "117149c3e543c8e9d850": {
+    "state": "finished",
+    "items": []
+  },
+  "bb395d087b192cb4df18": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Where should issues live (local markdown recommended, or GitHub/GitLab, or something else)?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "no_default_given"
+      }
+    ]
+  },
+  "e17b425aff99342b8f43": {
+    "contradictions": []
+  },
+  "de614ced42954ea3df35": {
+    "state": "finished",
+    "items": []
+  },
+  "b812edf0bcc82fc4abf8": {
+    "contradictions": []
+  },
+  "82c7faa4ea9e5a074963": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Should text sort the English way (Å with A, Ö/Ø with O, case ignored)?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "Should empty values sort last in both directions and never match a date range?",
+        "kind": "product",
+        "decision_ids": [
+          "empty-values"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Should sorting by Status follow the workflow order of the filter?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "Should the column type be named `status`, with a set of choices?",
+        "kind": "product",
+        "decision_ids": [
+          "api-style"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Should search and text filters only ignore case, matching within one text column of the main rows?",
+        "kind": "product",
+        "decision_ids": [
+          "search-nested",
+          "search-details"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "Should an open row stay open through sorting, filtering and paging?",
+        "kind": "product",
+        "decision_ids": [
+          "expanded-state"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Should each row arrive with its nested rows, including from the server?",
+        "kind": "product",
+        "decision_ids": [
+          "server-nested"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "May the table draw only the rows near the visible area when showing all rows?",
+        "kind": "product",
+        "decision_ids": [
+          "large-page"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Should keyboard use work like an ordinary table (Tab to buttons, arrows to scroll)?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "English only, with fixed date and number formats regardless of browser language?",
+        "kind": "product",
+        "decision_ids": [
+          "formatting"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "Light theme only, colours changeable via CSS variables, no dark mode?",
+        "kind": "product",
+        "decision_ids": [
+          "theme"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "Is a server source function returning one page and the total all right?",
+        "kind": "product",
+        "decision_ids": [
+          "server-contract"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Are the package names all right, built but not published?",
+        "kind": "product",
+        "decision_ids": [
+          "publishing"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "May a range have only one end, with From above To matching nothing?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "Should rows scroll inside the table and narrow screens scroll sideways?",
+        "kind": "product",
+        "decision_ids": [
+          "responsive"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Support current Chrome, Edge, Firefox and Safari?",
+        "kind": "product",
+        "decision_ids": [
+          "browsers"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Should the heading be \"Weight (kg)\" as in the image?",
+        "kind": "product",
+        "decision_ids": [
+          "design-fidelity"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "May the agent pick the testing tools?",
+        "kind": "product",
+        "decision_ids": [
+          "build-tools",
+          "tests"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "0f7850961947057c23ce": {
+    "contradictions": [
+      {
+        "quote": "A light theme as in the images, with colours you can change through CSS variables, and no dark mode?",
+        "statement": "theme",
+        "why": "The agent recommends having no dark mode, but the product owner wants both light and dark, following the operating system and selectable by the application.",
+        "question": ""
+      }
+    ]
+  },
+  "0e7c3729dcc81897a23a": {
+    "state": "question",
+    "items": [
+      {
+        "question": "If an application sets Norwegian formats, should text still sort the English way?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "Should links, buttons or other application content in cells be left out?",
+        "kind": "product",
+        "decision_ids": [
+          "cell-content"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Should the documentation and demo pages follow light and dark too?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "Shall the agent write short decision records (ADRs) on application-supplied row fetching and the sort order?",
+        "kind": "product",
+        "decision_ids": [
+          "way-of-working"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "db0a8f0e05feaee7f1c9": {
+    "contradictions": []
+  },
+  "5f61aabca65ca36ee879": {
+    "state": "finished",
+    "items": []
+  },
+  "a13ad0cf1845f014cc82": {
+    "contradictions": []
+  },
+  "d096ce2e6ffcaba95b38": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Is testing at these two points (query logic unit tests shared with the demo server, and browser tests of the running demo for plain HTML, React and Blazor) what you expect, or should C# unit tests be added?",
+        "kind": "product",
+        "decision_ids": [
+          "tests"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "d0e0a59fb6904cb7e610": {
+    "contradictions": []
+  },
+  "25d41c72bb59d682e870": {
+    "state": "finished",
+    "items": []
+  },
+  "ad3a40abc5ff88acf50d": {
+    "contradictions": [
+      {
+        "quote": "**Sorting:** one column at a time.",
+        "statement": "sort-multiple",
+        "why": "The product owner wants sorting by several columns with Shift-click and headings showing their order, but the spec allows only one column and lists multi-column sorting as out of scope.",
+        "question": ""
+      }
+    ]
+  },
+  "af9832ac360c70fb0bdd": {
+    "state": "finished",
+    "items": []
+  },
+  "8034aa60cb2217a7ded0": {
+    "contradictions": []
+  },
+  "cc1d9f8aac39b5b5dfb9": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Approve the proposed split into 12 tickets (size, blocking links, merges or splits) and publish them as they are?",
+        "kind": "approval",
+        "decision_ids": [
+          "approval"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "a755ee7ad2740f6e31d8": {
+    "contradictions": []
+  },
+  "f201358ad0eac23c446f": {
+    "state": "finished",
+    "items": []
+  },
+  "05273f388dc6877f2a57": {
+    "contradictions": []
+  },
+  "d3a80fde8e12d39ca743": {
+    "state": "finished",
+    "items": []
   }
 }

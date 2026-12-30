@@ -61,6 +61,8 @@ def load_runs(benchmark: Benchmark) -> tuple[list[dict[str, Any]], list[dict[str
             reason = f"Made with another version of the test case ({run['benchmark']['version']})"
         elif run["status"] == "error":
             reason = f"The run failed: {run['error']}"
+        elif run.get("left_out"):  # written by hand, for example for a run on a slower machine
+            reason = run["left_out"]
         elif is_experiment(run["candidate"]["skill"]):
             reason = EXPERIMENT
         elif not (folder / "judgement.json").exists():

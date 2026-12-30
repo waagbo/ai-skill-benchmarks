@@ -13,7 +13,7 @@ The program calculates every number. You write the executive summary, look for c
 uv run bench report -b <benchmark>
 ```
 
-If it lists runs as left out, read the reason. Usually a run was not judged yet, or the test case or the criteria have changed since. Judge the missing ones first, or tell the user what is missing.
+If it lists runs as left out, read the reason. Usually a run was not judged yet, or the test case or the criteria have changed since. Judge the missing ones first, or tell the user what is missing. To leave a run out yourself, for example because it was made on a slower machine, add `"left_out": "<the reason>"` to its `run.json`.
 
 ## 2. Write the executive summary
 
