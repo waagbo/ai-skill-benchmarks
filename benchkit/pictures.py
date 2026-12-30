@@ -97,9 +97,12 @@ def _fit(picture: Picture, height: int, width: int, fill: int = 0) -> Picture:
 
 
 def draw(back: Picture, heat: Picture) -> Picture:
-    """The picture in light grey, with red where it differs."""
+    """The picture in light grey, with red where it differs. The picture can have more pixels than the heat."""
+    heat, scale = cv2.GaussianBlur(heat, (0, 0), 5), back.shape[1] / heat.shape[1]
+    if scale != 1:
+        heat = cv2.resize(heat, (back.shape[1], back.shape[0]), interpolation=cv2.INTER_LINEAR)
     grey = 120 + np.repeat(cv2.cvtColor(back, cv2.COLOR_BGR2GRAY).astype(np.float32)[..., None], 3, 2) * 0.53
-    strength = np.clip(cv2.GaussianBlur(heat, (0, 0), 5), 0, 1)[..., None] * 0.85
+    strength = np.clip(heat, 0, 1)[..., None] * 0.85
     return (grey * (1 - strength) + RED * strength).clip(0, 255).astype(np.uint8)
 
 
@@ -114,12 +117,12 @@ def make(benchmark: Benchmark, runs: list[dict[str, Any]], out: Path, processes:
     if not (specs := benchmark.manifest.get("pictures")):
         raise BenchError(f"{benchmark.id} names no pictures to compare. Add 'pictures' to its benchmark.json")
     earlier = read_json(out / "pictures.json") if (out / "pictures.json").exists() else {}
-    notes = {(s["key"], s["picture"]): s.get("note", "") for s in earlier.get("skills", [])}
+    notes = {(s.get("key"), s["picture"]): s.get("note", "") for s in [*earlier.get("skills", []), *earlier.get("all", [])]}
     groups: dict[str, list[str]] = {}
     for r in runs:
         groups.setdefault(r["candidate"]["key"], []).append(r["run_id"])
     out.mkdir(parents=True, exist_ok=True)
-    skills = []
+    skills, together = [], []
     for spec in specs:
         file = f"{spec['name']}.png"
         whole = {r["run_id"]: cv2.imread(str(RESULTS / benchmark.id / r["run_id"] / "screenshots" / file)) for r in runs}
@@ -136,8 +139,15 @@ def make(benchmark: Benchmark, runs: list[dict[str, Any]], out: Path, processes:
         everything = [design, *screens.values()]
         width = max(p.shape[1] for p in everything)
         height = min(max(p.shape[0] for p in everything), max(_bottom(p) for p in everything) + 24)
+        place = lambda *fields: np.max([_fit(f, height, width) for f in fields], 0)
+        # All runs in one picture, on top of the design, which is sharper than a screenshot.
+        sharp = load(benchmark.dir / "reference" / file, spec)
+        scale = max(1, round(sharp.shape[1] / design.shape[1]))
+        back = _fit(cv2.resize(sharp, (design.shape[1] * scale, design.shape[0] * scale), interpolation=cv2.INTER_AREA), height * scale, width * scale, 240)
+        cv2.imwrite(str(out / f"{spec['name']}-all-design.png"), draw(back, np.mean([place(*found[r, "design"][1:]) for r in screens], 0)))
+        together.append({"picture": spec["name"], "runs": len(screens), "design": round(float(np.mean([found[r, "design"][0] for r in screens])), 1),
+                         "design_image": f"{spec['name']}-all-design.png", "width": width, "height": height, "note": notes.get((None, spec["name"]), "")})
         for key, own in groups.items():
-            place = lambda *fields: np.max([_fit(f, height, width) for f in fields], 0)
             against = {r: place(*found[r, "design"][1:]) for r in own}
             typical = sorted(own, key=lambda r: against[r].mean())[len(own) // 2]
             back, name = _fit(screens[typical], height, width, 240), f"{spec['name']}-{re.sub(r'[^a-z0-9]+', '-', key.lower()).strip('-')}"
@@ -149,7 +159,8 @@ def make(benchmark: Benchmark, runs: list[dict[str, Any]], out: Path, processes:
                 seen = [_fit(f, height, width) for p in pairs if typical in p for f in found[p][1:]]
                 cv2.imwrite(str(out / entry["own_image"]), draw(back, np.mean(seen, 0)))
             skills.append(entry)
-    result = {"runs": sorted(r["run_id"] for r in runs), "text": earlier.get("text", ""), "pictures": [{"name": s["name"], "title": s["title"]} for s in specs], "skills": skills}
+    result = {"runs": sorted(r["run_id"] for r in runs), "text": earlier.get("text", ""), "pictures": [{"name": s["name"], "title": s["title"], "all": s.get("all", f"{s['title']}, all runs together")} for s in specs],
+              "all": together, "skills": skills}
     write_json(out / "pictures.json", result)
     return result
 

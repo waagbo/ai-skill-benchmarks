@@ -199,20 +199,28 @@ def picture_rows(pictures: dict[str, Any], rows: dict[str, list[dict[str, Any]]]
 
 
 def _heatmaps(pictures: dict[str, Any], board: list[dict[str, Any]]) -> str:
-    """One group of heatmaps for every screen and comparison. The page shows one group at a time."""
+    """One group of heatmaps for every screen and comparison, first those with all runs in one picture. The page shows one group at a time."""
     views, groups = [], []
+
+    def view(title: str, figures: str) -> None:
+        groups.append(f'<div class="sb-heatmaps" data-view="{len(views)}"{" hidden" if views else ""}>{figures}</div>')
+        views.append(f'<option value="{len(views)}">{html.escape(title, quote=False)}</option>')
+
+    for p in pictures["pictures"]:
+        for s in (s for s in pictures.get("all", []) if s["picture"] == p["name"]):
+            view(f"{p['all']}, compared with the design",
+                 f'<figure style="max-width:{s["width"] + 2}px"><figcaption><strong>All {s["runs"]} runs<span>{int(s["design"] + 0.5)} of 100</span></strong>{html.escape(s["note"], quote=False)}</figcaption>'
+                 f'<img src="{{{{IMAGE:{s["design_image"]}}}}}" width="{s["width"]}" height="{s["height"]}" alt="{html.escape(p["title"])} of the design, with red where the runs differ from it" loading="lazy"></figure>')
     for against, compared in (("design", "compared with the design"), ("own", "compared with the skill’s other runs")):
         for p in pictures["pictures"]:
             shown = [(b, s) for b in board for s in pictures["skills"] if (s["key"], s["picture"]) == (b["key"], p["name"]) and s[against] is not None]
             if not shown:
                 continue
-            title = f"{html.escape(p['title'], quote=False)}, {compared}"
             figures = "".join(
                 f'<figure><figcaption><strong>{html.escape(b["skill"], quote=False)}<span>{int(s[against] + 0.5)} of 100</span></strong>'
                 + (f'{html.escape(s["note"], quote=False)} ' if against == "design" and s["note"] else "") + ("One run only." if s["runs"] == 1 else "")
                 + f'</figcaption><img src="{{{{IMAGE:{s[f"{against}_image"]}}}}}" alt="{html.escape(p["title"])} of {html.escape(b["skill"])}, with red where it differs" loading="lazy"></figure>' for b, s in shown)
-            groups.append(f'<div class="sb-heatmaps" data-view="{len(views)}"{" hidden" if views else ""}>{figures}</div>')
-            views.append(f'<option value="{len(views)}">{title}</option>')
+            view(f"{p['title']}, {compared}", figures)
     return f'<p><select class="dash-select" id="heatmap-view" aria-label="Heatmaps">{"".join(views)}</select></p>{"".join(groups)}' if views else ""
 
 

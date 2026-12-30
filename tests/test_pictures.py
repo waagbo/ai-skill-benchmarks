@@ -68,7 +68,12 @@ def test_notes_survive_a_new_comparison(tmp_path, monkeypatch):
     a, b = first["skills"]
     assert a["design"] > b["design"] and a["own"] < 97 and b["own"] is None and b["own_image"] is None and a["runs"] == 2
     assert all((out / n).is_file() for n in (a["design_image"], a["own_image"], b["design_image"]))
-    first["text"], first["skills"][0]["note"] = "- Written by hand", "A red box."
+    whole, = first["all"]
+    assert whole["runs"] == 3 and b["design"] < whole["design"] < a["design"] and first["pictures"][0]["all"] == "Board, all runs together"
+    drawn = cv2.imread(str(out / whole["design_image"]))
+    assert drawn.shape[1] == 2 * whole["width"], "the design keeps its pixels"
+    first["text"], first["skills"][0]["note"], whole["note"] = "- Written by hand", "A red box.", "Fewer lists in 1 of 3 runs."
     (out / "pictures.json").write_text(json.dumps(first))
     again = pictures.make(Case, runs, out, processes=1)
     assert again["text"] == "- Written by hand" and [s["note"] for s in again["skills"]] == ["A red box.", ""]
+    assert again["all"][0]["note"] == "Fewer lists in 1 of 3 runs."

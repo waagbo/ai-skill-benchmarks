@@ -201,6 +201,13 @@ def test_heatmaps_show_one_comparison_at_a_time(results, tmp_path):
     assert '<div class="sb-heatmaps" data-view="0"><figure>' in page and '<div class="sb-heatmaps" data-view="1" hidden><figure>' in page
     assert [f.name for f in report.uploads(out)][-2:] == ["board-design.png", "board-own.png"]
     assert json.loads((out / "data" / "pictures.json").read_text())["rows"][0]["design"] == 92.5 and "93 of 100" in page
+    together = {"picture": "board", "runs": 2, "design": 92.5, "design_image": "board-all-design.png", "width": 640, "height": 480, "note": "Wider <b>lists</b> in both."}
+    write_json(file, compared(pictures=[{"name": "board", "title": "Board", "all": "All boards"}], all=[together]))
+    (file.parent / "board-all-design.png").write_bytes(b"picture")
+    page = report.build(benchmark, pictures=file, out=out)[1].read_text()
+    assert '<option value="0">All boards, compared with the design</option>' in page and "Wider &lt;b&gt;lists&lt;/b&gt; in both." in page
+    assert '<div class="sb-heatmaps" data-view="0"><figure style="max-width:642px">' in page and 'width="640" height="480"' in page and '<div class="sb-heatmaps" data-view="1" hidden><figure>' in page
+    assert [f.name for f in report.uploads(out)][-3:] == ["board-all-design.png", "board-design.png", "board-own.png"]
 
 
 def test_no_reviewed_runs_is_an_error(results):

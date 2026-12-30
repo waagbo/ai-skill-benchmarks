@@ -61,7 +61,7 @@ The scores say how good a solution is. This section says what goes wrong again a
 
 ## 4. Show how close the screens are to the design
 
-This works for test cases with `pictures` in `benchmark.json`. It measures the screenshots and draws heatmaps, one per skill, so that nobody has to compare screens by eye:
+This works for test cases with `pictures` in `benchmark.json`. It measures the screenshots and draws heatmaps, so that nobody has to compare screens by eye. The report opens with one that shows all runs together, on top of the design. After it come those per skill:
 
 ```bash
 uv run --group pictures bench pictures -b <benchmark>
@@ -70,6 +70,7 @@ uv run --group pictures bench pictures -b <benchmark>
 Then edit `results/<benchmark>/pictures/pictures.json`. A later run of the command keeps what you wrote:
 
 - `text`: Markdown, two to four bullets. What stands out, and why.
+- `note` of each picture under `all`: the largest red areas, with the number of runs that have them, such as "Wider buttons in 14 of 17 runs". Count them in the screenshots.
 - `note` of each skill and picture: one or two short sentences that name the red areas, such as "Two runs have a wider dialog". Look at the screenshots of every run before you write one. The grey picture is only one of the runs.
 
 Add `--pictures results/<benchmark>/pictures/pictures.json` to `bench report`.
