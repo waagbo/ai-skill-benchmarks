@@ -59,6 +59,16 @@ Tested on Ubuntu 24.04 with these versions:
 
 `tools/show_app.sh <folder>` starts a finished submission and opens it in the browser. The code of a run is in `submission.tar.gz` in its folder in `results/`.
 
+### Look at finished runs
+
+[ai-skill-benchmarks-results](https://github.com/waagbo/ai-skill-benchmarks-results) has a branch for every run, with the code, screenshots, questions and answers, reviews, scores and logs. This command adds new runs to a clone of it:
+
+```bash
+uv run bench publish --repository ../ai-skill-benchmarks-results --names .work/names.json --private "my name"
+```
+
+It takes the names of models, personal details and the messages about your account out of the logs, and stops when it finds a key. Still read the logs of a new kind of run yourself before you push them. A public repository also has a price: an agent with internet access could find earlier solutions there.
+
 ## Structure
 
 ```

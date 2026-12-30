@@ -305,7 +305,7 @@ def cmd_pack(args: argparse.Namespace) -> None:
     benchmark = Benchmark.load(args.benchmark)
     if args.folder.exists():
         raise BenchError(f"{args.folder} exists already")
-    write_json(args.names, pack(run_dirs(benchmark, args.run), args.folder / benchmark.id))
+    write_json(args.names, pack(run_dirs(benchmark, args.run), args.folder / benchmark.id, args.transcripts, args.private))
     print(f"Packed into {args.folder}. The model names are in {args.names}. Keep that file out of the repository.")
 
 
@@ -314,6 +314,13 @@ def cmd_unpack(args: argparse.Namespace) -> None:
     benchmark = Benchmark.load(args.benchmark)
     for folder in unpack(args.folder / benchmark.id, read_json(args.names), RESULTS / benchmark.id):
         print(folder.name)
+
+
+def cmd_publish(args: argparse.Namespace) -> None:
+    from .publish import publish
+    changed = publish(args.repository.resolve(), args.names, args.private, args.footer.read_text(encoding="utf-8") if args.footer else "")
+    print("\n".join(changed) or "Every run is there already")
+    print(f"The index is in {args.repository / 'README.md'}. Look at it, commit it, and push it with the branches above.")
 
 
 def cmd_export_reviews(args: argparse.Namespace) -> None:
@@ -373,7 +380,15 @@ def main(argv: list[str] | None = None) -> int:
                                 ("unpack", cmd_unpack, "add packed results from another machine")):
         p = add(name, handler, help, runs=name == "pack")
         p.add_argument("--folder", type=Path, required=True, help="where the packed results are")
+        if name == "pack":
+            p.add_argument("--transcripts", action="store_true", help="only the transcripts, cleaned, to add them to results that were moved before")
+            p.add_argument("--private", nargs="*", default=[], help="words to remove from the transcripts, such as your name")
         p.add_argument("--names", type=Path, required=True, help="JSON file with the names of the models. It never goes into the repository")
+    p = add("publish", cmd_publish, "one branch per reviewed run in a repository of their own, with an index", benchmark=False)
+    p.add_argument("--repository", type=Path, required=True, help="a clone of the repository for results")
+    p.add_argument("--names", type=Path, required=True, help="JSON file with the names of the models. Use the same file every time, and keep it out of both repositories")
+    p.add_argument("--private", nargs="*", default=[], help="words that must not be published, such as your name")
+    p.add_argument("--footer", type=Path, help="text file with the last lines of every commit message")
     export = add("export-reviews", cmd_export_reviews, "blinded packages for reviewers of another service, for an environment that has its key", runs=True)
     export.add_argument("--private", nargs="*", default=[], help="words that must not be in a package, such as your name")
     make = add("make-reviews", cmd_make_reviews, "make the reviews in the packages, in the environment that has the key", benchmark=False)

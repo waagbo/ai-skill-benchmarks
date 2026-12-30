@@ -65,7 +65,7 @@ Two runs never share a machine. They use the same port, and each would slow the 
 
 1. On each new machine, run `python3 tools/prepare_machine.py`. It fills the package caches and prints how fast the machine is. Leave out a machine that is more than a quarter slower than the others.
 2. Run, evaluate and judge there.
-3. Move the results with `uv run bench pack -b <benchmark> --folder transfer --names <file>` and, on the machine that makes the report, `uv run bench unpack` with the same options. Packed results name no model, so they can go through the repository. The file with the names cannot.
+3. Move the results with `uv run bench pack -b <benchmark> --folder transfer --names <file>` and, on the machine that makes the report, `uv run bench unpack` with the same options. Packed results name no model, so they can go through the repository. The file with the names cannot. The transcripts stay behind, because they are large. To move them too, run `bench pack` again with `--transcripts --private <words such as the name of the user>` and another folder.
 
 A follow-up needs the finished application, so it runs on the machine that built it.
 
