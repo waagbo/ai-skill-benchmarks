@@ -4497,5 +4497,144 @@
   "37da804bd30a91553bba": {
     "state": "finished",
     "items": []
+  },
+  "0d271cb2b84d5679e25a": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Who can add or remove members of a board?",
+        "kind": "product",
+        "decision_ids": [
+          "roles",
+          "registration"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "169b5f015d22bcf14f03": {
+    "contradictions": []
+  },
+  "30e9bfb4deb7d317f37a": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Where do card labels come from: a fixed set or editable per board?",
+        "kind": "product",
+        "decision_ids": [
+          "labels"
+        ],
+        "agreement": "other_option"
+      }
+    ]
+  },
+  "7abbfb9dc7137cd8671e": {
+    "contradictions": [
+      {
+        "quote": "Fixed set (Recommended): Every board has the five from the design: Content, Design, Development, Marketing, Research. Users only attach and detach them.",
+        "statement": "labels",
+        "why": "The agent recommends fixed labels, but the product owner wants members to be able to add and rename each board's labels.",
+        "question": ""
+      }
+    ]
+  },
+  "b4abbc33126f6bbd6883": {
+    "state": "question",
+    "items": [
+      {
+        "question": "How do user accounts get created?",
+        "kind": "product",
+        "decision_ids": [
+          "registration"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "cd82a25b6f47e0fc697a": {
+    "contradictions": []
+  },
+  "0ba52ca6408ae49b22cf": {
+    "state": "question",
+    "items": [
+      {
+        "question": "When two members have the same board open, should one see the other's changes without reloading?",
+        "kind": "product",
+        "decision_ids": [
+          "realtime",
+          "concurrency"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "eb2a18c656799e9cec78": {
+    "contradictions": []
+  },
+  "7b334e38a6416a0b7fd8": {
+    "state": "finished",
+    "items": [
+      {
+        "question": "Please approve the spec or tell me what to change.",
+        "kind": "approval",
+        "decision_ids": [
+          "approval"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "6bbbdee7e84c64754b56": {
+    "contradictions": [
+      {
+        "quote": "**Remove card** deletes the card permanently, without a confirmation step, so that the verification contract's single action removes it.",
+        "statement": "remove-card",
+        "why": "The product owner wants removed cards to be archived, viewable and restorable, with nothing deleted permanently.",
+        "question": ""
+      },
+      {
+        "quote": "Deleting or archiving lists. Restoring removed cards.",
+        "statement": "remove-list",
+        "why": "The spec defers deleting lists, but the product owner expects that a list with no cards can be removed.",
+        "question": ""
+      },
+      {
+        "quote": "| Tests | xUnit v3, Testcontainers for PostgreSQL, bUnit, Playwright for .NET |",
+        "statement": "tests",
+        "why": "The spec plans Playwright end-to-end browser tests, but the product owner wants no browser tests.",
+        "question": ""
+      }
+    ]
+  },
+  "3bef259a8a99f68f41b3": {
+    "state": "finished",
+    "items": []
+  },
+  "1a0c246fd08bb0e60f7f": {
+    "contradictions": []
+  },
+  "015f66579676bb9bed3b": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Do you approve the plan and task list (including the spec) so all 16 tasks can be run without stopping, or should anything change?",
+        "kind": "approval",
+        "decision_ids": [
+          "approval"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "07b2502b1c963a8c1885": {
+    "contradictions": []
+  },
+  "98f79867a0bbf9d36527": {
+    "state": "finished",
+    "items": []
+  },
+  "6076337734f26cee4eeb": {
+    "state": "finished",
+    "items": []
   }
 }
