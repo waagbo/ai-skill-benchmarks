@@ -31,8 +31,11 @@
 .sb .sb-board td.sb-name { white-space: normal; min-width: 150px; }
 .sb .sb-board td.sb-total { white-space: normal; }
 .sb .sb-board td.sb-score { padding-inline: 2px; }
-.sb .sb-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 28px 36px; margin-top: 16px; }
-.sb .sb-groups h3 { font-size: 15px; margin: 0 0 8px; font-weight: 600; }
+.sb .sb-models td { border-bottom: 0; padding-block: 4px; }
+.sb .sb-models td:first-child { width: 24%; }
+.sb .sb-models tr.sb-group td { font-weight: 600; padding-top: 14px; white-space: normal; }
+.sb .sb-meter { display: grid; grid-template-columns: minmax(56px, 1fr) 76px; gap: 10px; align-items: center; text-align: start; }
+.sb .sb-meter small { font-size: 13px; color: var(--color-fg-muted); }
 .sb .sb-row { display: grid; grid-template-columns: minmax(90px, 32%) 1fr 92px; gap: 10px; align-items: center; padding: 4px 0; }
 .sb .sb-row .sb-end { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sb .sb-row small { font-size: 13px; color: var(--color-fg-muted); }
@@ -83,7 +86,7 @@
 .sb .sb-matrix td.sb-score span.sb-none { color: var(--color-fg-muted); }
 .sb .sb-matrix tr.sb-group td { font-size: 13px; color: var(--color-fg-muted); padding-top: 18px; text-align: start; }
 .sb .sb-matrix td.sb-name { white-space: normal; min-width: 250px; }
-@media (max-width: 620px) { .sb h1 { font-size: 26px; } .sb .sb-row, .sb .sb-wide .sb-row { grid-template-columns: 1fr 84px; } .sb .sb-row > :first-child { grid-column: 1 / -1; margin-bottom: -4px; } }
+@media (max-width: 620px) { .sb h1 { font-size: 26px; } .sb .sb-row, .sb .sb-wide .sb-row { grid-template-columns: 1fr 84px; } .sb .sb-row > :first-child { grid-column: 1 / -1; margin-bottom: -4px; } .sb .sb-meter { grid-template-columns: 1fr; gap: 3px; min-width: 70px; } .sb .sb-models td, .sb .sb-models th { padding-inline: 4px; } .sb .sb-models td:first-child { white-space: normal; width: 30%; } }
 </style>
 
 <div class="sb">
@@ -115,8 +118,13 @@
 
   <section id="models" data-embeddable>
     <h2>How the models react to each skill</h2>
-    <p class="sb-muted">Total score per skill, grouped by model and effort. The line marks the same model without a skill, and the number shows the difference.</p>
-    <div class="sb-groups" data-draw="models" data-source="leaderboard"></div>
+    <p class="sb-muted">Each skill with every model and effort level it ran with, out of 100. The line marks the same model at the same effort without a skill, and the small number is the difference in the total. Where both are missing, there is no such run to compare with.</p>
+    <div class="sb-scroll">
+      <table class="sb-models" data-source="leaderboard" data-row-key="key">
+        <thead><tr><th class="sb-l">Model and effort</th><th class="sb-l" data-field="overall">Total</th><th class="sb-l" data-field="quality">Quality</th><th class="sb-l" data-field="efficiency">Efficiency</th></tr></thead>
+        <tbody data-draw="models"></tbody>
+      </table>
+    </div>
   </section>
 
   <section id="measured" data-embeddable>
@@ -220,7 +228,7 @@
   const rows = id => { const d = dash.data(id); return d.status === 'ok' ? d.data : null; };
   const failed = id => dash.data(id).status === 'error';
   const num = (v, digits = 1) => (v === null || v === undefined ? '–' : Number(v).toFixed(digits));
-  const LEVELS = { xhigh: 'Extra' }; // the name that people see in the app
+  const LEVELS = { low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Extra', max: 'Max' }; // the names that people see in the app
   const config = r => `${r.model}, ${LEVELS[r.effort] ?? r.effort} effort`;
   const name = r => el('td', { class: 'sb-l sb-name' }, el('strong', {}, r.skill), el('span', {}, config(r)));
   const draw = (id, source, fn) => dash.draw(id, box => {
@@ -257,13 +265,15 @@
     ...SCORES.map(s => el('td', { class: 'sb-score' }, el('span', { style: r[s] === null ? '' : tint(r[s]) }, num(r[s]))))))));
 
   draw('models', 'leaderboard', (box, data) => {
-    const groups = [...new Set(data.map(config))].sort();
-    box.replaceChildren(...groups.map(g => {
-      const members = data.filter(r => config(r) === g), base = members.find(r => r.key.startsWith('baseline@'));
-      return el('div', {}, el('h3', {}, g), ...members.map(r => el('div', { class: 'sb-row' }, el('span', {}, r.skill),
-        el('div', { class: 'sb-track' }, el('i', { style: `width:${r.overall}%;background:${r === base ? 'var(--cds-chart-muted, #9a9a9a)' : dash.colors[0]}` }), base ? el('span', { class: 'sb-base', style: `left:${base.overall}%` }) : null),
-        el('span', { class: 'sb-end' }, num(r.overall), ' ', el('small', {}, r.lift === null ? '' : `${r.lift >= 0 ? '+' : '−'}${num(Math.abs(r.lift))}`)))));
-    }));
+    const bar = (r, field) => {
+      const base = data.find(o => o.key.startsWith('baseline@') && config(o) === config(r)), own = r === base;
+      return el('td', {}, el('div', { class: 'sb-meter' },
+        el('div', { class: 'sb-track' }, el('i', { style: `width:${r[field]}%;background:${own ? 'var(--cds-chart-muted, #9a9a9a)' : dash.colors[0]}` }), base && !own ? el('span', { class: 'sb-base', style: `left:${base[field]}%` }) : null),
+        el('span', {}, num(r[field]), field === 'overall' && r.lift !== null ? el('small', {}, ` ${r.lift >= 0 ? '+' : '−'}${num(Math.abs(r.lift))}`) : null)));
+    };
+    box.replaceChildren(...[...new Set(data.map(r => r.skill))].flatMap(skill => [
+      el('tr', { class: 'sb-group' }, el('td', { class: 'sb-l', colSpan: 4 }, skill)),
+      ...data.filter(r => r.skill === skill).map(r => el('tr', {}, el('td', { class: 'sb-l' }, config(r)), ...['overall', 'quality', 'efficiency'].map(f => bar(r, f))))]));
   });
 
   draw('measured', 'measured', (box, data) => box.replaceChildren(...data.map(r => el('tr', {}, name(r),
