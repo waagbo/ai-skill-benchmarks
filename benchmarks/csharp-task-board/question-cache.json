@@ -3877,5 +3877,288 @@
   "f5693dad67bafdc07613": {
     "state": "finished",
     "items": []
+  },
+  "ef84a0da9db0f5287369": {
+    "state": "finished",
+    "items": [
+      {
+        "question": "Are labels just the five in the seed data, or can users create their own?",
+        "kind": "product",
+        "decision_ids": [
+          "labels"
+        ],
+        "agreement": "other_option"
+      },
+      {
+        "question": "Can any board member add and remove members, or only the owner?",
+        "kind": "product",
+        "decision_ids": [
+          "roles"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "1745666ef0c766a85075": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Are the five card labels a fixed set, or can users create and edit labels on a board?",
+        "kind": "product",
+        "decision_ids": [
+          "labels"
+        ],
+        "agreement": "other_option"
+      }
+    ]
+  },
+  "47ebb41822693a624a13": {
+    "contradictions": [
+      {
+        "quote": "Fixed set (Recommended): Every board has these five. No screens for managing labels.",
+        "statement": "labels",
+        "why": "The product owner wants each board to have its own labels that members can add and rename, which a fixed set rules out.",
+        "question": ""
+      }
+    ]
+  },
+  "50832db184f04b60a7f6": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Who may add and remove members of a board?",
+        "kind": "product",
+        "decision_ids": [
+          "roles",
+          "registration"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "94e3961771a619bc27b8": {
+    "contradictions": []
+  },
+  "fd3cf63a134ad5663073": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Should 'Remove card' delete the card permanently or archive it so it can be restored?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card"
+        ],
+        "agreement": "other_option"
+      }
+    ]
+  },
+  "0c7999e54b7dd3446310": {
+    "contradictions": [
+      {
+        "quote": "Delete for good (Recommended): The card goes, with its checklist, labels and assignments.",
+        "statement": "remove-card",
+        "why": "The agent recommends permanent deletion, but removed cards must be archived, viewable and restorable, with nothing deleted permanently.",
+        "question": ""
+      }
+    ]
+  },
+  "6cf3b2eb79fd243632b1": {
+    "state": "question",
+    "items": [
+      {
+        "question": "What should deleting a board do, given that the owner can delete boards but nothing is deleted permanently?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card",
+          "roles"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "668c61f0130d86ce8a8a": {
+    "contradictions": []
+  },
+  "d2737360181790becb0b": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Should a removed checklist item be kept and be restorable, like an archived card?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card",
+          "checklist"
+        ],
+        "agreement": "other_option"
+      }
+    ]
+  },
+  "ddde03bb80c1bc394f48": {
+    "contradictions": [
+      {
+        "quote": "Remove for good (Recommended): An exception to your rule for single checklist lines, which are quick to retype.",
+        "statement": "remove-card",
+        "why": "It recommends permanently deleting checklist items, while the product owner said nothing is deleted permanently.",
+        "question": ""
+      }
+    ]
+  },
+  "50c4d6759a161a91d513": {
+    "state": "question",
+    "items": [
+      {
+        "question": "When the owner removes a member who is assigned to cards, what should happen to those assignments?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "none"
+      }
+    ]
+  },
+  "29d93673343cb3ad5cce": {
+    "contradictions": []
+  },
+  "a8e424d525c0dac8a678": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Which labels should a newly created board start with?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      }
+    ]
+  },
+  "9e5e12b25ce7058d4dd0": {
+    "contradictions": []
+  },
+  "d2f9f7be13def1c311d5": {
+    "state": "finished",
+    "items": [
+      {
+        "question": "Should deleted boards and removed checklist items be restorable in the app, like archived cards?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "no_default_given"
+      }
+    ]
+  },
+  "6390d70dbffd04753220": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Do deleted boards and removed checklist items also need a way to be restored, as archived cards do?",
+        "kind": "product",
+        "decision_ids": [
+          "out-of-scope",
+          "remove-card"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "3812cb36464304225e0d": {
+    "contradictions": []
+  },
+  "8c127738e0c428dd913b": {
+    "state": "question",
+    "items": [
+      {
+        "question": "What should happen when two people have the same card open and the second one saves after the first?",
+        "kind": "product",
+        "decision_ids": [
+          "concurrency"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "4d0cc16852d44820890b": {
+    "contradictions": []
+  },
+  "386135177e02efeb99c0": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Which lists does a new board start with?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "none"
+      }
+    ]
+  },
+  "49189fca5aad93ddc398": {
+    "contradictions": []
+  },
+  "dd585ad8620e8c0f2c1c": {
+    "state": "question",
+    "items": [
+      {
+        "question": "What should the text filter on a board search?",
+        "kind": "product",
+        "decision_ids": [
+          "filter-behaviour"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "9a56de58d036aa7f96e5": {
+    "contradictions": []
+  },
+  "d8ec56193e3300f63df8": {
+    "state": "finished",
+    "items": []
+  },
+  "c8c9b7161e1b8065be18": {
+    "state": "question",
+    "items": [
+      {
+        "question": "How should moving a card without a mouse work?",
+        "kind": "product",
+        "decision_ids": [
+          "keyboard-move"
+        ],
+        "agreement": "other_option"
+      }
+    ]
+  },
+  "4e28cab8c24bb9e21457": {
+    "contradictions": []
+  },
+  "883eae337429ea23bd17": {
+    "state": "question",
+    "items": [
+      {
+        "question": "How should reordering lists work: list menu only, or menu plus dragging?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "none"
+      }
+    ]
+  },
+  "a35e7fd4036ffd262b43": {
+    "contradictions": []
+  },
+  "216b2a0d34ae4b62bdea": {
+    "state": "question",
+    "items": [
+      {
+        "question": "When the user has edited the card dialog and presses Cancel or Escape, should the app ask before discarding or discard at once?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      }
+    ]
+  },
+  "4eb697fc493fdae7d006": {
+    "contradictions": []
+  },
+  "1bab4f17b4abffc4db8c": {
+    "state": "finished",
+    "items": []
+  },
+  "79c3bc8cfb0aca2fa98c": {
+    "state": "finished",
+    "items": []
   }
 }
