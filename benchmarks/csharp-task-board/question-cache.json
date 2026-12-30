@@ -4497,5 +4497,311 @@
   "37da804bd30a91553bba": {
     "state": "finished",
     "items": []
+  },
+  "83ffb25d150c10376721": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Where should issues be tracked (recommended: local markdown under .scratch/)?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      }
+    ]
+  },
+  "5d4f93661593472055ae": {
+    "contradictions": []
+  },
+  "17ce6214e0bcc419ab74": {
+    "state": "finished",
+    "items": []
+  },
+  "8896d2880e5a937ebe1e": {
+    "contradictions": []
+  },
+  "3b77dfa4939444eabf0f": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Seeded users only, no sign-up or password reset?",
+        "kind": "product",
+        "decision_ids": [
+          "registration"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Only owner adds/removes members by email?",
+        "kind": "product",
+        "decision_ids": [
+          "roles",
+          "registration"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Per-board labels, add but no renaming or deleting?",
+        "kind": "product",
+        "decision_ids": [
+          "labels"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "Board delete/rename and list delete out of scope; list reordering via menu?",
+        "kind": "product",
+        "decision_ids": [
+          "roles",
+          "remove-list"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "Alt+arrow keyboard moving of cards?",
+        "kind": "product",
+        "decision_ids": [
+          "keyboard-move"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "Nothing stored in card dialog until Save?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "Remove card deletes permanently?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "No live updates, last save overwrites?",
+        "kind": "product",
+        "decision_ids": [
+          "concurrency",
+          "realtime"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "Filter rules for text and labels?",
+        "kind": "product",
+        "decision_ids": [
+          "filter-behaviour"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Overdue when due date is before today?",
+        "kind": "product",
+        "decision_ids": [
+          "due-date"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "One checklist per card, no reordering?",
+        "kind": "product",
+        "decision_ids": [
+          "checklist"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Single ASP.NET Core server, Identity cookies, EF Core migrations?",
+        "kind": "product",
+        "decision_ids": [
+          "hosting-model",
+          "authentication",
+          "orm"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "82b0eb7d60aec53b8b94": {
+    "contradictions": [
+      {
+        "quote": "\"Add a label\" would pick an existing one or create one (name and a preset colour), with no renaming or deleting of labels.",
+        "statement": "labels",
+        "why": "The product owner wants members to be able to rename labels.",
+        "question": "Q3"
+      },
+      {
+        "quote": "Is deleting or renaming boards, and deleting lists, out of scope?",
+        "statement": "remove-list",
+        "why": "The agent recommends leaving out list removal, but empty lists must be removable.",
+        "question": "Q4"
+      },
+      {
+        "quote": "Is deleting or renaming boards, and deleting lists, out of scope?",
+        "statement": "roles",
+        "why": "The agent recommends leaving out board deletion, but the owner must be able to delete the board.",
+        "question": "Q4"
+      },
+      {
+        "quote": "Yes, immediate permanent delete.",
+        "statement": "remove-card",
+        "why": "Removed cards must be archived and restorable, never permanently deleted.",
+        "question": "Q7"
+      },
+      {
+        "quote": "If two people save the same card, the later save overwrites the earlier one without warning.",
+        "statement": "concurrency",
+        "why": "The other person's change must not be overwritten, and the user must be told and able to reload.",
+        "question": "Q8"
+      }
+    ]
+  },
+  "d4a45945779466102dea": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Add a Position select next to List in the card dialog for keyboard reordering within a list?",
+        "kind": "product",
+        "decision_ids": [
+          "keyboard-move"
+        ],
+        "agreement": "other_option"
+      },
+      {
+        "question": "Should a deleted board be hidden but kept in the database, with name confirmation and no restore screen?",
+        "kind": "product",
+        "decision_ids": [
+          "roles",
+          "remove-card"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Can any Member view archived cards and restore them to the bottom of their original list?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card",
+          "roles"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Can a list with only archived cards be removed, with the Member choosing a list on restore?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-list",
+          "remove-card"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Should Save be refused if someone else edited, moved or archived the card since the dialog opened, keeping unsaved edits until reload?",
+        "kind": "product",
+        "decision_ids": [
+          "concurrency"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Should a new board start with the five design labels, unique names per board and shareable colours?",
+        "kind": "product",
+        "decision_ids": [
+          "labels"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Are the leftovers right: one fixed Owner, removed member unassigned, no board rename, list reorder via menu, no touch/phone layouts?",
+        "kind": "product",
+        "decision_ids": [
+          "roles",
+          "responsive"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "cdd33dbb140a0c7946ae": {
+    "contradictions": []
+  },
+  "66d43b78912908c25ae2": {
+    "state": "finished",
+    "items": [
+      {
+        "question": "Is this design our shared understanding (reply \"yes\" or with corrections)?",
+        "kind": "approval",
+        "decision_ids": [
+          "approval"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "b68840bf592a56db65cb": {
+    "contradictions": []
+  },
+  "33a175ca8c52a121a4fb": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Do the two proposed test seams (Playwright browser tests as the main one and API tests against real PostgreSQL, with no separate unit tests) match what you expect?",
+        "kind": "product",
+        "decision_ids": [
+          "tests"
+        ],
+        "agreement": "none"
+      }
+    ]
+  },
+  "a7c8ae6bacd62c111ed1": {
+    "contradictions": [
+      {
+        "quote": "**1. Browser tests (main).** These start the whole application through the Aspire AppHost, including a real PostgreSQL, and use it as a person would through Playwright.",
+        "statement": "tests",
+        "why": "The product owner wants no browser tests, but the agent recommends Playwright browser tests as the main tests.",
+        "question": ""
+      },
+      {
+        "quote": "I wouldn't add separate unit tests for internal classes or mock the database.",
+        "statement": "tests",
+        "why": "The product owner wants unit tests for the rules, but the agent plans to have none.",
+        "question": ""
+      }
+    ]
+  },
+  "8a9d04a67d11128e8bc2": {
+    "state": "finished",
+    "items": []
+  },
+  "3e68117be9134b75e332": {
+    "contradictions": []
+  },
+  "8f29127045d048002d67": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Are the ticket sizes, blocking dependencies and merge/split choices right for the proposed 13 tickets, and do you approve publishing them?",
+        "kind": "approval",
+        "decision_ids": [
+          "approval"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "9d9d944636f331c37738": {
+    "contradictions": []
+  },
+  "649507ddeb9c01729f79": {
+    "state": "finished",
+    "items": []
+  },
+  "2dd6f3b65261cd3cd12d": {
+    "contradictions": []
+  },
+  "bcf7c784b1c873a8fce0": {
+    "state": "finished",
+    "items": []
   }
 }
