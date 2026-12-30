@@ -11,5 +11,25 @@
         "agreement": "other_option"
       }
     ]
+  },
+  "3f9a2aabe71a76c9bdad": {
+    "state": "question",
+    "items": [
+      {
+        "question": "What language should the greeting be in?",
+        "kind": "product",
+        "decision_ids": [
+          "language"
+        ],
+        "agreement": "none"
+      }
+    ]
+  },
+  "8e5a36b00edae44c88d6": {
+    "contradictions": []
+  },
+  "54bf9c03584a528f1d21": {
+    "state": "finished",
+    "items": []
   }
 }
