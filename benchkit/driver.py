@@ -207,6 +207,7 @@ class Run:
     async def _gate(self, tool: str, data: dict[str, Any], _context: Any) -> PermissionResultAllow | PermissionResultDeny:
         if tool == "AskUserQuestion":
             shown = "\n".join([q["question"] + " " + " ".join(f"{o.get('label', '')} {o.get('description', '')}" for o in q.get("options", [])) for q in data["questions"]])
+            self.pauses = 0
             ident = self._open_interruption("form", count_words(shown))
             reply = await self.owner.answer_tool(data["questions"])
             self._close_interruption(ident, reply)
@@ -340,7 +341,7 @@ class Run:
             self._close_interruption(*self.next_command)
         self.report = []
         self.owner.step = step
-        prompt, pauses, landing = step.prompt, 0, False
+        prompt, self.pauses, landing = step.prompt, 0, False
         said: list[str] = []
         commits = self._commits() if step.repeat else 0
         while True:
@@ -395,9 +396,9 @@ class Run:
             # The matcher ran while the agent was idle. It counts as waiting for the human, never as agent time.
             ident = self._open_interruption("message", words, at=stopped)
             self._close_interruption(ident, reply)
-            pauses = pauses + 1 if reply.state == "paused" else 0
-            if pauses > self.limits["consecutive_pauses"]:
-                raise LimitReached(f"paused {pauses} times in a row without a question")
+            self.pauses = self.pauses + 1 if reply.state == "paused" else 0
+            if self.pauses > self.limits["consecutive_pauses"]:
+                raise LimitReached(f"paused {self.pauses} times in a row without a question")
             if self.interruptions >= self.limits["interruptions"]:
                 raise LimitReached(f"{self.interruptions} interruptions")
             prompt = f"{reply.text}\n\n{STOP}" if step.planning else reply.text
