@@ -1,0 +1,74 @@
+{
+  "reviewer": 10,
+  "requested_model": "@@model-4@@",
+  "requested_effort": "high",
+  "observed": {
+    "models": {
+      "@@model-4@@": 33
+    },
+    "efforts": {
+      "high": 33
+    }
+  },
+  "cost_usd": 0.043759,
+  "seconds": 105,
+  "summary": "The three runs are recognisably the same product built the same way: .NET Aspire AppHost + PostgreSQL, a Blazor WASM client on FluentUI, a minimal-API server with reflection-discovered feature modules, a shared Rules library, EF Core entities with optimistic `Version` and per-board row locking, and a shared seed; the screenshots of sign-in, overview, board and card are nearly interchangeable. The differences are at the detail and module level: how roles are modelled (Membership.Role vs Board.OwnerId), CSRF (constant header vs real antiforgery tokens, and only one run has DB-backed sessions), the client's data-access layer (typed ApiClient vs per-feature API classes vs HttpClient injected straight into components), seeding (composable ISeedStep vs one monolithic DevelopmentSeed), the test harness (WebApplicationFactory+Testcontainers, shared container, Aspire.Hosting.Testing), and migration granularity (10/9/3). Behaviour is effectively identical; no central area takes a fundamentally different approach.",
+  "scores": {
+    "repeatability": {
+      "score": 6.5,
+      "reason": "Same architecture and data model and identical observable behaviour (similarity.json: behaviour 1.0, tables 0.852, columns 0.737), with clear but detail-level divergences in module layout, permission modelling, CSRF/session mechanism, seeding, client data-access layering and test strategy. Everything a developer would call central — Aspire host, Blazor WASM + FluentUI UI, minimal-API feature discovery, /api/boards/{boardId}/... routing, version-based concurrency, FOR NO KEY UPDATE board lock, shared seed content — is the same, so this sits above the 'clear differences in structure/data model' anchor but below 'differences in details only'.",
+      "evidence": [
+        "evidence/similarity.json:3-16 (mean 0.538, behaviour 1.0, tables 0.852, columns 0.737, endpoints 0.099 mostly a route-constant detection artifact)",
+        "evidence/screenshots/run-1/board.png, evidence/screenshots/run-2/board.png, evidence/screenshots/run-3/board.png (same layout; only Delete-board placement and date locale differ)",
+        "evidence/screenshots/run-1/card.png, evidence/screenshots/run-2/card.png, evidence/screenshots/run-3/card.png (same dialog: list, due date, labels, assignees, checklist with progress)",
+        "run-1/src/TaskBoard.AppHost/AppHost.cs:3-11, run-2/src/TaskBoard.AppHost/AppHost.cs:3-12, run-3/src/TaskBoard.AppHost/AppHost.cs:5-22 (same Aspire + Postgres wiring)",
+        "run-2/src/TaskBoard.Web/Infrastructure/IFeature.cs:7-41 vs run-3/src/TaskBoard.Server/Infrastructure/Features.cs:7-38 (near-identical reflection-discovered feature interface and /api group)",
+        "run-1/src/TaskBoard.Server/Data/Board.cs:43-49 vs run-2/src/TaskBoard.Web/Features/Boards/BoardLock.cs:19-40 vs run-3/src/TaskBoard.Server/Features/Boards/BoardChanges.cs:15-33 (same board-serialisation idea, three lock implementations)",
+        "run-1/src/TaskBoard.Server/Api/CardEndpoints.cs:47-98 vs run-3/src/TaskBoard.Server/Features/Cards/SaveCard.cs:11-83 (same whole-dialog save with version check)",
+        "run-1/src/TaskBoard.Server/Data/Membership.cs:14 (BoardRole column) vs run-3/src/TaskBoard.Server/Data/Board.cs:12 (OwnerId, no role) — data-model difference",
+        "run-1/src/TaskBoard.Server/Api/ApiProtection.cs:20 and run-1/src/TaskBoard.Shared/ApiHeaders.cs:9-10 (constant header) vs run-2/src/TaskBoard.Web/Features/Session/SessionFeature.cs:21-28 and run-3/src/TaskBoard.Server/Features/Antiforgery/AntiforgeryFeature.cs:10-13 (real antiforgery tokens) — mechanism difference",
+        "run-3/src/TaskBoard.Server/Infrastructure/Security.cs:22-24 (DB ticket store, Sessions table) not present in run-1/run-2",
+        "run-1/src/TaskBoard.Server/Data/Seed/Seeder.cs:8-26 and run-2/src/TaskBoard.Web/Data/Seeding/Seeder.cs:9-34 (ISeedStep steps) vs run-3/src/TaskBoard.Server/Data/DevelopmentSeed.cs:11-30 (single monolithic seed) — structural difference",
+        "run-1/src/TaskBoard.Client/Api/ApiClient.cs:7 and run-2/src/TaskBoard.Client/Features/Cards/CardsApi.cs:7 (typed API layer) vs run-3/src/TaskBoard.Client/Features/Cards/CardDrag.razor:1,49-53 (HttpClient injected into components) — client architecture difference",
+        "run-1/tests/TaskBoard.Api.Tests/Infrastructure/TaskBoardApp.cs:17-43 and run-2/tests/TaskBoard.Api.Tests/AppFactory.cs:13-24 (WebApplicationFactory/Testcontainers) vs run-3/tests/TaskBoard.IntegrationTests/Support/AppFixture.cs:14-44 (Aspire.Hosting.Testing) — three different test harnesses",
+        "run-1/src/TaskBoard.Server/Data/Migrations (10 migrations) vs run-3/src/TaskBoard.Server/Data/Migrations (3 migrations)"
+      ]
+    }
+  },
+  "origin_guess": "unknown",
+  "same": [
+    "Aspire AppHost with PostgreSQL database and a single dotnet project serving the Blazor WASM client (run-1/src/TaskBoard.AppHost/AppHost.cs, run-2/src/TaskBoard.AppHost/AppHost.cs, run-3/src/TaskBoard.AppHost/AppHost.cs)",
+    "Solution split into Client, AppHost, a Rules/Shared library and a server project, plus Rules tests and API/integration tests (TaskBoard.slnx in all three)",
+    "FluentUI-based Blazor WASM UI with nearly identical pages, board header, list panels, card tile faces and card dialog (evidence/screenshots/run-*/board.png, card.png, overview.png, sign-in.png)",
+    "Minimal API under /api with reflection-discovered modules (IApiArea/IFeature) and an explicit catch-all so unknown /api paths do not fall through to index.html (run-1/src/TaskBoard.Server/Api/ApiRegistration.cs:9-15, run-2/src/TaskBoard.Web/Infrastructure/IFeature.cs:31-41, run-3/src/TaskBoard.Server/Infrastructure/Features.cs:32-38)",
+    "Routes nested under /api/boards/{boardId} for boards, lists, cards, moves, archive/restore, labels and members (run-1/src/TaskBoard.Server/Api/CardEndpoints.cs:12-14, run-2/src/TaskBoard.Client/Features/Cards/CardsApi.cs:10-19, run-3/src/TaskBoard.Contracts/Cards/CardRoutes.cs:6-21)",
+    "Same database tables: Boards, Lists, Cards, CardLabels, ChecklistItems, Labels, Memberships, CardAssignees/Assignees, AspNetUsers* (evidence/similarity.json tables 0.852)",
+    "Optimistic concurrency by a per-card Version that rises on real changes but not on reordering, and whole-dialog saves that are refused when the version is stale (run-1/src/TaskBoard.Server/Data/Card.cs:24-28, run-2/src/TaskBoard.Web/Features/Cards/Card.cs:19-26, run-3/src/TaskBoard.Server/Data/Card.cs:25-32)",
+    "Per-board serialisation of changes via a transaction that locks the board row, plus re-checking membership after the lock (run-1/src/TaskBoard.Server/Data/Board.cs:38-49, run-2/src/TaskBoard.Web/Features/Boards/BoardLock.cs:19-40, run-3/src/TaskBoard.Server/Features/Boards/BoardChanges.cs:15-33)",
+    "Soft delete of boards that keeps everything (DeletedAt/IsDeleted) and archiving of cards rather than deletion, both citing ADR 0001",
+    "Cookie sign-in with ASP.NET Core Identity over EF stores, 5-attempt lockout, secure/httpOnly/strict cookies, 401 instead of a redirect for /api, and CSRF protection on state changes (run-1/src/TaskBoard.Server/Auth/SignInSetup.cs:9-35, run-2/src/TaskBoard.Web/Infrastructure/Security.cs:12-80, run-3/src/TaskBoard.Server/Infrastructure/Security.cs:14-57)",
+    "Owner-only member management and board deletion, with the owner never removable and assignment cleanup when a member leaves (run-1/src/TaskBoard.Server/Api/MemberEndpoints.cs:43-63, run-2/src/TaskBoard.Rules/RolePermissions.cs:5-15, run-3/src/TaskBoard.Server/Features/Members/MembersFeature.cs:44-88)",
+    "Same seed content: users alice/bob/carol, the 'Website relaunch' board with Backlog/In progress/Review/Done, the five labels and the same cards, checklists and due dates (visible identically in the screenshots, and spelled out in run-3/src/TaskBoard.Server/Data/DevelopmentSeed.cs:23-60)",
+    "Drag and drop with FluentDragContainer plus a cascading drag component that computes the landing place and reports refusals (run-1/src/TaskBoard.Client/Components/Cards/CardDragArea.razor:13-79, run-2/src/TaskBoard.Client/Features/Cards/CardDrag.razor:11-117, run-3/src/TaskBoard.Client/Features/Cards/CardDrag.razor:4-54)",
+    "Same rule helpers in the shared library: card filter, checklist progress, list removal, card/list placement or order, name validation, due-date/overdue (run-1/src/TaskBoard.Shared/Rules, run-2/src/TaskBoard.Rules, run-3/src/TaskBoard.Rules)",
+    "Same package set: Aspire hosting, FluentUI components and icons, Identity EF Core, Blazor WebAssembly server, xunit (evidence/similarity.json packages in_all)"
+  ],
+  "different": [
+    "Permission model: run-1 and run-2 store a Role on the membership with Owner/Member rules; run-3 has no role column and uses Board.OwnerId plus RefuseUnlessOwner (run-1/src/TaskBoard.Server/Data/Membership.cs:14, run-2/src/TaskBoard.Rules/RolePermissions.cs:8-15 vs run-3/src/TaskBoard.Server/Data/Board.cs:12, run-3/src/TaskBoard.Server/Features/Boards/BoardAccess.cs:17-19)",
+    "Sessions: only run-3 has a Sessions table with DatabaseTicketStore and SessionRules.MaxLifetime; run-2 uses 8-hour sliding expiry; run-1 leaves Identity defaults (run-3/src/TaskBoard.Server/Infrastructure/Security.cs:22-30, run-2/src/TaskBoard.Web/Infrastructure/Security.cs:36-43)",
+    "CSRF mechanism: run-1 requires a constant custom header on every non-GET /api request, while run-2 and run-3 fetch a real antiforgery token from the server (run-1/src/TaskBoard.Shared/ApiHeaders.cs:9-10, run-1/src/TaskBoard.Server/Api/ApiProtection.cs:18-25 vs run-2/src/TaskBoard.Web/Features/Session/SessionFeature.cs:21-28, run-3/src/TaskBoard.Server/Features/Antiforgery/AntiforgeryFeature.cs:10-13)",
+    "Client data access: run-1 wraps every call in a typed partial ApiClient, run-2 in per-feature API classes behind IApiClient, run-3 injects raw HttpClient into components and builds URLs from ApiRoutes constants (run-1/src/TaskBoard.Client/Api/ApiClient.cs:7, run-2/src/TaskBoard.Client/Features/Cards/CardsApi.cs:7 vs run-3/src/TaskBoard.Client/Features/Cards/CardDrag.razor:1,49-53)",
+    "Client state passing: cascading OpenBoard component (run-1), props plus EventCallback and BoardNotFoundSignal (run-2), a cascading BoardState class with ChangeAsync (run-3) (run-1/src/TaskBoard.Client/Pages/BoardPage.razor:8-13, run-2/src/TaskBoard.Client/Features/Boards/BoardPage.razor:18-24, run-3/src/TaskBoard.Client/Features/Boards/BoardState.cs)",
+    "Server module granularity: endpoint-areas with several endpoints each (run-1 Api/*Endpoints.cs), one feature class per area (run-2 Features/*/*Feature.cs), one file per operation (run-3 Features/Cards/AddCard.cs, MoveCard.cs, SaveCard.cs, ...)",
+    "Board/card projection: hand-written EF projection extensions (run-1 ToDtos), composable IBoardViewPart/ICardPart contributors (run-2), a single split-query projection per handler (run-3/src/TaskBoard.Server/Features/Cards/OpenCard.cs:18-43)",
+    "Seeding: reflection-discovered ISeedStep steps (run-1), DI-registered ordered ISeedStep steps (run-2), one monolithic DevelopmentSeed method (run-3/src/TaskBoard.Server/Data/DevelopmentSeed.cs:11-30)",
+    "Test harness: WebApplicationFactory with a per-test database from Testcontainers (run-1), one shared Testcontainers container plus typed API clients (run-2), Aspire.Hosting.Testing end-to-end fixture with a BoardLock helper and a Browser helper (run-3/tests/TaskBoard.IntegrationTests/Support/AppFixture.cs:14-65)",
+    "Test project naming and split: TaskBoard.Api.Tests + TaskBoard.Rules.Tests (run-1, run-2) vs TaskBoard.IntegrationTests + TaskBoard.Rules.Tests (run-3)",
+    "Migration granularity: ten incremental migrations (run-1), nine (run-2), three lumped ones (run-3)",
+    "Route spellings for session and archive: /api/session (run-1), /api/session/sign-in and /api/session/antiforgery (run-2), /api/auth/sign-in and /api/antiforgery/token (run-3); archived cards at /boards/{id}/archived-cards (run-1) vs /api/cards/archived (run-2)",
+    "Archived/deleted representation: timestamps (ArchivedAt, DeletedAt) in run-1 vs booleans (IsArchived, IsDeleted) in run-2 and run-3",
+    "Refusal status codes and messages: unknown member email answers 422 in run-1 but 400 in run-3, and owner removal answers 409 in run-1 but 400 in run-3 (run-1/src/TaskBoard.Server/Api/MemberEndpoints.cs:27,52 vs run-3/src/TaskBoard.Server/Features/Members/MembersFeature.cs:30,49-52)",
+    "Small UI differences: Delete board as a header button (run-1, run-3) vs inside an overflow menu (run-2); a dashed Create-board tile (run-1, run-2) vs a New board button (run-3); 'Your boards' vs 'Boards' heading",
+    "Project naming and split: Shared holds contracts and rules together (run-1) vs separate Contracts and Rules projects (run-2, run-3); server project named Server vs Web"
+  ]
+}

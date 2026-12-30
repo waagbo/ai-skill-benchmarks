@@ -1,0 +1,62 @@
+{
+  "reviewer": 8,
+  "requested_model": "@@model-3@@",
+  "requested_effort": "high",
+  "observed": {
+    "models": {
+      "@@model-3@@": 22
+    },
+    "efforts": {
+      "high": 22
+    }
+  },
+  "cost_usd": 0.048074,
+  "seconds": 98,
+  "summary": "The three runs repeat the same .NET/Aspire/Blazor WebAssembly/EF Core/PostgreSQL/FluentUI stack, with nearly identical screens and the same core board/card concepts. They are not interchangeable, however: project modularization, API contracts and routes, membership/session modeling, antiforgery, and card-move concurrency differ in central ways, fitting the “same overall approach, but clear differences” anchor.",
+  "scores": {
+    "repeatability": {
+      "score": 5,
+      "reason": "There is substantial high-level repetition: all three use the same framework and libraries, the screenshots are very close, and the principal tables and soft-delete/versioning ideas recur. Runs 2 and 3 are especially close in their reflection-based feature discovery. Nevertheless, the differences go beyond names and formatting: run 1 uses a Shared/Server layout whereas runs 2 and 3 split Contracts and Rules; run 3 nests cards under lists and replaces membership roles with Board.OwnerId; the runs use different session/antiforgery designs; and run 2 has materially different card-move version and stale-drag behavior. These are clear structural, data-model, API, and behavioral differences, so the submission sits at anchor 5 rather than anchor 7.",
+      "evidence": [
+        "evidence/similarity.json:2-15",
+        "run-1/TaskBoard.slnx:2-10",
+        "run-2/TaskBoard.slnx:2-11",
+        "run-3/TaskBoard.slnx:2-11",
+        "run-1/src/TaskBoard.Shared/Contracts/Boards.cs:13-32",
+        "run-2/src/TaskBoard.Contracts/Cards/CardData.cs:30-34",
+        "run-3/src/TaskBoard.Contracts/Boards/BoardDetails.cs:10-16",
+        "run-3/src/TaskBoard.Contracts/Lists/ListDetails.cs:5-7",
+        "run-1/src/TaskBoard.Server/Data/Membership.cs:8-28",
+        "run-2/src/TaskBoard.Web/Features/Boards/Membership.cs:7-17",
+        "run-3/src/TaskBoard.Server/Data/Board.cs:6-18",
+        "run-3/src/TaskBoard.Server/Data/Membership.cs:7-14",
+        "run-1/src/TaskBoard.Server/Api/ApiProtection.cs:11-25",
+        "run-2/src/TaskBoard.Web/Infrastructure/Security.cs:58-79",
+        "run-3/src/TaskBoard.Server/Infrastructure/DatabaseTicketStore.cs:10-29",
+        "run-1/src/TaskBoard.Server/Api/CardMoveEndpoints.cs:16-40",
+        "run-2/src/TaskBoard.Web/Features/Cards/CardsFeature.cs:73-106",
+        "run-3/src/TaskBoard.Server/Features/Cards/MoveCard.cs:31-53",
+        "evidence/screenshots/run-1/board.png",
+        "evidence/screenshots/run-2/board.png",
+        "evidence/screenshots/run-3/board.png"
+      ]
+    }
+  },
+  "origin_guess": "unknown",
+  "same": [
+    "All three target net10.0 and use an Aspire AppHost, PostgreSQL, a Blazor WebAssembly client, FluentUI, EF Core/Identity, minimal APIs, and xUnit (run-1/Directory.Build.props:3, run-2/Directory.Build.props:3, run-3/Directory.Build.props:3; evidence/similarity.json:42-77).",
+    "The core schema repeatedly contains boards, memberships, lists, cards, labels, card-label links, and checklist items; archiving/removal is soft and cards have positions and versions (evidence/similarity.json:122-145; run-1/src/TaskBoard.Server/Data/Card.cs:21-38; run-2/src/TaskBoard.Web/Features/Cards/Card.cs:19-26; run-3/src/TaskBoard.Server/Data/Card.cs:19-38).",
+    "The sign-in, overview, board, and card-dialog screenshots have essentially the same layout, seed content, and interaction model; the reported behaviour and FluentUI component similarities are also high (evidence/similarity.json:14,147-184; evidence/screenshots/run-1/card.png; evidence/screenshots/run-2/card.png; evidence/screenshots/run-3/card.png).",
+    "Runs 2 and 3 both separate Contracts and Rules projects and discover server features by reflecting over IFeature implementations (run-2/src/TaskBoard.Web/Infrastructure/IFeature.cs:15-40; run-3/src/TaskBoard.Server/Infrastructure/Features.cs:17-38).",
+    "Runs 1 and 3 both reject a drag whose source list is stale and raise the card version only when it changes lists, not for a within-list reorder (run-1/src/TaskBoard.Server/Api/CardMoveEndpoints.cs:22-35; run-3/src/TaskBoard.Server/Features/Cards/MoveCard.cs:31-53)."
+  ],
+  "different": [
+    "Project structure differs: run 1 has Server plus one Shared project; run 2 has Web plus separate Contracts and Rules; run 3 has Server plus separate Contracts and Rules, and names its API test project IntegrationTests (run-1/TaskBoard.slnx:2-10; run-2/TaskBoard.slnx:2-11; run-3/TaskBoard.slnx:2-11).",
+    "API contracts are not interchangeable: runs 1 and 2 return a flat board-level card collection, while run 3 nests CardSummary objects inside each ListDetails (run-1/src/TaskBoard.Shared/Contracts/Boards.cs:25-29; run-2/src/TaskBoard.Contracts/Cards/CardData.cs:30-34; run-3/src/TaskBoard.Contracts/Lists/ListDetails.cs:5-7).",
+    "Routes differ in central places: sign-in is /api/session in run 1, /api/session/sign-in in run 2, and /api/auth/sign-in in run 3; run 1 also adds a card through /lists/{listId}/cards whereas runs 2 and 3 post to /cards with ListId in the request (run-1/src/TaskBoard.Server/Api/SessionEndpoints.cs:12-17; run-2/src/TaskBoard.Web/Features/Session/SessionFeature.cs:18-25; run-3/src/TaskBoard.Contracts/Auth/AuthRoutes.cs:3-8; run-1/src/TaskBoard.Server/Api/CardEndpoints.cs:9-15; run-2/src/TaskBoard.Web/Features/Cards/CardsFeature.cs:21-28).",
+    "Authorization data differs: runs 1 and 2 store a BoardRole on each Membership, while run 3 stores OwnerId on Board and has role-less memberships (run-1/src/TaskBoard.Server/Data/Membership.cs:8-28; run-2/src/TaskBoard.Web/Features/Boards/Membership.cs:7-17; run-3/src/TaskBoard.Server/Data/Board.cs:12-18; run-3/src/TaskBoard.Server/Data/Membership.cs:7-14).",
+    "Session and antiforgery approaches differ: run 1 uses a fixed custom header with an Identity cookie, run 2 fetches antiforgery tokens but keeps the cookie ticket client-side, and run 3 adds a database-backed Sessions ticket store (run-1/src/TaskBoard.Server/Api/ApiProtection.cs:18-25; run-2/src/TaskBoard.Client/Api/ApiHandler.cs:16-24; run-3/src/TaskBoard.Server/Infrastructure/DatabaseTicketStore.cs:10-29; run-3/src/TaskBoard.Server/Data/Session.cs:6-21).",
+    "Card-move behavior differs in run 2: its request has no source-list check and every successful move increments the version, unlike the stale-source check and cross-list-only version increment in runs 1 and 3 (run-2/src/TaskBoard.Contracts/Cards/CardData.cs:5-9; run-2/src/TaskBoard.Web/Features/Cards/CardsFeature.cs:73-106; run-1/src/TaskBoard.Server/Api/CardMoveEndpoints.cs:22-35; run-3/src/TaskBoard.Server/Features/Cards/MoveCard.cs:31-53).",
+    "Client organization also varies: run 1 uses one partial ApiClient and an OpenBoard state object, run 2 uses per-feature IApiClient classes with page callbacks and PendingChange, and run 3 injects HttpClient directly into features around a cascaded BoardState (run-1/src/TaskBoard.Client/Api/ApiClient.cs:6-8; run-1/src/TaskBoard.Client/Components/Boards/OpenBoard.cs:11-14; run-2/src/TaskBoard.Client/Api/ApiSetup.cs:5-27; run-2/src/TaskBoard.Client/Shared/PendingChange.cs:9-30; run-3/src/TaskBoard.Client/Program.cs:14-19; run-3/src/TaskBoard.Client/Features/Boards/BoardState.cs:15-19)."
+  ]
+}

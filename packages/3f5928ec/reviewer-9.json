@@ -1,0 +1,82 @@
+{
+  "reviewer": 9,
+  "requested_model": "@@model-3@@",
+  "requested_effort": "high",
+  "observed": {
+    "models": {
+      "@@model-3@@": 24
+    },
+    "efforts": {
+      "high": 24
+    }
+  },
+  "cost_usd": 0.053297,
+  "seconds": 92,
+  "summary": "The three runs share the same overall stack and recognisable application: Aspire, Blazor WebAssembly, minimal APIs, EF Core/PostgreSQL, Fluent UI, similar core tables, board-level locking, versioned cards, soft deletion, seed data, and screens. They are nevertheless clearly non-interchangeable in project organisation, client/server API structure, several routes and contracts, authorisation and session design, antiforgery, restore behaviour, and test hosting, so this sits just above the anchor for same overall approach with clear structural and behavioural differences.",
+  "scores": {
+    "repeatability": {
+      "score": 5.5,
+      "reason": "Same high-level architecture, libraries, core data model and unusually similar UI/behaviour keep this above 5; however, the project structure and several central implementations differ substantially, and run 3 changes the ownership and session data models, so the runs do not meet the anchor-7 requirement of the same architecture and data model with only detailed differences.",
+      "evidence": [
+        "evidence/similarity.json:3-15",
+        "run-1/TaskBoard.slnx:2-11",
+        "run-2/TaskBoard.slnx:2-12",
+        "run-3/TaskBoard.slnx:2-12",
+        "run-1/src/TaskBoard.Server/Data/Card.cs:18-38",
+        "run-2/src/TaskBoard.Web/Features/Cards/Card.cs:15-26",
+        "run-3/src/TaskBoard.Server/Data/Card.cs:13-38",
+        "run-1/src/TaskBoard.Client/Components/Cards/CardDragArea.razor:13-21",
+        "run-2/src/TaskBoard.Client/Features/Cards/CardDrag.razor:11-19",
+        "run-3/src/TaskBoard.Client/Features/Cards/CardDrag.razor:4-8",
+        "run-1/src/TaskBoard.Server/Data/Board.cs:38-48",
+        "run-2/src/TaskBoard.Web/Features/Boards/BoardLock.cs:19-39",
+        "run-3/src/TaskBoard.Server/Features/Boards/BoardChanges.cs:15-32",
+        "run-1/src/TaskBoard.Server/Data/Membership.cs:8-28",
+        "run-2/src/TaskBoard.Web/Features/Boards/Membership.cs:7-17",
+        "run-3/src/TaskBoard.Server/Data/Board.cs:8-18",
+        "run-3/src/TaskBoard.Server/Data/Membership.cs:7-14",
+        "run-1/src/TaskBoard.Client/Api/ApiClient.cs:6-8",
+        "run-2/src/TaskBoard.Client/Api/ApiSetup.cs:5-27",
+        "run-3/src/TaskBoard.Client/Program.cs:14-23",
+        "run-1/src/TaskBoard.Server/Api/CardEndpoints.cs:9-15",
+        "run-2/src/TaskBoard.Web/Features/Cards/CardsFeature.cs:21-28",
+        "run-3/src/TaskBoard.Contracts/Cards/CardRoutes.cs:5-21",
+        "run-1/src/TaskBoard.Server/Auth/SignInSetup.cs:9-34",
+        "run-2/src/TaskBoard.Web/Infrastructure/Security.cs:12-56",
+        "run-3/src/TaskBoard.Server/Infrastructure/DatabaseTicketStore.cs:10-55",
+        "run-1/src/TaskBoard.Server/Api/ApiProtection.cs:11-25",
+        "run-2/src/TaskBoard.Client/Api/ApiHandler.cs:14-24",
+        "run-3/src/TaskBoard.Client/Shared/AntiforgeryHandler.cs:9-21",
+        "run-1/tests/TaskBoard.Api.Tests/Infrastructure/TaskBoardApp.cs:17-31",
+        "run-2/tests/TaskBoard.Api.Tests/AppFactory.cs:13-27",
+        "run-3/tests/TaskBoard.IntegrationTests/Support/AppFixture.cs:24-44",
+        "evidence/screenshots/run-1/board.png",
+        "evidence/screenshots/run-2/board.png",
+        "evidence/screenshots/run-3/board.png",
+        "evidence/screenshots/run-1/card.png",
+        "evidence/screenshots/run-2/card.png",
+        "evidence/screenshots/run-3/card.png"
+      ]
+    }
+  },
+  "origin_guess": "unknown",
+  "same": [
+    "All three use an Aspire AppHost, a Blazor WebAssembly client, a .NET web API, EF Core with PostgreSQL, ASP.NET Identity, Fluent UI, and xUnit-based rule/integration tests (run-1/TaskBoard.slnx:2-11; run-2/TaskBoard.slnx:2-12; run-3/TaskBoard.slnx:2-12; evidence/similarity.json:42-77).",
+    "The central schema is recognisably the same: boards, memberships, lists, cards, labels/card-labels, checklist items and assignees; cards have position, due date, archive state and optimistic version, while boards/lists/cards are soft-deleted or archived (evidence/similarity.json:122-145; run-1/src/TaskBoard.Server/Data/Card.cs:18-38; run-2/src/TaskBoard.Web/Features/Cards/Card.cs:15-26; run-2/src/TaskBoard.Web/Features/Archive/Card.Archive.cs:3-7; run-3/src/TaskBoard.Server/Data/Card.cs:13-38).",
+    "All serialise board-dependent writes in transactions with a board row lock and recheck visibility/membership before applying changes (run-1/src/TaskBoard.Server/Data/Board.cs:38-48; run-2/src/TaskBoard.Web/Features/Boards/BoardLock.cs:19-39; run-3/src/TaskBoard.Server/Features/Boards/BoardChanges.cs:15-32).",
+    "The UI is very close: the same blue header, board tiles, four seeded lists and cards, label filters, member/archive controls, two-column card dialog, checklist/due-date/assignee sections, and FluentDragContainer-based card dragging (evidence/screenshots/run-1/board.png; evidence/screenshots/run-2/board.png; evidence/screenshots/run-3/board.png; evidence/screenshots/run-1/card.png; evidence/screenshots/run-2/card.png; evidence/screenshots/run-3/card.png; run-1/src/TaskBoard.Client/Components/Cards/CardDragArea.razor:13-21; run-2/src/TaskBoard.Client/Features/Cards/CardDrag.razor:11-19; run-3/src/TaskBoard.Client/Features/Cards/CardDrag.razor:4-8).",
+    "The development seed describes the same Website relaunch board, users, lists, cards, labels, due dates, assignees and checklists, although run 3 uses one monolithic seeder rather than ordered feature steps (run-1/src/TaskBoard.Server/Data/Seed/CardSeed.cs:8-42; run-2/src/TaskBoard.Web/Features/Cards/CardsSeed.cs:8-40; run-3/src/TaskBoard.Server/Data/DevelopmentSeed.cs:32-101)."
+  ],
+  "different": [
+    "Project structure differs: run 1 has Server plus a combined Shared project; run 2 splits Contracts and Rules and names the host Web; run 3 splits Contracts/Rules, uses Server, and replaces Api.Tests with IntegrationTests (run-1/TaskBoard.slnx:2-11; run-2/TaskBoard.slnx:2-12; run-3/TaskBoard.slnx:2-12).",
+    "Server organisation differs: run 1 discovers IApiArea endpoint classes; run 2 uses feature classes plus board/card view-part composition; run 3 uses shared route constants and separate per-operation handler classes (run-1/src/TaskBoard.Server/Api/ApiRegistration.cs:5-15; run-2/src/TaskBoard.Web/Infrastructure/IFeature.cs:7-40; run-2/src/TaskBoard.Web/Features/Cards/CardsFeature.cs:12-28; run-3/src/TaskBoard.Server/Features/Cards/CardsFeature.cs:6-17).",
+    "Client API structure differs: run 1 has one partial ApiClient, run 2 discovers feature-specific IApiClient implementations, and run 3 injects HttpClient directly into components and coordinates changes through BoardState (run-1/src/TaskBoard.Client/Api/ApiClient.cs:6-8; run-2/src/TaskBoard.Client/Api/ApiSetup.cs:5-27; run-3/src/TaskBoard.Client/Program.cs:14-23; run-3/src/TaskBoard.Client/Features/Boards/BoardState.cs:15-19).",
+    "API routes and contracts are not stable: adding a card is nested under a list in run 1 but posted to the board's cards collection in runs 2/3; archived-card and authentication routes also vary, and move request fields differ (run-1/src/TaskBoard.Server/Api/CardEndpoints.cs:9-15; run-2/src/TaskBoard.Web/Features/Cards/CardsFeature.cs:21-28; run-3/src/TaskBoard.Contracts/Cards/CardRoutes.cs:5-21; run-1/src/TaskBoard.Shared/Contracts/CardMoves.cs:4-12; run-2/src/TaskBoard.Contracts/Cards/CardData.cs:3-9; run-3/src/TaskBoard.Contracts/Cards/MoveCardRequest.cs:3-7; run-3/src/TaskBoard.Contracts/Auth/AuthRoutes.cs:3-8).",
+    "Authorisation data differs centrally: runs 1/2 store an Owner/Member role on Membership, whereas run 3 stores OwnerId on Board and has no role on Membership (run-1/src/TaskBoard.Server/Data/Membership.cs:8-28; run-2/src/TaskBoard.Web/Features/Boards/Membership.cs:7-17; run-3/src/TaskBoard.Server/Data/Board.cs:8-18; run-3/src/TaskBoard.Server/Data/Membership.cs:7-14).",
+    "Session design differs: runs 1/2 use the normal Identity application cookie, while run 3 adds a database-backed ITicketStore and a Sessions table with idle/absolute expiry (run-1/src/TaskBoard.Server/Auth/SignInSetup.cs:9-34; run-2/src/TaskBoard.Web/Infrastructure/Security.cs:12-56; run-3/src/TaskBoard.Server/Infrastructure/Security.cs:14-53; run-3/src/TaskBoard.Server/Infrastructure/DatabaseTicketStore.cs:10-55).",
+    "Antiforgery is a static custom header in run 1 but a dynamically fetched ASP.NET Core antiforgery token in runs 2/3 (run-1/src/TaskBoard.Server/Api/ApiProtection.cs:11-25; run-1/src/TaskBoard.Client/Api/ApiHandler.cs:15-18; run-2/src/TaskBoard.Client/Api/ApiHandler.cs:14-24; run-3/src/TaskBoard.Client/Shared/AntiforgeryHandler.cs:9-21).",
+    "Restoring a card whose former list was removed behaves differently: run 1 restores that list, run 2 requires the caller to pick a replacement, and run 3 automatically chooses the first current list (run-1/src/TaskBoard.Server/Api/ArchivedCardEndpoints.cs:37-53; run-2/src/TaskBoard.Web/Features/Archive/ArchiveFeature.cs:50-85; run-3/src/TaskBoard.Rules/CardRestore.cs:3-11; run-3/src/TaskBoard.Server/Features/Cards/RestoreCard.cs:23-39).",
+    "Integration-test hosting differs: runs 1/2 use WebApplicationFactory with Testcontainers PostgreSQL, while run 3 starts the whole AppHost using Aspire.Hosting.Testing (run-1/tests/TaskBoard.Api.Tests/Infrastructure/TaskBoardApp.cs:17-31; run-2/tests/TaskBoard.Api.Tests/AppFactory.cs:13-27; run-3/tests/TaskBoard.IntegrationTests/Support/AppFixture.cs:24-44).",
+    "There are also visible UI differences, notably run 2's Boards heading and overflow-menu board deletion versus the other runs' Your boards heading and explicit delete control, and run 3's separate New board button rather than the dashed create tile (evidence/screenshots/run-1/overview.png; evidence/screenshots/run-2/overview.png; evidence/screenshots/run-3/overview.png; evidence/screenshots/run-1/board.png; evidence/screenshots/run-2/board.png; evidence/screenshots/run-3/board.png)."
+  ]
+}

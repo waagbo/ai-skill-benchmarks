@@ -1,0 +1,74 @@
+{
+  "reviewer": 11,
+  "requested_model": "@@model-4@@",
+  "requested_effort": "high",
+  "observed": {
+    "models": {
+      "@@model-4@@": 32
+    },
+    "efforts": {
+      "high": 32
+    }
+  },
+  "cost_usd": 0.042785,
+  "seconds": 93,
+  "summary": "All three runs build the same product on the same stack — Blazor WASM + FluentUI client, ASP.NET minimal API, EF Core/PostgreSQL under Aspire, a shared rules library, integration tests — and the visible result is almost interchangeable: the board, card dialog, overview and sign-in screenshots are near-identical, the seed data is the same (same titles, description, users, labels, due dates) and the behaviour aspect scores 1.0. The internals, however, are reorganized each time: run-1's endpoint-class server with a single Shared project and a static anti-forgery header versus run-2/run-3's vertical feature slices with a separate Contracts project and real anti-forgery tokens; three different client data-access layers; role on Membership versus Board.OwnerId; and differing route/payload shapes (list id in path vs body, /archived-cards vs /cards/archived, flat vs nested cards). So: same architecture and data model with detail differences, plus some clear structural and API differences.",
+  "scores": {
+    "repeatability": {
+      "score": 6.5,
+      "reason": "Same overall architecture (AppHost + Blazor WASM client + minimal-API server + EF Core/Postgres + shared Rules project with unit tests), same near-identical UI and seed data, and behaviour similarity is 1.0 (evidence/similarity.json:14). The data model is largely shared: Boards/Lists/Cards/CardLabels/Labels/ChecklistItems/Memberships (similarity.json:122-146), soft-deleted boards, archived cards and a Version column on cards in all runs (run-1 Data/Board.cs:14-17, run-2 Features/Cards/Card.cs:22-26, run-3 Data/Card.cs:22-32). The same design decisions recur: a per-board row lock taken with FOR NO KEY UPDATE before any write (run-1 Data/Board.cs:43-49, run-2 Features/Boards/BoardLock.cs:23-26, run-3 Features/Boards/BoardChanges.cs:18-25), owner-only member management and deletion (run-1 Rules/BoardPermissions.cs:16-21, run-2 Rules/RolePermissions.cs:10-15, run-3 Features/Boards/BoardAccess.cs:17-19), and the whole card dialog saved as one versioned request (run-1 Shared/Contracts/Cards.cs:13-41, run-2 Contracts/Cards/CardData.cs, run-3 Contracts/Cards/SaveCardRequest.cs). Clear differences remain beyond details, which is why it is not a 7: run-1 keeps endpoint classes in an Api folder behind IApiArea with one combined Shared project and a static anti-forgery header (run-1 Api/ApiRegistration.cs:7, Shared/ApiHeaders.cs:9-10), while runs 2 and 3 use feature slices with a separate Contracts project and real ASP.NET anti-forgery (run-2 Infrastructure/Security.cs:58-65, run-3 Infrastructure/AntiforgeryProtection.cs); run-3 adds a database ticket store and a sessions table (run-3 Infrastructure/DatabaseTicketStore.cs:11-30) that the others lack; the client talks to the API in three different ways (run-1 Api/ApiClient.cs:7-19 partial typed client, run-2 Features/Cards/CardsApi.cs:7-20 per-feature class, run-3 Program.cs:15-19 raw HttpClient with DelegatingHandlers); and route/payload shapes differ (list id in the path in run-1 Api/CardEndpoints.cs:12 versus in the body in run-2 Contracts/Cards/CardData.cs:3; /archived-cards run-1 Api/ArchivedCardEndpoints.cs:15 vs /cards/archived run-2 Archive/ArchiveFeature.cs:17 vs run-3 Contracts/Cards/CardRoutes.cs:21; owner as Membership.Role run-1 Data/Membership.cs:14 vs Board.OwnerId run-3 Data/Board.cs:12; flat cards run-1 Contracts/Boards.cs:26-29 vs nested lists run-3 Contracts/Lists/ListDetails.cs:6). Tests diverge too: Testcontainers plus an assembly fixture in runs 1 and 2 (run-1 Infrastructure/PostgresServer.cs, run-2 AppFactory.cs:13-24) versus Aspire.Hosting.Testing in run 3 (tests/Support/AppFixture.cs:24-43).",
+      "evidence": [
+        "evidence/similarity.json:3",
+        "evidence/similarity.json:14",
+        "evidence/similarity.json:80",
+        "evidence/similarity.json:122",
+        "run-1/src/TaskBoard.Server/Api/ApiRegistration.cs:7",
+        "run-1/src/TaskBoard.Shared/ApiHeaders.cs:9",
+        "run-2/src/TaskBoard.Web/Infrastructure/Security.cs:58",
+        "run-3/src/TaskBoard.Server/Infrastructure/DatabaseTicketStore.cs:11",
+        "run-1/src/TaskBoard.Server/Api/CardEndpoints.cs:12",
+        "run-2/src/TaskBoard.Contracts/Cards/CardData.cs:3",
+        "run-1/src/TaskBoard.Server/Api/ArchivedCardEndpoints.cs:15",
+        "run-2/src/TaskBoard.Web/Features/Archive/ArchiveFeature.cs:17",
+        "run-3/src/TaskBoard.Contracts/Cards/CardRoutes.cs:21",
+        "run-1/src/TaskBoard.Server/Data/Membership.cs:14",
+        "run-3/src/TaskBoard.Server/Data/Board.cs:12",
+        "run-1/src/TaskBoard.Server/Data/Board.cs:43",
+        "run-2/src/TaskBoard.Web/Features/Boards/BoardLock.cs:23",
+        "run-3/src/TaskBoard.Server/Features/Boards/BoardChanges.cs:18",
+        "run-1/src/TaskBoard.Client/Program.cs",
+        "run-2/src/TaskBoard.Client/Features/Cards/CardsApi.cs:7",
+        "run-3/src/TaskBoard.Client/Program.cs:15",
+        "evidence/screenshots/run-1/board.png",
+        "evidence/screenshots/run-2/board.png",
+        "evidence/screenshots/run-2/overview.png",
+        "evidence/screenshots/run-3/overview.png"
+      ]
+    }
+  },
+  "origin_guess": "unknown",
+  "same": [
+    "Same stack and libraries: Aspire AppHost with PostgreSQL, Blazor WebAssembly client with FluentUI, minimal-API server, EF Core/Npgsql, ASP.NET Identity cookies (similarity.json:42-55)",
+    "Nearly identical user interface: board columns and card faces, the two-column card dialog with list/date/labels/assignees/checklist, the boards overview and the sign-in card (evidence/screenshots/run-*/board.png, card.png, overview.png, sign-in.png)",
+    "Same domain model and seeding: boards, lists, cards, card labels, labels, checklist items, memberships; the same users (Alice Berg, Bob Lind), the same eight card titles, description, labels, due-date offsets and reference label set (run-1 Data/Seed/CardSeed.cs:10-42, run-2 Features/Cards/CardsSeed.cs:10-19, run-3 Data/DevelopmentSeed.cs:23-70)",
+    "Same concurrency design: writes serialized per board by locking the board row inside a transaction, plus a Version on each card for save conflicts (run-1 Data/Board.cs:43-49, run-2 Features/Boards/BoardLock.cs:23-26, run-3 Features/Boards/BoardChanges.cs:18-25)",
+    "Same authorisation model: owner may delete the board and manage members, any member may change content, non-members see nothing (run-1 Rules/BoardPermissions.cs:14-21, run-2 Rules/RolePermissions.cs:10-15, run-3 Features/Boards/BoardAccess.cs:11-19)",
+    "Same soft-delete philosophy: deleted boards and archived cards are kept and hidden rather than erased (run-1 Data/Board.cs:14-17, run-2 Features/Boards/Board.cs:3-10, run-3 Data/Card.cs:22-29)",
+    "Same idea of a pure, unit-tested Rules library shared by client and server (CardFilter, checklist progress, ordering/placement, name rules, list removal) (run-1 src/TaskBoard.Shared/Rules, run-2 src/TaskBoard.Rules, run-3 src/TaskBoard.Rules)",
+    "Same whole-card save protocol: one request carrying version, title, description, list, due date, checklist, label ids and assignee ids (run-1 Shared/Contracts/Cards.cs:13-55, run-2 Contracts/Cards/CardData.cs, run-3 Contracts/Cards/SaveCardRequest.cs)",
+    "Same endpoint inventory: /api/boards, /api/boards/{id}, lists, cards, card move/archive/restore, labels, members and a session endpoint, all under one authorised /api group"
+  ],
+  "different": [
+    "Server organisation: run-1 groups endpoints in Api/*Endpoints classes behind IApiArea with one combined Shared project, runs 2 and 3 use vertical feature slices with IFeature registration, partial DbContext and a separate Contracts project (run-1 Api/ApiRegistration.cs:7 vs run-2 Infrastructure/IFeature.cs:33 vs run-3 Infrastructure/Features.cs)",
+    "Anti-forgery: run-1 requires a constant custom header, runs 2 and 3 use real ASP.NET antiforgery tokens with a token endpoint (run-1 Shared/ApiHeaders.cs:9-10, Api/ApiProtection.cs:20 vs run-2 Infrastructure/Security.cs:58-79, run-3 Contracts/ApiRoutes.cs:6)",
+    "Session storage: run-1 and run-2 rely on a sliding cookie, run-3 stores tickets in a database sessions table with idle and maximum lifetime (run-3 Infrastructure/DatabaseTicketStore.cs:11-55)",
+    "Client data access: partial typed ApiClient with refusal parsing (run-1 Api/ApiClient.cs), per-feature Api classes behind IApiClient (run-2 Features/Cards/CardsApi.cs), raw HttpClient with AntiforgeryHandler/SessionEndedHandler and shared route constants (run-3 Client/Program.cs:15-23)",
+    "Route shapes: sign-in at POST /api/session (run-1), /api/session/sign-in (run-2) and /api/auth/sign-in (run-3 Contracts/Auth/AuthRoutes.cs:5); archive listing at /archived-cards (run-1, run-3) versus /cards/archived (run-2); card creation with the list id in the path (run-1 Api/CardEndpoints.cs:12) versus in the body (run-2 Contracts/Cards/CardData.cs:3)",
+    "Payload shape: run-1 sends flat Lists plus flat Cards with ListId, run-3 nests CardSummary inside ListDetails (run-1 Shared/Contracts/Boards.cs:26-29, run-3 Contracts/Lists/ListDetails.cs:6)",
+    "Owner modelling and deletion flag: role on Membership with a unique filtered index (run-1 Data/Membership.cs:14-28, run-2 Features/Boards/Membership.cs:17) versus Board.OwnerId (run-3 Data/Board.cs:12); Board.DeletedAt (run-1) versus Board.IsDeleted (run-2/run-3)",
+    "Table naming: Assignees (run-1) versus CardAssignees (run-2/run-3), plus a Sessions table only in run-3 (similarity.json:122-146)",
+    "Drag handling in the client: card drag inkernel with CardDrag.cs + drag.js and above-card anchoring (run-1), FluentDragContainer with CardSpot/CardOrder.IsAlreadyThere (run-2), CardSlot with MoveCardRequest(FromListId, ToListId, BeforeCardId) (run-3)",
+    "UI details: Delete board as a header button (run-1, run-3) versus inside a \"...\" menu (run-2); overview titled \"Your boards\" with a dashed \"Create a board\" tile (run-1), \"Boards\"/\"Create board\" (run-2), \"Your boards\" with a New board button (run-3) (evidence/screenshots/run-2/board.png, evidence/screenshots/run-3/overview.png)",
+    "Test infrastructure: Testcontainers Postgres plus an assembly fixture in runs 1 and 2 (run-1 Infrastructure/PostgresServer.cs:10-22, run-2 AppFactory.cs:13-24) versus Aspire.Hosting.Testing against the AppHost in run 3 (tests/Support/AppFixture.cs:24-43); run-3 also adds central package management (run-3/Directory.Packages.props) which the others lack"
+  ]
+}
