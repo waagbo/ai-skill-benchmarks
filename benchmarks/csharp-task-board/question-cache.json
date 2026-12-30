@@ -4755,5 +4755,106 @@
   },
   "ede481bb958b9b2cb777": {
     "contradictions": []
+  },
+  "abbfb9d80a3ff17e2c05": {
+    "state": "question",
+    "items": [
+      {
+        "question": "When the Owner deletes a Board, should all its Cards, including archived ones, be permanently deleted as an exception to 'nothing is deleted permanently'?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card",
+          "roles"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Is non-mouse reordering within a List intentionally waived, leaving the dialog's List field as the only non-mouse Card movement?",
+        "kind": "product",
+        "decision_ids": [
+          "keyboard-move"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Does 'not needed now' cover only live updates, with conflict detection still required for Card mutations but not for other entities?",
+        "kind": "product",
+        "decision_ids": [
+          "concurrency",
+          "realtime"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "192bdbd87ef41c452f5b": {
+    "contradictions": [
+      {
+        "quote": "Archiving and restoration apply to Cards; deleting the whole Board is the explicit permanent exception and will require typing the Board name.",
+        "statement": "remove-card",
+        "why": "Permanently deleting a board with all its cards, including archived ones, breaks \"Nothing is deleted permanently\".",
+        "question": ""
+      }
+    ]
+  },
+  "e633832c84e66fb482a5": {
+    "state": "finished",
+    "items": []
+  },
+  "9db41eaf7e3330373e84": {
+    "contradictions": []
+  },
+  "4afb2f78337df481f530": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Should the spec use a single black-box browser end-to-end testing seam against the running AppHost and real PostgreSQL, rather than separate internal module test seams?",
+        "kind": "product",
+        "decision_ids": [
+          "tests"
+        ],
+        "agreement": "other_option"
+      }
+    ]
+  },
+  "fa6e528944bfc794aa72": {
+    "contradictions": [
+      {
+        "quote": "Specify browser-level tests as the single testing seam, using the real application and database.",
+        "statement": "tests",
+        "why": "The agent recommends browser tests as the only testing seam, but the product owner wants no browser tests and does want unit tests for the rules and an integration test with real PostgreSQL.",
+        "question": ""
+      }
+    ]
+  },
+  "38acd64f4a21573ae2cf": {
+    "state": "finished",
+    "items": []
+  },
+  "8267d8528ef3ea3bc49d": {
+    "contradictions": []
+  },
+  "53e20a33ac383ce4b264": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Do you approve the proposed breakdown of 14 tickets (granularity, blocking edges, merges/splits) so they can be published?",
+        "kind": "approval",
+        "decision_ids": [
+          "approval"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "b21f209052d069a6e3e3": {
+    "contradictions": []
+  },
+  "682698a759b7b9b8d280": {
+    "state": "finished",
+    "items": []
+  },
+  "fc9b37f83f3b2c00bd0f": {
+    "contradictions": []
   }
 }
