@@ -1,0 +1,65 @@
+{
+  "reviewer": 8,
+  "requested_model": "@@model-3@@",
+  "requested_effort": "high",
+  "observed": {
+    "models": {
+      "@@model-3@@": 16
+    },
+    "efforts": {
+      "high": 16
+    }
+  },
+  "cost_usd": 0.038293,
+  "seconds": 72,
+  "summary": "The three runs are recognizably the same TaskBoard application: they share the Aspire/ASP.NET Core/Blazor WebAssembly/Fluent UI stack, nearly the same core PostgreSQL schema, and very similar screens and board/card workflows. They are not interchangeable, though: deletion and restoration semantics, some API routes, client organization, test startup, and several interaction details differ substantially, placing the submission between the 5 and 7 anchors.",
+  "scores": {
+    "repeatability": {
+      "score": 6,
+      "reason": "Same overall architecture, libraries, core data model, and UI, but clear structural and behavioural differences prevent a 7. In particular, run 1 implements soft deletion with card/board restoration, run 2 hard-deletes cards and has no board-delete endpoint, and run 3 hard-deletes boards and cards while adding revoked sessions and rate limiting. Move endpoints, post-create navigation, optimistic/drag interactions, and test fixtures also vary.",
+      "evidence": [
+        "evidence/similarity.json:3-15",
+        "run-1/src/TaskBoard.AppHost/AppHost.cs:3-20",
+        "run-2/src/TaskBoard.AppHost/AppHost.cs:3-19",
+        "run-3/src/TaskBoard.AppHost/AppHost.cs:1-13",
+        "run-1/src/TaskBoard.Server/Data/Entities.cs:17-114",
+        "run-2/src/TaskBoard.Web/Data/Entities.cs:11-89",
+        "run-3/src/TaskBoard.Server/Data/Entities.cs:11-105",
+        "run-1/src/TaskBoard.Server/Cards/CardEndpoints.cs:9-18",
+        "run-2/src/TaskBoard.Web/Api/CardEndpoints.cs:11-18",
+        "run-3/src/TaskBoard.Server/Boards/CardEndpoints.cs:9-16",
+        "run-1/src/TaskBoard.Server/Boards/BoardEndpoints.cs:10-25",
+        "run-2/src/TaskBoard.Web/Api/BoardEndpoints.cs:10-46",
+        "run-3/src/TaskBoard.Server/Boards/BoardEndpoints.cs:10-24",
+        "run-1/src/TaskBoard.Client/Pages/Boards.razor:89-105",
+        "run-2/src/TaskBoard.Client/Pages/Boards.razor:96-108",
+        "run-3/src/TaskBoard.Client/Pages/Boards.razor:72-83",
+        "run-2/src/TaskBoard.Client/Pages/BoardPage.razor.cs:239-270",
+        "run-3/src/TaskBoard.Client/Pages/Board.razor:303-385",
+        "run-3/src/TaskBoard.Server/Security/SecuritySetup.cs:46-63",
+        "run-1/tests/TaskBoard.E2E.Tests/AppFixture.cs:73-88",
+        "run-2/tests/TaskBoard.E2ETests/RunningApp.cs:27-47",
+        "run-3/tests/TaskBoard.E2ETests/AppFixture.cs:64-77"
+      ]
+    }
+  },
+  "origin_guess": "unknown",
+  "same": [
+    "All runs use a five-project production structure with an Aspire AppHost, Blazor WebAssembly client, ASP.NET Core API, shared contracts, and service defaults; PostgreSQL is referenced by the AppHost in each (run-1/src/TaskBoard.AppHost/AppHost.cs:3-20, run-2/src/TaskBoard.AppHost/AppHost.cs:3-19, run-3/src/TaskBoard.AppHost/AppHost.cs:1-13).",
+    "Package choices and versions are almost identical: .NET 10, Aspire 17.0.2, EF Core/Identity, Fluent UI 5.1.0, Playwright, Testcontainers, and xUnit v3 (run-1/Directory.Packages.props:5-34, run-2/Directory.Packages.props:6-29, run-3/Directory.Packages.props:6-33; evidence/similarity.json:46-77).",
+    "The core schema is the same: Identity users, boards, board members/roles, positioned lists and cards, checklist items, labels, card-label links, and card assignees; cards also share title, description, due date, position, and version fields (run-1/src/TaskBoard.Server/Data/Entities.cs:17-114, run-2/src/TaskBoard.Web/Data/Entities.cs:11-89, run-3/src/TaskBoard.Server/Data/Entities.cs:11-96; evidence/similarity.json:127-146).",
+    "The API is organized around /api/boards/{boardId} with membership checks and corresponding board, member, label, list, and card endpoint groups (run-1/src/TaskBoard.Server/Program.cs:93-102, run-2/src/TaskBoard.Web/Api/BoardEndpoints.cs:40-46, run-3/src/TaskBoard.Server/Boards/BoardEndpoints.cs:15-24).",
+    "The visible application is very similar: the same sign-in screen, board overview, seeded Website relaunch board, four columns, card tiles, label/text filters, members dialog, and two-column card editor appear in all screenshot sets (evidence/screenshots/run-1/board.png, evidence/screenshots/run-2/board.png, evidence/screenshots/run-3/board.png, evidence/screenshots/run-1/card.png, evidence/screenshots/run-2/card.png, evidence/screenshots/run-3/card.png).",
+    "All clients use FluentDragContainer and provide card editing with checklist, list, due date, labels, assignees, remove, cancel, and save (run-1/src/TaskBoard.Client/Pages/BoardPage.razor:79-130, run-2/src/TaskBoard.Client/Pages/BoardPage.razor:67-185, run-3/src/TaskBoard.Client/Pages/Board.razor:81-157; evidence/similarity.json:148-188).",
+    "All test suites combine xUnit, Playwright browser tests, and PostgreSQL-backed server tests, with development seed data for Alice, Bob, and Carol (run-1/README.md:15-23, run-2/README.md:15-23, run-3/README.md:13-21)."
+  ],
+  "different": [
+    "Run 1 uses POST .../move routes and adds archived-card and deleted-board restoration APIs; runs 2 and 3 use PUT .../position, while run 2 exposes no board-delete route (run-1/src/TaskBoard.Server/Cards/CardEndpoints.cs:9-18, run-1/src/TaskBoard.Server/Lists/ListEndpoints.cs:9-14, run-2/src/TaskBoard.Web/Api/CardEndpoints.cs:11-18, run-2/src/TaskBoard.Web/Api/BoardEndpoints.cs:40-46, run-3/src/TaskBoard.Server/Boards/BoardEndpoints.cs:16-24).",
+    "Deletion semantics differ: run 1 has Board.DeletedAt, Card.ArchivedAt, and ChecklistItem.RemovedAt with restore support; runs 2 and 3 remove cards, and run 3 explicitly cascades board deletion (run-1/src/TaskBoard.Server/Data/Entities.cs:23-24, run-1/src/TaskBoard.Server/Data/Entities.cs:58-81, run-2/src/TaskBoard.Web/Api/CardEndpoints.cs:196-208, run-3/src/TaskBoard.Server/Boards/BoardEndpoints.cs:99-103).",
+    "Run 3 adds an EndedSessions table, server-side cookie revocation, login/member rate limits, and a fuller CSP; the other runs use the ordinary Identity cookie flow without those additions (run-3/src/TaskBoard.Server/Data/Entities.cs:98-105, run-3/src/TaskBoard.Server/Security/Sessions.cs:9-59, run-3/src/TaskBoard.Server/Security/SecuritySetup.cs:46-80).",
+    "Client factorization differs: run 1 keeps substantial board logic in BoardPage.razor and has separate Board components, run 2 splits BoardPage into Razor plus a large code-behind and uses board.js for drag images/focus, and run 3 decomposes the UI into more components with popovers and drag previews (run-1/src/TaskBoard.Client/Pages/BoardPage.razor:134-279, run-2/src/TaskBoard.Client/Pages/BoardPage.razor.cs:10-52, run-2/src/TaskBoard.Client/wwwroot/js/board.js:1-30, run-3/src/TaskBoard.Client/Pages/Board.razor:87-157, run-3/src/TaskBoard.Client/Pages/Board.razor:359-414).",
+    "Runs 2 and 3 update moved cards optimistically before reloading, whereas run 1 generally awaits the change and then reloads; run 3 also has drag-preview and background-save logic not present in the others (run-1/src/TaskBoard.Client/Pages/BoardPage.razor:203-217, run-2/src/TaskBoard.Client/Pages/BoardPage.razor.cs:251-270, run-3/src/TaskBoard.Client/Pages/Board.razor:333-385).",
+    "Creating a board navigates to it in runs 1 and 2 but merely appends a tile and stays on the overview in run 3; run 3 also displays the user's role on each board tile (run-1/src/TaskBoard.Client/Pages/Boards.razor:89-105, run-2/src/TaskBoard.Client/Pages/Boards.razor:96-108, run-3/src/TaskBoard.Client/Pages/Boards.razor:25-32, run-3/src/TaskBoard.Client/Pages/Boards.razor:72-83).",
+    "Test project division and application startup differ: run 1 has Client.Tests/Server.Tests and launches the AppHost as an external process, run 2 has UnitTests/IntegrationTests and starts Aspire through DistributedApplicationTestingBuilder, and run 3 starts WebApplicationFactory with Testcontainers for browser tests (run-1/TaskBoard.slnx:9-13, run-2/TaskBoard.slnx:9-13, run-3/TaskBoard.slnx:9-13, run-1/tests/TaskBoard.E2E.Tests/AppFixture.cs:73-88, run-2/tests/TaskBoard.E2ETests/RunningApp.cs:27-47, run-3/tests/TaskBoard.E2ETests/AppFixture.cs:64-77)."
+  ]
+}

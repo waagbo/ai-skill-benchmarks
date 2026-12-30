@@ -1,0 +1,73 @@
+{
+  "reviewer": 11,
+  "requested_model": "@@model-4@@",
+  "requested_effort": "high",
+  "observed": {
+    "models": {
+      "@@model-4@@": 36
+    },
+    "efforts": {
+      "high": 36
+    }
+  },
+  "cost_usd": 0.051242,
+  "seconds": 123,
+  "summary": "Three runs build the same product on the same stack with the same data model, seed data, API surface and board screen: .NET 10 Aspire AppHost, Blazor WASM with Fluent UI, one ASP.NET Core host with Identity cookie auth, EF Core/PostgreSQL, and the same test stack. The differences are in naming and organisation (Server vs Web vs Shared, Logic vs Services vs Shared rules), in a few API shapes (POST /cards/{id}/move vs PUT /cards/{id}/position), in feature completeness (archive/restore and deleted boards only in run-1, no board delete or label rename in run-2, ended-session table and rate limit only in run-3), in the E2E harness, and in visible details of the sign-in and boards pages. Same architecture and data model, more than purely cosmetic differences, but not different approaches to central parts.",
+  "scores": {
+    "repeatability": {
+      "score": 6.5,
+      "reason": "All three runs share the architecture (Aspire AppHost + Blazor WASM client + one API host + shared contracts + ServiceDefaults), the package set and versions, the authentication model, the near-identical database schema, the same seed data and the same board/card UI, so they are recognisably the same solution. But a developer comparing them would see clear structural divergence (project names Server/Web, Contracts/Shared, different folder split and client service layer), different API shapes for moving cards and lists, different feature completeness (run-1 archives cards and restores deleted boards, run-2 has no board delete or label rename, run-3 adds an EndedSession table and rate limiting), a different E2E harness, and visibly different sign-in/boards pages. That is between 'same architecture and data model, details differ' and 'clear differences in structure or behaviour'.",
+      "evidence": [
+        "evidence/similarity.json:3-15",
+        "evidence/similarity.json:18-44",
+        "run-1/src/TaskBoard.Server/Program.cs:10",
+        "run-2/src/TaskBoard.Web/Program.cs:9",
+        "run-3/src/TaskBoard.Server/Program.cs:5",
+        "run-1/src/TaskBoard.Server/Data/Entities.cs:17-29",
+        "run-2/src/TaskBoard.Web/Data/Entities.cs:11-19",
+        "run-3/src/TaskBoard.Server/Data/Entities.cs:11-19",
+        "run-1/src/TaskBoard.Server/Cards/CardEndpoints.cs:14",
+        "run-2/src/TaskBoard.Web/Api/CardEndpoints.cs:16",
+        "run-3/src/TaskBoard.Server/Boards/CardEndpoints.cs:14",
+        "run-1/src/TaskBoard.Server/Cards/CardEndpoints.cs:15-17",
+        "run-1/src/TaskBoard.Server/Boards/BoardEndpoints.cs:16-18",
+        "run-2/src/TaskBoard.Web/Api/LabelEndpoints.cs:11-34",
+        "run-3/src/TaskBoard.Server/Data/Entities.cs:98-105",
+        "run-1/tests/TaskBoard.E2E.Tests/AppFixture.cs:17-48",
+        "run-2/tests/TaskBoard.E2ETests/RunningApp.cs:27-47",
+        "run-3/tests/TaskBoard.E2ETests/AppFixture.cs:16-43",
+        "evidence/screenshots/run-1/sign-in.png",
+        "evidence/screenshots/run-3/sign-in.png",
+        "run-1/Directory.Packages.props:5-35",
+        "run-2/Directory.Packages.props:6-30",
+        "run-3/Directory.Packages.props:6-34",
+        "run-1/src/TaskBoard.Server/Data/DevelopmentSeeder.cs:23-68",
+        "run-2/src/TaskBoard.Web/Data/DevelopmentSeed.cs:23-66",
+        "run-3/src/TaskBoard.Server/Data/DevelopmentSeeder.cs:39-73"
+      ]
+    }
+  },
+  "origin_guess": "unknown",
+  "same": [
+    "Technology stack and exact package versions: .NET 10, Aspire 17.0.2, Blazor WebAssembly, Fluent UI 5.1.0, Identity/EF Core 10.0.16, xunit v3, Playwright 1.66.1, Testcontainers 4.17.0, PostgreSQL 18.6, plus the same YamlDotNet pin for GHSA-r5w3-c3gf-w53h",
+    "Solution skeleton: AppHost, Blazor WASM client, one ASP.NET Core host project, a contracts/shared project, ServiceDefaults, and three test projects (unit/contracts, integration on real Postgres, Playwright E2E)",
+    "Authentication and security model: Identity cookie auth with 401/403 instead of redirects, custom CSRF header on every write, one board-membership endpoint filter that answers 404 to outsiders, owner-only filter for privileged actions",
+    "Data model: aspnetusers, boards, boardmembers, lists, cards, checklistitems, labels, cardlabels, cardassignees with the same columns (Position, Version, DueDate)",
+    "Seed data: alice/bob/carol with Passw0rd!, board 'Website relaunch', Backlog/In progress/Review/Done, the same eight cards, labels and checklists",
+    "User interface: same Fluent UI board with avatar stack, Members button, label filter toggle buttons, text filter, drag-and-drop columns, card dialog with title/description/checklist/labels/assignees, due-date and overdue styling",
+    "API surface: /api/boards, /api/boards/{id}, members, lists, cards, labels routes with optimistic Version checks and shared Ordering helpers",
+    "Project layout in breadth: Data/AppDbContext, migrations, Development-only seeder reached from Program.cs before the server starts"
+  ],
+  "different": [
+    "Naming: TaskBoard.Server + TaskBoard.Contracts (run-1) vs TaskBoard.Web (run-2) vs TaskBoard.Server + TaskBoard.Shared (run-3); test projects named Client.Tests/Server.Tests/E2E.Tests vs UnitTests/IntegrationTests/E2ETests vs UnitTests/IntegrationTests/E2ETests with different file names",
+    "Server folder organisation: Auth/Boards/Cards/Lists (run-1), Api/Data (run-2), Boards/Data/Security (run-3)",
+    "Move API shape: POST /cards/{id}/move with target card id (run-1) vs PUT /cards/{id}/position (runs 2 and 3); same for lists",
+    "Feature completeness: run-1 has card archiving, archived-cards list, soft-deleted boards and restore; run-2 has no board delete and no label rename; run-3 adds an EndedSession table for sign-out invalidation, login rate limiting, hard per-board limits and hard board deletion",
+    "Error handling conventions: custom ApiException/ErrorDto (run-1), ApiException over ProblemDetails (run-2), typed ApiResult/ApiResult<T> with ProblemDetails (run-3)",
+    "Client structure: pure logic in Logic/ with BoardColumn and separate dialogs (run-1), code-behind BoardPage.razor.cs with Services and SubmitOnce (run-2), ListColumn/DragModels/LabelPicker with NameForm and shared CardRules in Shared (run-3)",
+    "Drag/drop implementation details: Fluent drag container only (run-1), Fluent container plus JS drag ghost and focus helper (run-2), Fluent container plus JS Escape handling for Fluent dropdowns and drag preview logic (run-3)",
+    "E2E harness: spawning dotnet run on the AppHost (run-1) vs Aspire.Hosting.Testing DistributedApplicationTestingBuilder (run-2) vs WebApplicationFactory plus Testcontainers Postgres (run-3)",
+    "Visible UI differences: sign-in page with app header bar (runs 1 and 2) vs headerless centred card titled 'Task board' (run-3); boards overview as anchor tile with adjacent 'Create a board' tile (run-1), 'New board' button below the tiles (run-2), dashed create tile with role caption (run-3); label colour enums Lavender/Peach vs Purple/Yellow vs Purple/Orange",
+    "Data-model details: soft-delete columns and NormalizedName (run-1), no soft delete and no normalized label name (run-2), NormalizedName plus EndedSession (run-3)"
+  ]
+}

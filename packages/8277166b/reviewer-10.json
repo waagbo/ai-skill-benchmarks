@@ -1,0 +1,74 @@
+{
+  "reviewer": 10,
+  "requested_model": "@@model-4@@",
+  "requested_effort": "high",
+  "observed": {
+    "models": {
+      "@@model-4@@": 37
+    },
+    "efforts": {
+      "high": 37
+    }
+  },
+  "cost_usd": 0.051126,
+  "seconds": 114,
+  "summary": "The three runs are the same solution in almost every central respect: .NET Aspire AppHost + Blazor WebAssembly client (Fluent UI) + ASP.NET Core minimal-API server + PostgreSQL/EF Core with Identity cookie auth, an identical entity model (Boards/BoardMembers/Lists/Cards/ChecklistItems/Labels/CardLabels/CardAssignees, Position + Version columns), the same package set and versions, the same seed board (\"Website relaunch\" with the same lists and cards) and a board UI that is practically indistinguishable in the screenshots. What differs is peripheral structure and a few feature decisions: the server project is named Web in run-2 and Server in run-1/3, the shared contract project is TaskBoard.Contracts vs TaskBoard.Shared, the client is split by feature (Board/, Logic/) in run-1 and by Components/+Services/ in run-2/3, test projects are named and split differently (Server/Client/E2E vs Unit/Integration/E2E), the end-to-end harness is built three different ways, and card/list moves use POST …/move in run-1 versus PUT …/position in run-2/3; run-1 alone adds archive/soft-delete (cards, boards, checklist items), run-2 has no board deletion at all, and run-3 alone adds an EndedSessions table, rate limiting and a different sign-in page. Overall a developer would recognise the same application with different detail decisions, closer to the \"same architecture, different details\" anchor than to interchangeable.",
+  "scores": {
+    "repeatability": {
+      "score": 6.5,
+      "reason": "Architecture, data model, libraries, seed data and visible UI are the same in all three runs (tables 0.949, packages 0.875, behaviour 1.0 in similarity.json; the board and card-dialog screenshots are nearly identical). The differences are real but mostly in structure and detail: shared/service project naming, client folder layout, test-project split and three different E2E harnesses, a different move API (POST …/move vs PUT …/position), an archive/soft-delete feature only in run-1, no board deletion in run-2, and a distinct sign-in page and overview tile in run-3. That is more than cosmetic naming but less than different approaches to central parts, so between the 5 and 7 anchors.",
+      "evidence": [
+        "evidence/similarity.json:3",
+        "evidence/similarity.json:15",
+        "run-1/src/TaskBoard.Server/Program.cs:93",
+        "run-2/src/TaskBoard.Web/Program.cs:94",
+        "run-3/src/TaskBoard.Server/Program.cs:39",
+        "run-1/src/TaskBoard.Server/Cards/CardEndpoints.cs:11",
+        "run-2/src/TaskBoard.Web/Api/CardEndpoints.cs:11",
+        "run-3/src/TaskBoard.Server/Boards/CardEndpoints.cs:9",
+        "run-1/src/TaskBoard.Server/Data/Entities.cs:23",
+        "run-2/src/TaskBoard.Web/Data/Entities.cs:11",
+        "run-3/src/TaskBoard.Server/Data/Entities.cs:99",
+        "run-1/Directory.Packages.props:6",
+        "run-2/Directory.Packages.props:7",
+        "run-3/Directory.Packages.props:7",
+        "run-1/src/TaskBoard.Server/Data/DevelopmentSeeder.cs:27",
+        "run-2/src/TaskBoard.Web/Data/DevelopmentSeed.cs:27",
+        "run-3/src/TaskBoard.Server/Data/DevelopmentSeeder.cs:43",
+        "evidence/screenshots/run-1/board.png",
+        "evidence/screenshots/run-2/board.png",
+        "evidence/screenshots/run-3/board.png",
+        "evidence/screenshots/run-3/sign-in.png",
+        "run-1/tests/TaskBoard.E2E.Tests/AppFixture.cs:75",
+        "run-2/tests/TaskBoard.E2ETests/RunningApp.cs:30",
+        "run-3/tests/TaskBoard.E2ETests/AppFixture.cs:64"
+      ]
+    }
+  },
+  "origin_guess": "unknown",
+  "same": [
+    "Same architecture: Aspire AppHost + PostgreSQL, Blazor WebAssembly client with Fluent UI, ASP.NET Core minimal-API server, ServiceDefaults project (run-1/src/TaskBoard.AppHost/AppHost.cs, run-2/src/TaskBoard.AppHost/AppHost.cs, run-3/src/TaskBoard.AppHost/AppHost.cs)",
+    "Same data model and table set: Boards, BoardMembers, Lists, Cards, ChecklistItems, Labels, CardLabels, CardAssignees on IdentityUserContext with Guid users, plus a Version column for concurrent edits (run-1/src/TaskBoard.Server/Data/Entities.cs:17, run-2/src/TaskBoard.Web/Data/Entities.cs:11, run-3/src/TaskBoard.Server/Data/Entities.cs:11)",
+    "Same authentication: Identity cookie named TaskBoard.Auth, SameSite Strict, OnRedirectToLogin turned into 401, CSRF header required for writes (run-1/src/TaskBoard.Server/Program.cs:30, run-2/src/TaskBoard.Web/Program.cs:24, run-3/src/TaskBoard.Server/Security/SecuritySetup.cs:27)",
+    "Same board authorisation idea: one BoardAccess endpoint filter on /api/boards/{boardId} returning 404 to non-members, RequireBoardOwner for members/delete (run-1/src/TaskBoard.Server/Boards/BoardAccess.cs:15, run-2/src/TaskBoard.Web/Api/BoardAccess.cs:17, run-3/src/TaskBoard.Server/Boards/BoardAccess.cs:16)",
+    "Same package list and versions, including the identical YamlDotNet 18.1.2 pin for the same advisory (run-1/Directory.Packages.props:11, run-2/Directory.Packages.props:29, run-3/Directory.Packages.props:12)",
+    "Same client pages and components by role: Boards, Login, NotFound, board page, CardDialog, MembersDialog, LabelChip, UserAvatar, RedirectToLogin (run-1/src/TaskBoard.Client, run-2/src/TaskBoard.Client, run-3/src/TaskBoard.Client)",
+    "Same seed data: alice/bob/carol@example.test with Passw0rd!, board 'Website relaunch', lists Backlog/In progress/Review/Done and the same eight cards (run-1/src/TaskBoard.Server/Data/DevelopmentSeeder.cs:23, run-2/src/TaskBoard.Web/Data/DevelopmentSeed.cs:23, run-3/src/TaskBoard.Server/Data/DevelopmentSeeder.cs:39)",
+    "Same visible UI: board columns, label chips, avatars, due-date with overdue marker, checklist progress and card dialog layout are near-identical in evidence/screenshots/run-1/board.png, run-2/board.png, run-3/board.png and card.png",
+    "Same test stack and layers: xunit v3, Testcontainers PostgreSQL, Playwright E2E, WebApplicationFactory integration tests (run-1/tests, run-2/tests, run-3/tests)"
+  ],
+  "different": [
+    "Server project is TaskBoard.Server in run-1/run-3 but TaskBoard.Web in run-2, and the shared project is TaskBoard.Contracts (run-1, run-2) versus TaskBoard.Shared with small per-concept files (run-3)",
+    "Client structure: run-1 groups by feature (Client/Board/*.razor, Client/Logic/*.cs, Client/Api/, Client/Auth/), while run-2 and run-3 use Components/ plus Services/",
+    "Test project layout: run-1 has TaskBoard.Server.Tests / TaskBoard.Client.Tests / TaskBoard.E2E.Tests, run-2 and run-3 have UnitTests / IntegrationTests / E2ETests",
+    "End-to-end harness differs: run-1 spawns 'dotnet run' on the AppHost, run-2 uses Aspire.Hosting.Testing DistributedApplicationTestingBuilder, run-3 uses WebApplicationFactory with Kestrel plus Testcontainers (run-1/tests/TaskBoard.E2E.Tests/AppFixture.cs:75, run-2/tests/TaskBoard.E2ETests/RunningApp.cs:30, run-3/tests/TaskBoard.E2ETests/AppFixture.cs:64)",
+    "Move API differs: run-1 uses POST /cards/{}/move and POST /lists/{}/move with OnCardId/Position, run-2 and run-3 use PUT /cards/{}/position and PUT /lists/{}/position with BeforeCardId/Index (run-1/src/TaskBoard.Contracts/Cards.cs:31, run-2/src/TaskBoard.Contracts/Contracts.cs:93, run-3/src/TaskBoard.Shared/Contracts.cs:70)",
+    "run-1 adds archive and soft delete (Board.DeletedAt, Card.ArchivedAt, ChecklistItem.RemovedAt, GET /archived-cards, POST /cards/{}/restore, GET /deleted-boards and restore) with an 'Archived cards' button; run-2 and run-3 have none of these tables/endpoints",
+    "run-2 has no board deletion endpoint or menu item at all, while run-1 soft-deletes with restore and run-3 hard-deletes behind a confirmation dialog",
+    "run-3 adds an EndedSessions table with session revocation on logout, login/member rate limiting and a full CSP; run-1 and run-2 only sign the cookie out with basic security headers",
+    "Board list API shape differs: run-1 and run-3 return BoardSummaryDto with Role, run-2 returns only Id and Name",
+    "Checklist saving differs: run-1 keeps checklist item ids and soft-deletes removed rows, run-2 and run-3 delete and re-add all items on every save",
+    "Label colours differ: run-1 Lavender/Peach/Blue/Pink/Teal, run-2 Purple/Yellow/Blue/Pink/Teal plus extra colours, run-3 Purple/Orange/Blue/Pink/Teal",
+    "UI details differ: run-2 shows a 'New board' button below the tiles while run-1 and run-3 have a create tile, run-3 shows the role on each board tile, and run-3's sign-in page is a centred card without the top bar (evidence/screenshots/run-2/overview.png, run-3/overview.png, run-3/sign-in.png)"
+  ]
+}

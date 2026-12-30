@@ -1,0 +1,66 @@
+{
+  "reviewer": 9,
+  "requested_model": "@@model-3@@",
+  "requested_effort": "high",
+  "observed": {
+    "models": {
+      "@@model-3@@": 18
+    },
+    "efforts": {
+      "high": 18
+    }
+  },
+  "cost_usd": 0.046846,
+  "seconds": 75,
+  "summary": "The three runs share a strongly similar core: Aspire-hosted ASP.NET Core and Blazor WebAssembly, Fluent UI, EF Core Identity with PostgreSQL, nearly the same schema and seeded UI, and the same main board/card workflows. They are not interchangeable, though: run 1 adds recoverable card/board deletion, run 2 omits board deletion, and run 3 uses permanent deletion and adds session revocation and rate limiting; project/test organisation and move API routes also vary. These are clear structural and behavioural differences despite the high common-core similarity, so I rate repeatability 6/10.",
+  "scores": {
+    "repeatability": {
+      "score": 6,
+      "reason": "Same overall architecture, core data model, libraries, UI and primary behaviour, which places the submission above the midpoint. However, the user-visible delete/archive semantics and feature sets differ substantially, and the API, project/test structure and authentication hardening are not mere naming or formatting variations; this falls between the 'clear differences' anchor at 5 and the 'differences in details' anchor at 7. Low raw code/file similarity was discounted because the underlying ideas are often the same.",
+      "evidence": [
+        "evidence/similarity.json:46-65",
+        "evidence/similarity.json:127-146",
+        "run-1/src/TaskBoard.AppHost/AppHost.cs:3-20",
+        "run-2/src/TaskBoard.AppHost/AppHost.cs:3-19",
+        "run-3/src/TaskBoard.AppHost/AppHost.cs:3-13",
+        "run-1/src/TaskBoard.Server/Data/Entities.cs:17-69",
+        "run-2/src/TaskBoard.Web/Data/Entities.cs:11-56",
+        "run-3/src/TaskBoard.Server/Data/Entities.cs:11-53",
+        "run-1/src/TaskBoard.Server/Cards/CardEndpoints.cs:15-17",
+        "run-1/src/TaskBoard.Server/Cards/CardEndpoints.cs:283-321",
+        "run-2/src/TaskBoard.Web/Api/CardEndpoints.cs:196-208",
+        "run-3/src/TaskBoard.Server/Boards/CardEndpoints.cs:236-248",
+        "run-1/src/TaskBoard.Server/Boards/BoardEndpoints.cs:117-148",
+        "run-2/src/TaskBoard.Web/Api/BoardEndpoints.cs:40-46",
+        "run-3/src/TaskBoard.Server/Boards/BoardEndpoints.cs:99-103",
+        "run-3/src/TaskBoard.Server/Security/SecuritySetup.cs:46-63",
+        "run-3/src/TaskBoard.Server/Security/Sessions.cs:9-59",
+        "run-1/src/TaskBoard.Client/Api/TaskBoardApi.cs:63-85",
+        "run-2/src/TaskBoard.Client/Pages/BoardPage.razor.cs:251-269",
+        "run-3/src/TaskBoard.Client/Services/ApiClient.cs:46-59",
+        "run-1/TaskBoard.slnx:2-13",
+        "run-2/TaskBoard.slnx:2-13",
+        "run-3/TaskBoard.slnx:2-13"
+      ]
+    }
+  },
+  "origin_guess": "unknown",
+  "same": [
+    "All three use an Aspire AppHost with PostgreSQL, an ASP.NET Core minimal-API server, Blazor WebAssembly with Fluent UI, EF Core Identity, service defaults and a shared contracts project.",
+    "Package choices and versions are very close, including Fluent UI, Playwright, xUnit.v3 and Testcontainers PostgreSQL.",
+    "The core schema is the same: boards, memberships, ordered lists, cards with due dates/descriptions/versions, checklist items, labels, card-label ordering and assignees.",
+    "The API uses the same /api/boards/{boardId} resource hierarchy, cookie authentication, CSRF headers, membership/owner checks and optimistic card-edit versions.",
+    "The UI has the same board overview, seeded Website relaunch board, four lists, card tiles, label/text filters, members dialog and two-column card editor; the screenshots are visibly very close.",
+    "Card/list creation, renaming, drag-and-drop and keyboard reordering, filtering, membership management and card editing follow the same overall interaction model.",
+    "All three combine unit/integration tests with Playwright browser tests against real PostgreSQL."
+  ],
+  "different": [
+    "Run 1 archives and restores cards and soft-deletes/restores boards; runs 2 and 3 permanently delete cards, run 3 permanently deletes boards, and run 2 exposes no board-delete endpoint or UI.",
+    "Run 3 adds ended-session server-side revocation, login/member-add rate limits and more extensive production security handling; runs 1 and 2 use ordinary Identity cookie sign-out without those additions.",
+    "Run 1 moves cards/lists with POST .../move, whereas runs 2 and 3 use PUT .../position; request and response DTO shapes also differ.",
+    "Run 1 preserves checklist item IDs and soft-removes items, while runs 2 and 3 replace checklist rows on card update.",
+    "Project names and test decomposition vary: Server versus Web, Contracts versus Shared, and run 1's Client.Tests/Server.Tests versus the other runs' UnitTests/IntegrationTests.",
+    "Browser-test startup differs: run 1 launches dotnet run as a process, run 2 uses Aspire.Hosting.Testing, and run 3 normally starts WebApplicationFactory on a real Kestrel port.",
+    "Secondary UI and validation choices vary, including run 1's archive/deleted-board controls, run 3's owner role on board tiles and different sign-in layout, and different label-colour sets and field limits."
+  ]
+}
