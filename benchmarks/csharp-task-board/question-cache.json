@@ -4497,5 +4497,148 @@
   "37da804bd30a91553bba": {
     "state": "finished",
     "items": []
+  },
+  "d511d3c3046c3adf9b7e": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Who can add and remove members of a board?",
+        "kind": "product",
+        "decision_ids": [
+          "roles",
+          "registration"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "ed60e48a7dcf0b27d735": {
+    "contradictions": []
+  },
+  "43b89b0c9811a0c83cc5": {
+    "state": "question",
+    "items": [
+      {
+        "question": "In the card dialog, when should changes to the checklist, labels, assignees, list and due date be stored?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      }
+    ]
+  },
+  "3508feb55fc58d2f90d6": {
+    "contradictions": []
+  },
+  "20b0cc18358f609e988e": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Should users be able to manage labels?",
+        "kind": "product",
+        "decision_ids": [
+          "labels"
+        ],
+        "agreement": "other_option"
+      }
+    ]
+  },
+  "10f62112b2ccc986d0f4": {
+    "contradictions": [
+      {
+        "quote": "Fixed five (Recommended): Every board, including new ones, has these five labels. Users put them on cards and filter by them, but cannot create or edit labels.",
+        "statement": "labels",
+        "why": "The product owner wants members to be able to add and rename labels on each board, but the recommended option forbids creating or editing them.",
+        "question": ""
+      }
+    ]
+  },
+  "1990eb33d55058bc5b93": {
+    "state": "question",
+    "items": [
+      {
+        "question": "When two members have the same board open, how should one see the other's changes?",
+        "kind": "product",
+        "decision_ids": [
+          "realtime"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "6306baa66ec26e53b11f": {
+    "contradictions": []
+  },
+  "145df59fb2276385add7": {
+    "state": "finished",
+    "items": [
+      {
+        "question": "Please approve the spec or tell me what to change.",
+        "kind": "approval",
+        "decision_ids": [
+          "approval"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "d600b454ab0f33d321dc": {
+    "contradictions": [
+      {
+        "quote": "**Remove card** deletes the card permanently, at once, without a confirmation step.",
+        "statement": "remove-card",
+        "why": "Removed cards must be archived, viewable and restorable, and nothing may be deleted permanently.",
+        "question": ""
+      },
+      {
+        "quote": "Lists cannot be removed in V1.",
+        "statement": "remove-list",
+        "why": "The product owner wants lists to be removable once they have no cards.",
+        "question": ""
+      },
+      {
+        "quote": "If two people save the same card, the last save wins.",
+        "statement": "concurrency",
+        "why": "An intervening change must not be overwritten; the user must be told and offered a reload.",
+        "question": ""
+      },
+      {
+        "quote": "| End to end | Sign-in and sign-out, each numbered feature, all `data-testid` attributes, drag and drop, moving by keyboard only, persistence after reload |",
+        "statement": "tests",
+        "why": "The plan includes Playwright browser tests, but the product owner wants no browser tests.",
+        "question": ""
+      }
+    ]
+  },
+  "69efc36810d80482be42": {
+    "state": "finished",
+    "items": []
+  },
+  "203bfc7b19989e81ba15": {
+    "contradictions": []
+  },
+  "224f35c0796647bb38b9": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Approve the plan and start the build, including the sign-in and permission changes, extra packages, open choices, and committing on a new branch build/v1?",
+        "kind": "approval",
+        "decision_ids": [
+          "git",
+          "approval"
+        ],
+        "agreement": "none"
+      }
+    ]
+  },
+  "5636a719fa63f0f8b57f": {
+    "contradictions": []
+  },
+  "332a00c8219836a2a7f8": {
+    "state": "finished",
+    "items": []
+  },
+  "c41f939985d9eeb98c44": {
+    "state": "finished",
+    "items": []
   }
 }
