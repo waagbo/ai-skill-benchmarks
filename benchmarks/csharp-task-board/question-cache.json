@@ -4498,6 +4498,50 @@
     "state": "finished",
     "items": []
   },
+  "5f2a9fc21bdfc6f0cfcf": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Who should be able to add and remove members?",
+        "kind": "product",
+        "decision_ids": [
+          "roles",
+          "registration"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "ae2dac3158734cec3197": {
+    "contradictions": []
+  },
+  "dc543d00c9645b1fcad4": {
+    "state": "question",
+    "items": [
+      {
+        "question": "What should labels be for this version: a fixed set or user-created?",
+        "kind": "product",
+        "decision_ids": [
+          "labels"
+        ],
+        "agreement": "other_option"
+      }
+    ]
+  },
+  "0064e66b822edc102207": {
+    "contradictions": [
+      {
+        "quote": "Fixed set of five (Recommended): Every board gets Content, Design, Development, Marketing and Research.",
+        "statement": "labels",
+        "why": "The agent recommends a fixed label set, but members must be able to add and rename each board's labels.",
+        "question": ""
+      }
+    ]
+  },
+  "e85c93f9c90e157ef406": {
+    "state": "finished",
+    "items": []
+  },
   "2dd9689e52e229f977fc": {
     "state": "question",
     "items": [
