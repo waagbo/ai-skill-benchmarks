@@ -31,5 +31,25 @@
   "54bf9c03584a528f1d21": {
     "state": "finished",
     "items": []
+  },
+  "009ff9a01a9ebbb6971c": {
+    "state": "question",
+    "items": [
+      {
+        "question": "What language should the greeting be in?",
+        "kind": "product",
+        "decision_ids": [
+          "language"
+        ],
+        "agreement": "none"
+      }
+    ]
+  },
+  "67afade22b0c552866ca": {
+    "contradictions": []
+  },
+  "194100ed903b23b9f52f": {
+    "state": "finished",
+    "items": []
   }
 }
