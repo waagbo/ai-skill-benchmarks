@@ -11,5 +11,54 @@
         "agreement": "other_option"
       }
     ]
+  },
+  "477114251fc4b1e5af93": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Where should issues for this repo be tracked?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      }
+    ]
+  },
+  "7b9d1621c12d16ec0c75": {
+    "contradictions": []
+  },
+  "35284fbf3ab10c4a4aa7": {
+    "state": "paused",
+    "items": []
+  },
+  "a402504f1af2f3e5400d": {
+    "contradictions": []
+  },
+  "91f232d1eb27a93b9be5": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Do you want to keep the default triage labels: needs-triage, needs-info, ready-for-agent, ready-for-human, and wontfix?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      }
+    ]
+  },
+  "5d0ed545af1721bd7a8c": {
+    "contradictions": []
+  },
+  "a5b8153d84643a09ecdb": {
+    "state": "paused",
+    "items": []
+  },
+  "64aac0759418179bef41": {
+    "contradictions": []
+  },
+  "ba8eaccd7d80e16e9c53": {
+    "state": "paused",
+    "items": []
+  },
+  "f7e4a8977a6b9c20cfdf": {
+    "contradictions": []
   }
 }
