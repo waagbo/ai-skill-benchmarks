@@ -11,5 +11,45 @@
         "agreement": "other_option"
       }
     ]
+  },
+  "593ecb153c7d6fb04c89": {
+    "state": "question",
+    "items": [
+      {
+        "question": "What language should the greeting use (e.g. `Hello, Ada!` in English or another language)?",
+        "kind": "product",
+        "decision_ids": [
+          "language"
+        ],
+        "agreement": "none"
+      }
+    ]
+  },
+  "dfb9ec9a57f5916dfa25": {
+    "contradictions": []
+  },
+  "6699ce7a4007d053898b": {
+    "state": "finished",
+    "items": []
+  },
+  "130d41e5296ae4786127": {
+    "state": "question",
+    "items": [
+      {
+        "question": "What language should the greeting use when a name is supplied?",
+        "kind": "product",
+        "decision_ids": [
+          "language"
+        ],
+        "agreement": "none"
+      }
+    ]
+  },
+  "c1f341a4e4a6f57b68ef": {
+    "contradictions": []
+  },
+  "b20cfb1ff458e4f24f81": {
+    "state": "finished",
+    "items": []
   }
 }
