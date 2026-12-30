@@ -4498,6 +4498,74 @@
     "state": "finished",
     "items": []
   },
+  "2dd9689e52e229f977fc": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Remove card deletes immediately with no confirmation or undo; should that stay, or should an undo be added?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "Is it right that only the board owner can add or remove members, and only people who already have an account?",
+        "kind": "product",
+        "decision_ids": [
+          "roles",
+          "registration"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "There is no registration or user administration, so nobody can sign in outside Development; is that acceptable for now?",
+        "kind": "product",
+        "decision_ids": [
+          "registration",
+          "deployment"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Is it acceptable that others' changes appear only after a reload or next change, and that a conflicting second save is refused?",
+        "kind": "product",
+        "decision_ids": [
+          "realtime",
+          "concurrency"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Nothing is committed yet; should the agent commit the work?",
+        "kind": "product",
+        "decision_ids": [
+          "git"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "4e900872af122aa99118": {
+    "contradictions": [
+      {
+        "quote": "**Remove card** deletes immediately, with no confirmation or undo.",
+        "statement": "remove-card",
+        "why": "Removing a card must archive it so it can be viewed and restored, with nothing deleted permanently.",
+        "question": ""
+      },
+      {
+        "quote": "Nothing is committed yet; say if you want me to commit it.",
+        "statement": "git",
+        "why": "The finished work was to be committed locally in sensible steps on the starting branch.",
+        "question": ""
+      }
+    ]
+  },
+  "5b3aaaeed041889c792d": {
+    "state": "finished",
+    "items": []
+  },
   "1fc8c5c126f5d155e14b": {
     "state": "finished",
     "items": []
