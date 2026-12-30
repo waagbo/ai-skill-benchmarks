@@ -22,6 +22,8 @@ from .config import BenchError
 OWN_SETTINGS = ("CLAUDE", "CCR", "ANTHROPIC", "SESSION_INGRESS")  # variables that tell Claude Code who is signed in and where
 PERSONAL = re.compile(r"EMAIL|ACCOUNT|SESSION_ID|OWNER|ORGANIZATION|CONTAINER_ID|TOKEN")
 EMPTY_ANSWERS = 3  # how often an answer without a word or a tool call is asked for again
+# Claude Code asks again after 300 seconds without a sign of life. An error can only be reported well before the first one.
+SILENCE, PING = 60, 15
 HOST = "api.mistral.ai"
 
 
@@ -90,11 +92,11 @@ class Gateway:
             tokens = {"inputTokens": usage["prompt_tokens"] - known, "outputTokens": usage["completion_tokens"], "cacheReadInputTokens": known, "cacheCreationInputTokens": 0}
             with self._lock:
                 self.calls.append({"model": model, "tokens": tokens, "cost_usd": mistral._price(usage, self.price), "seconds": round(time.monotonic() - started, 1)})
-            if content := self._content(message):
+            cut_off = given["choices"][0].get("finish_reason") in ("length", "model_length")
+            if (content := self._content(message)) or cut_off:
                 break
-        reason = given["choices"][0].get("finish_reason")
         return {"id": f"msg_{given.get('id') or len(self.calls)}", "type": "message", "role": "assistant", "model": model, "content": content,
-                "stop_reason": "tool_use" if any(b["type"] == "tool_use" for b in content) else "max_tokens" if reason in ("length", "model_length") else "end_turn", "stop_sequence": None,
+                "stop_reason": "tool_use" if any(b["type"] == "tool_use" for b in content) else "max_tokens" if cut_off else "end_turn", "stop_sequence": None,
                 "usage": {"input_tokens": tokens["inputTokens"], "cache_read_input_tokens": known, "cache_creation_input_tokens": 0, "output_tokens": tokens["outputTokens"]}}
 
     def _ask(self, request: dict[str, Any], messages: list[dict[str, Any]]) -> dict[str, Any]:
@@ -133,7 +135,7 @@ class Gateway:
         return text
 
     def translate(self, asked: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-        asked = json.loads(self.hide(json.dumps({k: asked.get(k) for k in ("system", "messages", "tools", "tool_choice", "stop_sequences", "output_config")}, ensure_ascii=False)))
+        asked = json.loads(self.hide(json.dumps({k: asked.get(k) for k in ("system", "messages", "tools", "tool_choice", "stop_sequences", "output_config", "max_tokens")}, ensure_ascii=False)))
         system = asked["system"] or ""
         messages: list[dict[str, Any]] = [{"role": "system", "content": system if isinstance(system, str) else "\n\n".join(b["text"] for b in system)}]
         for m in asked["messages"]:
@@ -146,6 +148,7 @@ class Gateway:
         first = next((m["content"] for m in messages if m["role"] == "user"), "")
         return {"model": self.model, "prompt_cache_key": f"{hash((messages[0]['content'], json.dumps(first)[:20_000])):x}",
                 **({"reasoning_effort": self.effort} if self.effort else {}),
+                **({"max_tokens": asked["max_tokens"]} if asked["max_tokens"] else {}),
                 **({"tools": tools} if tools else {}),
                 **({"tool_choice": {"type": "function", "function": {"name": choice["name"]}} if choice["type"] == "tool" else choice["type"]} if tools and choice.get("type") in ("any", "tool", "none") else {}),
                 **({"stop": asked["stop_sequences"]} if asked["stop_sequences"] else {}),
@@ -197,6 +200,10 @@ def events(message: dict[str, Any]) -> list[dict[str, Any]]:
     return [*out, {"type": "message_delta", "delta": {"stop_reason": message["stop_reason"], "stop_sequence": None}, "usage": usage}, {"type": "message_stop"}]
 
 
+def _line(event: dict[str, Any]) -> bytes:
+    return f"event: {event['type']}\ndata: {json.dumps(event, ensure_ascii=False)}\n\n".encode()
+
+
 class _Handler(BaseHTTPRequestHandler):
     owner: Gateway
     protocol_version = "HTTP/1.1"
@@ -224,22 +231,43 @@ class _Handler(BaseHTTPRequestHandler):
         if self.path.split("?")[0] != "/v1/messages":
             return self._fail(404, "not_found_error", "Only messages are available")
         asked = json.loads(body)
+        done: dict[str, Any] = {}
+        worker = threading.Thread(target=lambda: done.update(self._answer(asked)), daemon=True)
+        worker.start()
+        if not asked.get("stream"):
+            worker.join()
+            if "error" in done:
+                return self._fail(*done["error"])
+            for b in done["message"]["content"]:
+                if b["type"] == "tool_use":
+                    b["input"] = mistral._arguments(b["input"])
+            return self._send(200, json.dumps(done["message"], ensure_ascii=False).encode())
+        worker.join(SILENCE)
+        if not worker.is_alive():
+            return self._fail(*done["error"]) if "error" in done else self._send(200, b"".join(map(_line, events(done["message"]))), "text/event-stream")
+        self.close_connection = True  # the length is not known yet
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Connection", "close")
+        self.end_headers()
+        while worker.is_alive():
+            self.wfile.write(_line({"type": "ping"}))
+            worker.join(PING)
+        _, kind, text = done.get("error") or (None, None, None)
+        self.wfile.write(b"".join(map(_line, events(done["message"]))) if kind is None else _line({"type": "error", "error": {"type": kind, "message": text}}))
+
+    def _answer(self, asked: dict[str, Any]) -> dict[str, Any]:
+        """The message, or the error with its status, kind and text."""
         try:
-            message = self.owner.answer(asked)
+            return {"message": self.owner.answer(asked)}
         except BenchError as e:
             late = re.search(r"answered (\d+)", str(e))
             if "context" in str(e) or "too long" in str(e) or "too large" in str(e):
-                return self._fail(400, "invalid_request_error", "prompt is too long")  # these words make Claude Code sum up the conversation
+                return {"error": (400, "invalid_request_error", "prompt is too long")}  # these words make Claude Code sum up the conversation
             refused = late and int(late[1]) < 500 and late[1] not in ("408", "429")
-            return self._fail(*((400, "invalid_request_error") if refused else (529, "overloaded_error")), str(e)[:500])  # after 529 Claude Code tries again
+            return {"error": (*((400, "invalid_request_error") if refused else (529, "overloaded_error")), str(e)[:500])}  # after 529 Claude Code tries again
         except Exception as e:  # noqa: BLE001 - otherwise Claude Code waits for an answer that never comes
-            return self._fail(400, "invalid_request_error", f"The gateway failed: {type(e).__name__}: {e}")
-        if asked.get("stream"):
-            return self._send(200, "".join(f"event: {e['type']}\ndata: {json.dumps(e, ensure_ascii=False)}\n\n" for e in events(message)).encode(), "text/event-stream")
-        for b in message["content"]:
-            if b["type"] == "tool_use":
-                b["input"] = mistral._arguments(b["input"])
-        self._send(200, json.dumps(message, ensure_ascii=False).encode())
+            return {"error": (400, "invalid_request_error", f"The gateway failed: {type(e).__name__}: {e}")}
 
     def _fail(self, status: int, kind: str, text: str) -> None:
         self._send(status, json.dumps({"type": "error", "error": {"type": kind, "message": text}}).encode())

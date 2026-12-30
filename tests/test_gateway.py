@@ -1,6 +1,7 @@
 """The server between Claude Code and a model of another service."""
 
 import json
+import time
 import urllib.error
 import urllib.request
 
@@ -25,7 +26,7 @@ def service(monkeypatch):
         if isinstance(message, Exception):
             raise message
         return {"id": len(asked), "model": "mistral-1", "usage": {"prompt_tokens": 1000, "completion_tokens": 100, "prompt_tokens_details": {"cached_tokens": 400}},
-                "choices": [{"finish_reason": "stop", "message": {"role": "assistant", **message}}]}
+                "choices": [{"finish_reason": "length" if message.pop("cut", False) else "stop", "message": {"role": "assistant", **message}}]}
 
     monkeypatch.setattr(mistral, "_call", call)
     call.asked, call.answers = asked, answers
@@ -72,6 +73,25 @@ def test_the_stream_holds_the_same_message(server, service):
     events = [json.loads(line[6:]) for line in send(server, stream=True, messages=[{"role": "user", "content": "Go"}]).splitlines() if line.startswith("data: ")]
     assert [e["type"] for e in events] == ["message_start", *["content_block_start", "content_block_delta", "content_block_stop"] * 2, "message_delta", "message_stop"]
     assert events[5]["delta"] == {"type": "input_json_delta", "partial_json": '{"command": "ls"}'} and events[-2]["delta"]["stop_reason"] == "tool_use"
+
+
+def test_a_slow_answer_gives_signs_of_life(server, service, monkeypatch):
+    monkeypatch.setattr(gateway, "SILENCE", 0.05)
+    monkeypatch.setattr(gateway, "PING", 0.05)
+    quick = mistral._call
+    monkeypatch.setattr(mistral, "_call", lambda *a: time.sleep(0.3) or quick(*a))
+    service.answers += [{"content": "Done"}, BenchError("Mistral answered 503: busy")]
+    kinds = lambda text: [line[7:] for line in text.splitlines() if line.startswith("event: ")]
+    first = kinds(send(server, stream=True, messages=[{"role": "user", "content": "Go"}]))
+    assert first.count("ping") >= 2 and first[-1] == "message_stop"
+    second = send(server, stream=True, messages=[{"role": "user", "content": "Go"}])
+    assert kinds(second)[-1] == "error" and "overloaded_error" in second
+
+
+def test_an_answer_that_is_cut_off_is_not_asked_for_again(server, service):
+    service.answers += [{"content": "", "cut": True}]
+    answer = json.loads(send(server, messages=[{"role": "user", "content": "Go"}]))
+    assert answer["stop_reason"] == "max_tokens" and answer["content"] == [] and service.asked[0]["max_tokens"] == 9
 
 
 def test_nothing_about_the_person_leaves_the_machine(server, service):
