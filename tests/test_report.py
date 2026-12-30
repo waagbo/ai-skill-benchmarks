@@ -128,6 +128,15 @@ def test_page_escapes_content_and_marks_samples(results, tmp_path):
     assert "</script><B>X" not in text and "Sample data." in text and "{{" not in text
 
 
+def test_notes_get_their_own_section_only_when_there_are_any(results, tmp_path):
+    add_run(results, 1)
+    benchmark = Benchmark.load("smoke")
+    assert '<section id="notes" hidden>' in report.build(benchmark, out=tmp_path / "out")[1].read_text()
+    (tmp_path / "notes.md").write_text("- **Mine:** <b>one</b> skill")
+    page = report.build(benchmark, out=tmp_path / "out", notes=tmp_path / "notes.md")[1].read_text()
+    assert '<section id="notes">' in page and "<li><strong>Mine:</strong> &lt;b&gt;one&lt;/b&gt; skill</li>" in page
+
+
 def test_every_table_of_the_page_has_data_to_upload(results, tmp_path):
     add_run(results, 1)
     benchmark = Benchmark.load("smoke")

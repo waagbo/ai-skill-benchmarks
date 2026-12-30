@@ -262,16 +262,17 @@ def markdown(text: str) -> str:
     return "\n".join(blocks)
 
 
-def build(benchmark: Benchmark, summary: Path | None = None, findings: Path | None = None, pictures: Path | None = None, out: Path | None = None) -> tuple[Path, Path]:
+def build(benchmark: Benchmark, summary: Path | None = None, findings: Path | None = None, pictures: Path | None = None, out: Path | None = None, notes: Path | None = None) -> tuple[Path, Path]:
     rows = datasets(benchmark)
     text = summary.read_text(encoding="utf-8") if summary else draft_summary(rows)
     return write_report(benchmark, rows, text, out or RESULTS / benchmark.id / "report", findings=read_json(findings) if findings else None,
-                        pictures=read_json(pictures) if pictures else None, images=[p.parent for p in (findings, pictures) if p])
+                        pictures=read_json(pictures) if pictures else None, images=[p.parent for p in (findings, pictures) if p],
+                        notes=notes.read_text(encoding="utf-8") if notes else "")
 
 
 def write_report(benchmark: Benchmark, rows: dict[str, list[dict[str, Any]]], summary: str, out: Path, sample: bool = False,
-                 findings: dict[str, Any] | None = None, pictures: dict[str, Any] | None = None, images: list[Path] = ()) -> tuple[Path, Path]:
-    """'findings' and 'pictures' are described in the benchmark-report skill. 'images' are the folders that their pictures are in."""
+                 findings: dict[str, Any] | None = None, pictures: dict[str, Any] | None = None, images: list[Path] = (), notes: str = "") -> tuple[Path, Path]:
+    """'findings', 'pictures' and 'notes' are described in the benchmark-report skill. 'images' are the folders that their pictures are in."""
     findings = findings or {"checked": [], "findings": [], "text": "Nobody has looked for common and repeated mistakes in these runs yet."}
     pictures = pictures or {"runs": [], "text": "", "pictures": [], "skills": []}
     rows = {**rows, "findings": finding_rows(findings, rows), "pictures": picture_rows(pictures, rows)}
@@ -291,6 +292,8 @@ def write_report(benchmark: Benchmark, rows: dict[str, list[dict[str, Any]]], su
         "BENCHMARK": html.escape(f"{benchmark.manifest['summary']} Test case version {benchmark.version}."),
         "SAMPLE": '<p class="sb-sample">Sample data. The skills and all numbers on this page are invented to show the layout.</p>' if sample else "",
         "SUMMARY": markdown(summary),
+        "NOTES": markdown(notes) if notes.strip() else "",
+        "NO_NOTES": "" if notes.strip() else " hidden",
         "FINDINGS": markdown(findings["text"]) + _by_skill(findings, rows["leaderboard"]),
         "PICTURES": markdown(pictures["text"]) if pictures["text"].strip() else "",
         "HEATMAPS": heatmaps,

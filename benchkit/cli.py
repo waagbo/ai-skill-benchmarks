@@ -228,7 +228,7 @@ def _print_scores(result: dict[str, Any]) -> None:
 def cmd_report(args: argparse.Namespace) -> None:
     from .report import build, uploads
     benchmark = Benchmark.load(args.benchmark)
-    _, page = build(benchmark, args.summary, args.findings, args.pictures)
+    _, page = build(benchmark, args.summary, args.findings, args.pictures, notes=args.notes)
     print(f"Page: {page}\nFiles to upload, in the order for the data artifact:")
     for file in uploads(page.parent):
         print(f"  {file}")
@@ -377,6 +377,7 @@ def main(argv: list[str] | None = None) -> int:
     page.add_argument("--summary", type=Path, help="Markdown file with the executive summary")
     page.add_argument("--findings", type=Path, help="JSON file with the common and repeated mistakes. Its pictures are in the same folder")
     page.add_argument("--pictures", type=Path, help="the pictures.json that bench pictures wrote")
+    page.add_argument("--notes", type=Path, help="Markdown file with what readers should know before they trust the ranking")
     add("documents", cmd_documents, "prepare the documents of the data artifact").add_argument("url", nargs="+", help="addresses of the uploaded files, in the order in which bench report lists them")
     for name, handler, help in (("pack", cmd_pack, "copy results without the names of the models, to move them to another machine through the repository"),
                                 ("unpack", cmd_unpack, "add packed results from another machine")):

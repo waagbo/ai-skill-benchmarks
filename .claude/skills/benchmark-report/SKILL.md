@@ -29,6 +29,8 @@ Write for someone who reads nothing else. No table, no heading, at most 150 word
 uv run bench report -b <benchmark> --summary results/<benchmark>/report/summary.md
 ```
 
+If readers should know something before they trust the ranking, write it to `notes.md` and add `--notes <...>/notes.md`. It becomes the section “Good to know” right after the summary. Typical points: who made a skill in the comparison, weights that were changed after the results were known, and rows that ran under other conditions. Agree on the text with the user, because it is about them.
+
 ## 3. Find common and repeated mistakes
 
 The scores say how good a solution is. This section says what goes wrong again and again, so that the reader knows what to look for with each skill. Do not show the same screen of every solution side by side: nobody wants to search for the difference.
