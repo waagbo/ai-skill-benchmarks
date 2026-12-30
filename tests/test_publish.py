@@ -107,3 +107,22 @@ def test_private_words_stop_the_run(case):
     with pytest.raises(BenchError, match="app/src/Program.cs contains 'Jane'"):
         run(private=["jane"])
     assert git("branch", "--list") == ""
+
+
+def test_the_index_tells_models_apart_without_naming_them(case):
+    root, clone, git, run = case
+    add_run(root, "20260102-030405")
+    run()
+    assert "| Model |" not in (clone / "README.md").read_text(), "one model needs no column"
+
+    other = add_run(root, "20260102-040506", skill="helper")
+    data = json.loads((other / "run.json").read_text())
+    data["candidate"]["requested_model"] = "opus"
+    write_json(other / "run.json", data)
+    run()
+    index = (clone / "README.md").read_text()
+    table = [[cell.strip() for cell in line.split("|")] for line in index.splitlines() if line.startswith("|")]
+    models = [row[table[0].index("Model")] for row in table[2:]]
+    assert len({len(row) for row in table}) == 1 and len(set(models)) == 2 and all(m.startswith("model-") for m in models)
+    assert "opus" not in index and "sonnet" not in index
+    assert f'"requested_model": "@@{models[1]}@@"' in git("show", "csharp-task-board/helper/20260102-040506:run.json"), "the number is the one in the files"

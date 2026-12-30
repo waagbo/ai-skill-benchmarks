@@ -178,7 +178,7 @@ def publish(repository: Path, names_file: Path, private: list[str], footer: str 
                 title = f"{run['candidate']['skill_name']} on {benchmark.id}, run of {run['started'][:10]}"
                 if _commit(repository, Path(tmp), branch, f"{title}\n\n{footer}".strip()):
                     changed.append(branch)
-            rows[benchmark.id].append({**_facts(benchmark, run, folder), "skill": run["candidate"]["skill_name"], "id": run["run_id"][:15], "branch": branch, "note": left_out})
+            rows[benchmark.id].append({**_facts(benchmark, run, folder), "skill": run["candidate"]["skill_name"], "model": names.hide(run["candidate"]["requested_model"].encode()).decode().strip("@"), "id": run["run_id"][:15], "branch": branch, "note": left_out})
     write_json(names_file, names.table)
     (repository / "README.md").write_text(_index(rows, here, harness), encoding="utf-8")
     return changed
@@ -189,11 +189,15 @@ def _index(rows: dict[str, list[dict[str, Any]]], here: str, harness: str) -> st
              "Quality and efficiency are out of 100. Quality combines the scores of the blind reviewers. Efficiency combines time, interruptions, questions and cost. One run can be luck, so compare skills only over several runs.", ""]
     for benchmark_id, runs in rows.items():
         benchmark = Benchmark.load(benchmark_id)
-        lines += [f"## {benchmark.manifest['name']}", "", benchmark.manifest["summary"], "", "| Skill | Run | Effort | Quality | Efficiency | Checks | Agent time | Cost |", "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |"]
+        several = len({r["model"] for r in runs}) > 1
+        lines += [f"## {benchmark.manifest['name']}", "", benchmark.manifest["summary"], ""]
+        if several:
+            lines += ["The runs used more than one model. A model has the same number everywhere: `model-1` here is `@@model-1@@` in the files of a run.", ""]
+        lines += [f"| Skill | Run |{' Model |' if several else ''} Effort | Quality | Efficiency | Checks | Agent time | Cost |", f"| --- | --- |{' --- |' if several else ''} --- | ---: | ---: | ---: | ---: | ---: |"]
         noted = [r for r in runs if r["note"]]
         for r in sorted(runs, key=lambda r: (r["skill"], r["id"])):
             mark = f" <sup>{noted.index(r) + 1}</sup>" if r["note"] else ""
-            lines.append(f"| {r['skill']} | [{r['id'][:4]}-{r['id'][4:6]}-{r['id'][6:8]} {r['id'][9:11]}:{r['id'][11:13]}]({here}/tree/{r['branch']}){mark} | {r['effort']} | {r['quality']:.1f} | {r['efficiency']:.1f} | {r['checks']} | {r['agent']:.0f} min | ${r['cost']:.2f} |")
+            lines.append(f"| {r['skill']} | [{r['id'][:4]}-{r['id'][4:6]}-{r['id'][6:8]} {r['id'][9:11]}:{r['id'][11:13]}]({here}/tree/{r['branch']}){mark} |{f" {r['model']} |" if several else ''} {r['effort']} | {r['quality']:.1f} | {r['efficiency']:.1f} | {r['checks']} | {r['agent']:.0f} min | ${r['cost']:.2f} |")
         lines += ["", *(f"<sup>{n}</sup> Not in the report. {r['note']}.  " for n, r in enumerate(noted, 1)), ""]
     lines += ["## Get one run", "", "```bash", f"git clone --single-branch --branch <branch> {here}", "```", "",
               "The applications were made for a test, so do not put them on the internet. Texts such as `@@model-1@@` stand for the names of models.", ""]
