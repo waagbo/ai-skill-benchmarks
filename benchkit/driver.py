@@ -145,6 +145,8 @@ def skill_location(candidate: Candidate, workspace: Path) -> Path:
 
 
 class Run:
+    gateway: Gateway | None = None  # only for a model of another service
+
     def __init__(self, benchmark: Benchmark, candidate: Candidate, run_id: str, start: Path | None = None):
         self.benchmark, self.candidate, self.run_id = benchmark, candidate, run_id
         self.config = harness_config(benchmark)
@@ -164,7 +166,8 @@ class Run:
         self.owner = ProductOwner(benchmark, self._ask_matcher)
         # A model of another service that is known from the reviews. Every other name belongs to Claude Code.
         service = next((r for r in harness_config()["reviewers"] if r.get("service") and r["model"] == candidate.model), None)
-        self.gateway = Gateway(service, candidate.effort) if service else None
+        if service:
+            self.gateway = Gateway(service, candidate.effort)
         self.start = start
         self.workspace = prepare_workspace(benchmark, candidate, start)
         self.first_commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.workspace, capture_output=True, text=True, check=True).stdout.strip()
