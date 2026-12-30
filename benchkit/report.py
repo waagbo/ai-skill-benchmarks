@@ -174,6 +174,12 @@ def finding_rows(findings: dict[str, Any], rows: dict[str, list[dict[str, Any]]]
     return counted
 
 
+def _named(row: dict[str, Any], board: list[dict[str, Any]]) -> str:
+    """The skill as HTML, with the model and the effort only where they tell two rows of the same skill apart."""
+    several = len({b["key"] for b in board if b["skill"] == row["skill"]}) > 1
+    return html.escape(row["skill"], quote=False) + (f' <small>{html.escape(row["model"])}, {EFFORT.get(row["effort"], row["effort"].title())} effort</small>' if several else "")
+
+
 def _by_skill(findings: dict[str, Any], board: list[dict[str, Any]]) -> str:
     """What to expect from each skill, in the order of the leaderboard."""
     parts = []
@@ -182,7 +188,7 @@ def _by_skill(findings: dict[str, Any], board: list[dict[str, Any]]) -> str:
             continue
         image = entry.get("image")
         figure = f'<figure><img src="{{{{IMAGE:{image["file"]}}}}}" alt="{html.escape(image["alt"])}" loading="lazy"><figcaption>{html.escape(image["caption"], quote=False)}</figcaption></figure>' if image else ""
-        parts.append(f'<article><h3>{html.escape(b["skill"], quote=False)}</h3>{markdown(entry["text"])}{figure}</article>')
+        parts.append(f'<article><h3>{_named(b, board)}</h3>{markdown(entry["text"])}{figure}</article>')
     return f'<div class="sb-skills">{"".join(parts)}</div>' if parts else ""
 
 
@@ -217,7 +223,7 @@ def _heatmaps(pictures: dict[str, Any], board: list[dict[str, Any]]) -> str:
             if not shown:
                 continue
             figures = "".join(
-                f'<figure><figcaption><strong>{html.escape(b["skill"], quote=False)}<span>{int(s[against] + 0.5)} of 100</span></strong>'
+                f'<figure><figcaption><strong><b>{_named(b, board)}</b><span>{int(s[against] + 0.5)} of 100</span></strong>'
                 + (f'{html.escape(s["note"], quote=False)} ' if against == "design" and s["note"] else "") + ("One run only." if s["runs"] == 1 else "")
                 + f'</figcaption><img src="{{{{IMAGE:{s[f"{against}_image"]}}}}}" alt="{html.escape(p["title"])} of {html.escape(b["skill"])}, with red where it differs" loading="lazy"></figure>' for b, s in shown)
             view(f"{p['title']}, {compared}", figures)

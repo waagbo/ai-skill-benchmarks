@@ -77,6 +77,8 @@
 .sb .sb-heatmaps figure { margin: 0; display: flex; flex-direction: column; border-top: 1px solid var(--color-border-line); padding-top: 10px; }
 .sb .sb-heatmaps figcaption { margin: 0 0 10px; flex: 1; }
 .sb .sb-heatmaps figcaption strong { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; font-weight: 600; color: var(--color-fg); }
+.sb .sb-heatmaps figcaption strong b { font-weight: 600; }
+.sb h3 small, .sb .sb-heatmaps figcaption small { font-size: 13px; font-weight: 400; color: var(--color-fg-muted); }
 .sb .sb-heatmaps figcaption strong span { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .sb .sb-ramp { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--color-fg-muted); margin: 12px 0 14px; white-space: nowrap; }
 .sb .sb-ramp i { flex: 0 1 180px; height: 12px; border-radius: 3px; border: 1px solid var(--color-border-line); background: linear-gradient(90deg, #f4f4f4, #da5a31); }
@@ -337,8 +339,8 @@
     return el('tr', {}, name(mine[0]), ...aspects(data).map(a => { const v = mine.find(r => r.aspect === a)?.similarity; return el('td', {}, v === undefined ? '–' : `${v}%`); }));
   })));
 
-  // One column per skill in the order of the leaderboard. Mistakes that most skills make come first, because they say more about the model than about a skill.
-  const columns = data => [...new Map(data.map(r => [r.key, r])).values()];
+  // One column per skill, model and effort in the order of the leaderboard, with the columns of one skill side by side. Mistakes that most skills make come first, because they say more about the model than about a skill.
+  const columns = data => { const all = [...new Map(data.map(r => [r.key, r])).values()]; return [...new Set(all.map(r => r.skill))].flatMap(s => all.filter(r => r.skill === s)); };
   const mistakes = data => [...Map.groupBy(data, r => r.finding).values()].map(list => ({ list, spread: list.filter(r => r.seen).length / list.length, share: list.reduce((s, r) => s + r.seen / r.checked, 0) / list.length }));
   draw('findings-head', 'findings', (box, data) => {
     const cols = columns(data), configs = new Set(cols.map(config));
@@ -354,7 +356,7 @@
       })))];
     box.replaceChildren(...group('Most skills make these', all.filter(m => m.spread > 0.5)), ...group('Only some skills make these', all.filter(m => m.spread <= 0.5)));
   });
-  draw('evidence', 'findings', (box, data) => box.replaceChildren(...data.filter(r => r.seen).map(r => el('tr', {}, el('td', { class: 'sb-l sb-wrap' }, r.finding), el('td', { class: 'sb-l' }, r.skill), el('td', { class: 'sb-l sb-wrap' }, ...r.evidence.split(' | ').flatMap((e, n) => [n ? el('br') : null, e]))))));
+  draw('evidence', 'findings', (box, data) => box.replaceChildren(...data.filter(r => r.seen).map(r => el('tr', {}, el('td', { class: 'sb-l sb-wrap' }, r.finding), name(r), el('td', { class: 'sb-l sb-wrap' }, ...r.evidence.split(' | ').flatMap((e, n) => [n ? el('br') : null, e]))))));
 
   const screens = data => [...new Set(data.map(r => r.picture))];
   draw('pictures-head', 'pictures', (box, data) => box.replaceChildren(...(data.length ? [el('tr', {}, el('th', { class: 'sb-l' }, 'Skill'), ...screens(data).flatMap(p => [el('th', {}, p, el('br'), 'and the design'), el('th', {}, p, el('br'), 'between own runs')]))] : [])));

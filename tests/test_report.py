@@ -222,3 +222,17 @@ def test_feedback_reports_facts_about_the_test_case(results):
     found = feedback.collect(Benchmark.load("smoke"))
     assert found["runs"] == 2 and found["checks_that_always_fail"] == ["b"] and found["checks_that_always_pass"] == ["a"]
     assert found["requirements_never_met"] == ["R01"] and len(found["answer_bank_gaps"]) == 2
+
+
+def test_a_skill_with_several_rows_is_named_with_model_and_effort():
+    row = lambda skill, model, effort: {"key": f"{skill}@{model}/{effort}", "skill": skill, "model": model, "effort": effort}
+    board = [row("Skill A", "Model 1", "xhigh"), row("Skill A", "Model 1", "medium"), row("Skill <B>", "Model 1", "xhigh")]
+    assert [report._named(b, board) for b in board] == ["Skill A <small>Model 1, Extra effort</small>", "Skill A <small>Model 1, Medium effort</small>", "Skill &lt;B&gt;"]
+
+    findings = {"skills": {b["key"]: {"text": "Text."} for b in board}}
+    assert "<h3>Skill A <small>Model 1, Medium effort</small></h3>" in report._by_skill(findings, board)
+
+    pictures = {"pictures": [{"name": "board", "title": "Board", "all": "All boards"}],
+                "skills": [{"key": b["key"], "picture": "board", "design": 80, "own": None, "design_image": "a.png", "note": "", "runs": 1} for b in board]}
+    heatmaps = report._heatmaps(pictures, board)
+    assert heatmaps.count("<small>") == 2 and "<b>Skill &lt;B&gt;</b>" in heatmaps
