@@ -1,0 +1,66 @@
+{
+  "reviewer": 8,
+  "requested_model": "@@model-3@@",
+  "requested_effort": "high",
+  "observed": {
+    "models": {
+      "@@model-3@@": 13
+    },
+    "efforts": {
+      "high": 13
+    }
+  },
+  "cost_usd": 0.032959,
+  "seconds": 55,
+  "summary": "The three runs are clearly the same kind of solution: an Aspire-hosted ASP.NET Core/PostgreSQL backend, a Blazor WebAssembly/Fluent UI client, an EF Core Identity data model, and nearly identical seeded board and card screens. They are not interchangeable, though: run 3 uses board-scoped API routes and different move/restore contracts, ownership and session persistence vary, and the server and client code are organized substantially differently.",
+  "scores": {
+    "repeatability": {
+      "score": 6.5,
+      "reason": "The shared architecture, conceptual data model, package stack, seed data, and visible board/card behaviour put the runs well above the anchor-5 level of merely sharing an overall approach. They fall below anchor 7 because the board-scoped versus flat API, different move/restore contracts, owner/session schema changes, and substantially different handler/project organization are clear structural differences rather than names or formatting. The low file and code similarity scores themselves were not treated as evidence of different solutions.",
+      "evidence": [
+        "evidence/similarity.json:18-73",
+        "evidence/similarity.json:75-163",
+        "evidence/similarity.json:165-205",
+        "run-1/src/TaskBoard.AppHost/AppHost.cs:1-10",
+        "run-2/src/TaskBoard.AppHost/AppHost.cs:3-18",
+        "run-3/src/TaskBoard.AppHost/AppHost.cs:1-9",
+        "run-1/src/TaskBoard.Web/Data/Entities.cs:11-107",
+        "run-2/src/TaskBoard.Web/Data/Entities.cs:12-96",
+        "run-3/src/TaskBoard.Web/Data/Entities.cs:11-109",
+        "run-1/src/TaskBoard.Web/Features/Cards/CardEndpoints.cs:5-14",
+        "run-2/src/TaskBoard.Web/Features/Cards/CardEndpoints.cs:16-21",
+        "run-2/src/TaskBoard.Web/Features/Cards/ArchiveEndpoints.cs:14-19",
+        "run-3/src/TaskBoard.Web/Cards/CardEndpoints.cs:5-15",
+        "run-1/src/TaskBoard.Contracts/Cards.cs:5-22",
+        "run-3/src/TaskBoard.Shared/Contracts/Cards.cs:20-41",
+        "run-1/src/TaskBoard.Web/Features/Auth/AuthSetup.cs:24-43",
+        "run-2/src/TaskBoard.Web/Features/Auth/AuthSetup.cs:23-40",
+        "run-3/src/TaskBoard.Web/Auth/AuthSetup.cs:8-37",
+        "evidence/screenshots/run-1/board.png",
+        "evidence/screenshots/run-2/board.png",
+        "evidence/screenshots/run-3/board.png",
+        "evidence/screenshots/run-1/card.png",
+        "evidence/screenshots/run-2/card.png",
+        "evidence/screenshots/run-3/card.png"
+      ]
+    }
+  },
+  "origin_guess": "unknown",
+  "same": [
+    "All runs use the same six-part solution shape: AppHost, Web, Blazor WebAssembly Client, ServiceDefaults, unit tests, and integration tests, plus a shared contracts project named Contracts in runs 1-2 and Shared in run 3 (evidence/similarity.json:18-35).",
+    "All use Aspire with PostgreSQL, an ASP.NET Core minimal-API server, EF Core with Identity, and a Fluent UI Blazor WebAssembly client (run-1/src/TaskBoard.AppHost/AppHost.cs:1-10; run-2/src/TaskBoard.AppHost/AppHost.cs:3-18; run-3/src/TaskBoard.AppHost/AppHost.cs:1-9; evidence/similarity.json:37-73).",
+    "The conceptual persistence model is the same: boards, members, ordered lists and cards, soft deletion timestamps, card versions, labels, label/assignee links, and ordered checklist items (run-1/src/TaskBoard.Web/Data/Entities.cs:11-107; run-2/src/TaskBoard.Web/Data/Entities.cs:12-96; run-3/src/TaskBoard.Web/Data/Entities.cs:11-109).",
+    "Board overview, authentication, list, member, card editing, moving, archiving, and restoring operations occupy the same functional areas, and runs 1 and 2 also share most flat route shapes (run-1/src/TaskBoard.Web/Features/Boards/BoardEndpoints.cs:5-11; run-2/src/TaskBoard.Web/Features/Boards/BoardEndpoints.cs:13-20; run-3/src/TaskBoard.Web/Boards/BoardOverviewEndpoints.cs:11-15).",
+    "The seeded users, Website relaunch board, four lists, cards, labels, due dates, and checklists are effectively the same; the board and card screenshots are very close in layout, content, colours, and controls (run-1/src/TaskBoard.Web/Data/DevelopmentSeed.cs:23-62; run-2/src/TaskBoard.Web/Data/Seed/DevelopmentSeed.cs:24-128; run-3/src/TaskBoard.Web/Data/DevelopmentSeed.cs:16-56; evidence/screenshots/run-1/board.png; evidence/screenshots/run-2/board.png; evidence/screenshots/run-3/board.png).",
+    "All three have separate xUnit unit and integration test projects and use Fluent drag/drop, dialogs, filters, members, and archived-card UI (evidence/similarity.json:18-35; evidence/similarity.json:165-205)."
+  ],
+  "different": [
+    "Run 3 nests card and list routes under /api/boards/{boardId}, whereas runs 1 and 2 mostly use flat /api/cards/{cardId} and /api/lists/{listId} routes; clients therefore are not API-interchangeable (run-1/src/TaskBoard.Web/Features/Cards/CardEndpoints.cs:7-13; run-2/src/TaskBoard.Web/Features/Cards/CardEndpoints.cs:18-20; run-3/src/TaskBoard.Web/Cards/CardEndpoints.cs:7-14; run-3/src/TaskBoard.Web/Lists/ListEndpoints.cs:14-20).",
+    "Move and restore contracts differ: runs 1-2 move relative to BeforeCardId and use versioned archive/restore requests, while run 3 moves by numeric Index and has a different restore request/response shape (run-1/src/TaskBoard.Contracts/Cards.cs:5-22; run-2/src/TaskBoard.Contracts/Boards.cs:92-108; run-3/src/TaskBoard.Shared/Contracts/Cards.cs:33-41).",
+    "Ownership and schema details vary: runs 1-2 store BoardMember.Role, run 3 instead stores Board.OwnerId and member AddedAt; run 2 omits Card.BoardId; run 1 alone adds a Sessions table and UserSession entity (run-1/src/TaskBoard.Web/Data/Entities.cs:25-32,48-68,109-116; run-2/src/TaskBoard.Web/Data/Entities.cs:23-29,42-59; run-3/src/TaskBoard.Web/Data/Entities.cs:11-33,46-66).",
+    "Authentication persistence differs: run 1 configures a database-backed cookie ticket store with fixed expiration, while runs 2 and 3 use standard Identity cookies with different SameSite and expiration behavior (run-1/src/TaskBoard.Web/Features/Auth/AuthSetup.cs:24-43; run-2/src/TaskBoard.Web/Features/Auth/AuthSetup.cs:23-36; run-3/src/TaskBoard.Web/Auth/AuthSetup.cs:10-37).",
+    "Server organization is substantially different: run 1 splits features into many small handler files plus Domain and Security folders, run 2 places much more inline logic in endpoint classes, and run 3 uses top-level domain folders with a larger Shared project (run-1/src/TaskBoard.Web/Features/Cards/CardEndpoints.cs:3-14; run-2/src/TaskBoard.Web/Features/Cards/CardEndpoints.cs:16-189; run-3/src/TaskBoard.Web/Cards/CardEndpoints.cs:3-15).",
+    "Client structure and interaction details vary: run 2 has a typed BoardApi and reloads after a drop, run 1 has a generic ApiClient with optimistic serialized moves, and run 3 adds queued optimistic moves and keyboard move announcements (run-2/src/TaskBoard.Client/Services/BoardApi.cs:17-98; run-2/src/TaskBoard.Client/Pages/Board.razor:123-144; run-1/src/TaskBoard.Client/Pages/BoardPage.razor.cs:80-126; run-3/src/TaskBoard.Client/Boards/BoardPage.razor:242-304).",
+    "The sign-in and overview presentation is not identical: run 2 uses a large uncarded sign-in heading, while runs 1 and 3 use centered cards; overview headings and new-board controls also differ (evidence/screenshots/run-1/sign-in.png; evidence/screenshots/run-2/sign-in.png; evidence/screenshots/run-3/sign-in.png; evidence/screenshots/run-1/overview.png; evidence/screenshots/run-2/overview.png; evidence/screenshots/run-3/overview.png)."
+  ]
+}

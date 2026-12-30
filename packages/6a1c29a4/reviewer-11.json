@@ -1,0 +1,58 @@
+{
+  "reviewer": 11,
+  "requested_model": "@@model-4@@",
+  "requested_effort": "high",
+  "observed": {
+    "models": {
+      "@@model-4@@": 38
+    },
+    "efforts": {
+      "high": 38
+    }
+  },
+  "cost_usd": 0.048674,
+  "seconds": 100,
+  "summary": "All three runs build the same product in the same way: .NET Aspire AppHost + hosted Blazor WASM client (FluentUI) + one minimal-API Web project over PostgreSQL via EF Core/Npgsql, ASP.NET Identity cookie auth, a shared contracts/rules project, and xUnit unit + integration test projects. The data model is effectively identical (Board, BoardMember, List, Card with Version/Position/ArchivedAt, Label/CardLabel/CardAssignee with Position, ChecklistItem), the UI is nearly indistinguishable (same board header, filter chips, card dialog layout, menus worded identically) and the seed data is character-for-character the same. The remaining differences are details a developer would notice but that do not change the design: run-3 nests lists/cards under /boards/{boardId} and moves cards by index while run-1/run-2 use flat /cards/{id} and a beforeCardId anchor, run-3 models ownership as Board.OwnerId while run-1/run-2 use BoardMember.Role, run-1 adds a DB ticket store plus CSRF/rate-limiting where run-3 has none, and run-2 tests through the real AppHost instead of Testcontainers.",
+  "scores": {
+    "repeatability": {
+      "score": 8,
+      "reason": "Same architecture, same data model, same libraries, same API surface in outline (/api group with per-feature mapping and a catch-all 404, board-row lock transactions, integer positions, optimistic card Version, owner-only member management, Identity cookie login serialised per email), the same seed data and an almost pixel-identical UI and behaviour; the differences are confined to route nesting/response shapes, the ownership column vs. role row, project/folder layout, session and CSRF handling and the integration-test harness. Closer than 'differences in details' at the edges, but not interchangeable because a client written for one API shape would not run against another.",
+      "evidence": [
+        "evidence/similarity.json:4 (projects 0.833, packages 0.811, tables 0.695, columns 0.898, components 0.738, behaviour 1.0)",
+        "run-1/src/TaskBoard.Web/Program.cs:36-42 vs run-2/src/TaskBoard.Web/Program.cs:40-49 vs run-3/src/TaskBoard.Web/Api.cs:15-23 (same /api group, same feature maps, same catch-all NotFound)",
+        "run-1/src/TaskBoard.Web/Data/Entities.cs:11-107 vs run-2/src/TaskBoard.Web/Data/Entities.cs:12-96 vs run-3/src/TaskBoard.Web/Data/Entities.cs:11-111 (same entities and fields)",
+        "run-1/src/TaskBoard.Web/Data/BoardLock.cs:13-18 vs run-2/src/TaskBoard.Web/Features/Boards/BoardLock.cs:26-31 vs run-3/src/TaskBoard.Web/Boards/BoardLock.cs:13-17 (identical SELECT ... FOR UPDATE board-lock transaction)",
+        "run-1/src/TaskBoard.Web/Features/Cards/CardEndpoints.cs:7-13 vs run-3/src/TaskBoard.Web/Cards/CardEndpoints.cs:7-14 (flat /cards/{id} vs group under /boards/{boardId})",
+        "run-1/src/TaskBoard.Web/Features/Cards/MoveCard.cs:38 (BeforeCardId anchor) vs run-3/src/TaskBoard.Web/Cards/MoveCard.cs:34 (Index)",
+        "run-1/src/TaskBoard.Web/Domain/BoardPermissions.cs:8-12 vs run-3/src/TaskBoard.Web/Data/Entities.cs:15 and run-3/src/TaskBoard.Web/Members/MemberEndpoints.cs:26-29 (role enum vs OwnerId, same owner-only rules)",
+        "run-1/tests/TaskBoard.IntegrationTests/Infrastructure.cs:9-45 vs run-3/tests/TaskBoard.IntegrationTests/AppFactory.cs:12-33 (one Postgres container, a database per app, WebApplicationFactory<Program>) vs run-2/tests/TaskBoard.IntegrationTests/AppFixture.cs:26-31 (Aspire DistributedApplicationTestingBuilder)",
+        "run-1/src/TaskBoard.Web/Data/DevelopmentSeed.cs:23-62 vs run-3/src/TaskBoard.Web/Data/DevelopmentSeed.cs:16-56 (same users, board, lists, cards, checklist texts)",
+        "run-1/src/TaskBoard.Client/wwwroot/js/app.js:3-19 vs run-2/src/TaskBoard.Client/wwwroot/js/keys.js:7 vs run-3/src/TaskBoard.Client/wwwroot/js/app.js:10-22 (same dragstart/Escape keyboard workarounds in all three)",
+        "evidence/screenshots/run-1/board.png, run-2/board.png, run-3/board.png and the three card.png shots: same header, filter chips, column and dialog layout"
+      ]
+    }
+  },
+  "origin_guess": "unknown",
+  "same": [
+    "Solution shape: Aspire AppHost + hosted Blazor WASM client + single minimal-API Web project + EF Core/Npgsql over PostgreSQL; run-1/2/3 AppHost files are near clones (run-1 AppHost.cs:3-10 vs run-3 AppHost.cs:3-9)",
+    "Data model: Board/BoardMember/BoardList/Card/Label/CardLabel/CardAssignee/ChecklistItem with int Position, int Version, DeletedAt/RemovedAt/ArchivedAt soft deletes; same column set (similarity columns 0.898)",
+    "API style: /api group, per-feature MapX extension methods, optimistic Version checks, 404 for non-members, owner-only member/board deletion, catch-all 404 for unknown /api paths",
+    "Concurrency: a transaction locking the board row (SELECT ... FOR UPDATE / FOR NO KEY UPDATE) around every write to that board",
+    "Auth: ASP.NET Identity cookie with per-email-hash serialised login and a dummy password hash to equalise timing (run-1 Login.cs:21-59, run-2 AuthEndpoints.cs:38-55, run-3 AuthEndpoints.cs:23-49)",
+    "Client UI: same FluentDragContainer/FluentDropZone drag and drop, same card dialog fields in the same order, same menus worded identically ('Move left', 'Move right', 'Remove list', 'Archived cards', 'Delete board?'), same filter chips + text search with the same matching rule",
+    "Seed data identical: users alice/bob/carol, board 'Website relaunch', same lists, cards, labels, colours, checklist texts and password",
+    "Testing: unit + integration projects, same test areas (auth, access, lists, cards, move, archive, labels, members, seed, card dialog, ordering, filter), run-1 and run-3 even share the same Testcontainer/WebApplicationFactory fixture design"
+  ],
+  "different": [
+    "Route shape: run-3 nests list and card routes under /boards/{boardId}/..., run-1 and run-2 keep /lists/{id} and /cards/{id} flat",
+    "Move contract: run-1/run-2 POST .../move with {ListId, BeforeCardId} returning 204; run-3 with {ListId, Index} returning 200 with the card, plus a filter-aware index module (run-3 src/TaskBoard.Shared/Moves.cs)",
+    "Ownership model: run-1/run-2 BoardMember.Role (BoardRole.Owner/Member) with a permissions table; run-3 Board.OwnerId plus a plain membership join with AddedAt",
+    "Session/CSRF/edge hardening: run-1 has a DB ticket store (UserSession table, SessionPolicy), CSRF filter and rate limiter; run-2 requires the ApiHeaders.Csrf header inline plus X-Frame-Options/nosniff; run-3 has no CSRF header requirement at all",
+    "Project and folder layout: run-1 Components/Pages/State, run-2 Components/Pages/Services + Contracts/Rules, run-3 feature folders (Boards/, Cards/, Lists/, Labels/, Members/, Ui/) and a Shared project with many small rule files",
+    "Client API layer: run-1 and run-3 use a generic ApiClient<T>; run-2 exposes a typed BoardApi with one method per call, plus AuthState/AuthenticationStateProvider and a SessionExpiredHandler",
+    "Integrations tests: run-2 boots the real Aspire AppHost (DistributedApplicationTestingBuilder, shared instance); run-1 and run-3 use one Testcontainers PostgreSQL with a database per WebApplicationFactory",
+    "Extra capability in run-3: Shift+arrow keyboard card moves with a shared Moves/BoardEdits rule set and live-region announcements, absent from run-1 and run-2 (drag only)",
+    "Dialog hosting: run-1/run-2 render dialogs inline with @if flags; run-3 uses the FluentUI dialog service with a JS interop helper for accessible names",
+    "File and type naming similarity is low (files 0.295, types 0.293, code 0.137) because of different class/composition names for the same ideas"
+  ]
+}

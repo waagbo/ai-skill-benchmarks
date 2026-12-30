@@ -1,0 +1,71 @@
+{
+  "reviewer": 10,
+  "requested_model": "@@model-4@@",
+  "requested_effort": "high",
+  "observed": {
+    "models": {
+      "@@model-4@@": 35
+    },
+    "efforts": {
+      "high": 35
+    }
+  },
+  "cost_usd": 0.040496,
+  "seconds": 92,
+  "summary": "The three runs build the same application with the same stack: Aspire AppHost, Blazor WASM client on FluentUI, minimal-API backend with Identity cookie auth, EF Core against PostgreSQL seeded with the same data, and the same domain rules (soft delete by timestamp, card Version for stale writes, board row lock via FOR UPDATE, membership-scoped visibility). Screenshots are near-identical (board, card dialog) and the API surface is nearly the same, but there are real differences in code layout, route nesting, contract shapes (index vs beforeCardId move), role representation (BoardRole vs OwnerId), CSRF presence and the dialog mechanism, so a developer would notice them although the solutions remain interchangeable in what they do.",
+  "scores": {
+    "repeatability": {
+      "score": 6.5,
+      "reason": "Same architecture and core data model with identical behaviour (similarity: projects 0.833, packages 0.811, columns 0.898, behaviour 1.0), and the board/card screens are essentially the same. However, structure and contracts differ in several noticeable ways: one-file-per-operation Features layout vs grouped endpoint files vs feature folders, run-3 nests all card and list routes under /boards/{boardId} while run-1/run-2 keep /cards/{id} and /lists/{id}, run-3 moves cards by index instead of beforeCardId, run-3 models ownership with Board.OwnerId and no role column, run-1 adds a sessions table and rate limiting while run-3 uses an in-process semaphore and has no CSRF check, and run-3 drives dialogs through IDialogService instead of inline dialog components. More than cosmetic, less than different approaches — between the 5 and 7 anchors.",
+      "evidence": [
+        "evidence/similarity.json:1-16",
+        "run-1/src/TaskBoard.Web/Program.cs:36-42",
+        "run-2/src/TaskBoard.Web/Program.cs:40-49",
+        "run-3/src/TaskBoard.Web/Api.cs:13-24",
+        "run-1/src/TaskBoard.Web/Data/Entities.cs:11-68",
+        "run-2/src/TaskBoard.Web/Data/Entities.cs:12-59",
+        "run-3/src/TaskBoard.Web/Data/Entities.cs:11-66",
+        "run-3/src/TaskBoard.Web/Cards/CardEndpoints.cs:7-14",
+        "run-2/src/TaskBoard.Web/Features/Cards/CardEndpoints.cs:16-21",
+        "run-3/src/TaskBoard.Shared/Contracts/Cards.cs:34",
+        "run-1/src/TaskBoard.Contracts/Cards.cs:6",
+        "run-1/src/TaskBoard.Web/Data/BoardLock.cs:13-18",
+        "run-2/src/TaskBoard.Web/Features/Boards/BoardLock.cs:26-49",
+        "run-3/src/TaskBoard.Web/Boards/BoardLock.cs:13-33",
+        "run-1/src/TaskBoard.Web/Security/CsrfProtection.cs:11-16",
+        "run-2/src/TaskBoard.Web/Features/Auth/AuthSetup.cs:64-74",
+        "run-3/src/TaskBoard.Web/Auth/AuthEndpoints.cs:23-56",
+        "run-1/src/TaskBoard.Client/Pages/BoardPage.razor.cs:52-126",
+        "run-3/src/TaskBoard.Client/Boards/BoardPage.razor:129-206",
+        "evidence/screenshots/run-1/board.png",
+        "evidence/screenshots/run-2/board.png",
+        "evidence/screenshots/run-3/board.png",
+        "evidence/screenshots/run-1/overview.png",
+        "evidence/screenshots/run-2/overview.png",
+        "evidence/screenshots/run-2/sign-in.png"
+      ]
+    }
+  },
+  "origin_guess": "unknown",
+  "same": [
+    "Same project set and packages: Aspire AppHost, Blazor WASM client, ServiceDefaults, Web, unit and integration tests; FluentUI components throughout",
+    "Same persistence stack and core model: EF Core + PostgreSQL, Board / BoardMember / BoardList / Card / Label / CardLabel / CardAssignee / ChecklistItem plus Identity tables, soft delete via DeletedAt / RemovedAt / ArchivedAt",
+    "Same API operations and shape: /api with cookie-authenticated auth (login, logout, me), board CRUD, list add/rename/move/remove, card add/save/move/archive/restore, archived listing, labels, members",
+    "Same concurrency design: Card.Version optimistic check returning 409 and an explicit Postgres row lock on the board row for writes",
+    "Same membership-based authorisation: a VisibleTo query filter derived from BoardMembers, 404 for non-members, owner-only delete",
+    "Same client behaviour and UX: card board with drag and drop and placeholder, label filter, card dialog with checklist progress, archived cards, members dialog, conflicted/stale notices; screenshots of the board and card dialog are nearly identical",
+    "Same seed data (alice/bob/carol, 'Website relaunch', same lists, cards and labels) and same ordering/restore/checklist rules",
+    "Integration test approach on real PostgreSQL (Testcontainers in run-1/run-3, Aspire testing in run-2) with cookie-aware HttpClient helpers"
+  ],
+  "different": [
+    "Solution layout: run-1 one file per operation under Features/<Area>, run-2 grouped handler files, run-3 area folders with combined endpoint files; shared contracts project is TaskBoard.Contracts (run-1, run-2) vs TaskBoard.Shared (run-3) and namespace conventions differ",
+    "API paths: run-3 scopes card and list routes under /boards/{boardId}/... while run-1/run-2 use /cards/{id} and /lists/{id}",
+    "Move contract: run-3 sends a target index (MoveCardRequest(ListId, Index, Version)) while run-1/run-2 send BeforeCardId",
+    "Role model: run-1/run-2 store BoardRole (Owner/Member) on BoardMember and expose Role; run-3 stores Board.OwnerId and a role-less membership, exposing IsOwner",
+    "Column details: Card.BoardId denormalised in run-1/run-3 but not run-2; Label.Position and ChecklistItem.Done vs IsDone vary; run-1 adds a UserSession ticket table",
+    "Sign-in hardening: run-1 uses a rate limiter plus a database ticket store, run-2 a SELECT ... FOR UPDATE row lock with timing-equalised failures, run-3 an in-process SemaphoreSlim keyed on the address",
+    "CSRF: run-1 and run-2 require a custom CSRF header on writes (with tests), run-3 has no such check",
+    "Client architecture: run-1 State/ helper classes with optimistic local move and revert, run-2 a CardDrag service plus typed BoardApi methods, run-3 shared BoardEdits/Moves helpers with queued moves and keyboard (arrow-key) card moves; run-3 uses IDialogService while run-1/run-2 render dialog components inline",
+    "Smaller UI differences: 'Archived cards' as a button (run-1) vs inside a board menu (run-2, run-3), board title heading and sign-in/overview styling differ"
+  ]
+}
