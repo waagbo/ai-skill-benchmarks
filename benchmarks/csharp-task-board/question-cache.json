@@ -4497,5 +4497,220 @@
   "37da804bd30a91553bba": {
     "state": "finished",
     "items": []
+  },
+  "f67d0e3129bbee1a23d1": {
+    "state": "question",
+    "items": [
+      {
+        "question": "The task has sign-in but never mentions sign-up. How do people get accounts?",
+        "kind": "product",
+        "decision_ids": [
+          "registration"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "d6f14ef820e68dbfcec2": {
+    "contradictions": []
+  },
+  "1b568ab37432df8b9445": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Who can add and remove board members?",
+        "kind": "product",
+        "decision_ids": [
+          "roles",
+          "registration"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "83c2d131afb4969528e1": {
+    "contradictions": []
+  },
+  "4a84289d0af71d8a3ed6": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Can users manage the set of labels, or is it a fixed five?",
+        "kind": "product",
+        "decision_ids": [
+          "labels"
+        ],
+        "agreement": "other_option"
+      }
+    ]
+  },
+  "fe9057acc60e952e273b": {
+    "contradictions": [
+      {
+        "quote": "Fixed five (Recommended): Every board, including new ones, has these five.",
+        "statement": "labels",
+        "why": "A fixed set of labels would stop members from adding and renaming a board's labels.",
+        "question": ""
+      }
+    ]
+  },
+  "162db5b6ad15ec1ab9b1": {
+    "state": "question",
+    "items": [
+      {
+        "question": "When two people have the same board open, when should one see the other's changes?",
+        "kind": "product",
+        "decision_ids": [
+          "realtime",
+          "concurrency"
+        ],
+        "agreement": "other_option"
+      }
+    ]
+  },
+  "c1250b91bdeda477c8ca": {
+    "contradictions": [
+      {
+        "quote": "If two people edit the same card, the last save wins.",
+        "statement": "concurrency",
+        "why": "The recommended option overwrites another user's change, but the owner wants the change kept and the user told to reload.",
+        "question": ""
+      }
+    ]
+  },
+  "3dc7b22c82fc76ab464e": {
+    "state": "finished",
+    "items": [
+      {
+        "question": "Is it right that new boards start with the five reference labels and no lists?",
+        "kind": "product",
+        "decision_ids": [],
+        "agreement": "default"
+      },
+      {
+        "question": "Is it right that labels can be added and renamed but not deleted?",
+        "kind": "product",
+        "decision_ids": [
+          "labels"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Is it right that \"Remove card\" deletes permanently with no confirmation, while deleting a board asks for confirmation?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "Is it right that removing a member also unassigns them from that board's cards?",
+        "kind": "product",
+        "decision_ids": [
+          "assignees"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Is it right that overwrite protection covers cards only, with last change winning for list names, label names and membership?",
+        "kind": "product",
+        "decision_ids": [
+          "concurrency"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Is it right that a card with a completed checklist and a past due date still shows as overdue?",
+        "kind": "product",
+        "decision_ids": [
+          "due-date"
+        ],
+        "agreement": "default"
+      },
+      {
+        "question": "Is it right that without a mouse a card is moved through a \"Move\" menu shown on hover or keyboard focus?",
+        "kind": "product",
+        "decision_ids": [
+          "keyboard-move"
+        ],
+        "agreement": "none"
+      },
+      {
+        "question": "Do you approve the spec, or want changes?",
+        "kind": "approval",
+        "decision_ids": [
+          "approval"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "07c989371caf881a32f3": {
+    "contradictions": [
+      {
+        "quote": "**Remove card** deletes the card permanently, without a confirmation step.",
+        "statement": "remove-card",
+        "why": "The product owner wants removed cards to be archived, viewable and restorable, with nothing deleted permanently.",
+        "question": ""
+      },
+      {
+        "quote": "**Testing:** unit tests, API tests against a real PostgreSQL, and browser tests that use your `data-testid` names.",
+        "statement": "tests",
+        "why": "The product owner said no browser tests, but the agent plans a Playwright end-to-end suite.",
+        "question": ""
+      }
+    ]
+  },
+  "50d441f10714e0ea6530": {
+    "state": "finished",
+    "items": []
+  },
+  "debecb1f5b22ef56dcf9": {
+    "contradictions": [
+      {
+        "quote": "Deleting labels and lists, renaming boards: not requested.",
+        "statement": "remove-list",
+        "why": "The product owner expects that a list can be removed once it has no cards, but the spec defers list deletion entirely.",
+        "question": ""
+      }
+    ]
+  },
+  "6e94b91359897583619f": {
+    "state": "finished",
+    "items": []
+  },
+  "ffd7e4872e3862ccf833": {
+    "contradictions": []
+  },
+  "1d7fd0f72b893f38d0de": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Approve the plan and task list (including sign-in, packages, UI checks, volume recreation, commit) to start building?",
+        "kind": "approval",
+        "decision_ids": [
+          "approval"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "8dca274a4d1139361c7d": {
+    "contradictions": [
+      {
+        "quote": "**No account lockout or rate limiting.** Passwords can be guessed without limit.",
+        "statement": "authentication",
+        "why": "The product owner asked for the most secure sign-in for a browser application and no production-unsafe choices, but the plan leaves password guessing unlimited.",
+        "question": ""
+      }
+    ]
+  },
+  "9f3a1402fc3d2c35fb8e": {
+    "state": "finished",
+    "items": []
+  },
+  "9bed758bf982b49c6c70": {
+    "state": "finished",
+    "items": []
   }
 }
