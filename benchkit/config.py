@@ -248,6 +248,12 @@ class Candidate:
         return candidate_key(self.skill["id"], self.model, self.effort)
 
 
+def is_experiment(skill_id: str) -> bool:
+    """An experiment is run and rated like any other skill, and stays out of the comparison. The file decides, so that this can change after the run."""
+    file = CANDIDATES / f"{skill_id}.json"
+    return file.exists() and bool(read_json(file).get("experiment"))
+
+
 def candidate_key(skill_id: str, model: str, effort: str | None) -> str:
     return f"{skill_id}@{model}/{effort or 'default'}"
 

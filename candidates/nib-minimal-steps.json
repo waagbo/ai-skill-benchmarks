@@ -1,0 +1,30 @@
+{
+  "id": "nib-minimal-steps",
+  "name": "nib 0.22.2, minimal in five steps",
+  "experiment": true,
+  "description": "The minimal prompt, split into five prompts: project setup, data layer, backend, frontend, and review with documentation. Each prompt starts in a fresh session. The first four name no skill. The last one asks for the architecture and test overviews with the same sentence as the minimal prompt.",
+  "source": { "type": "plugin", "git": "https://github.com/waagbo/nib", "ref": "84c2b580510d24036ceac24471bb048019a5fc04" },
+  "steps": [
+    {
+      "prompt": "{task} We build it in five steps: project setup, data layer, backend, frontend, and review with documentation. Each step starts in a fresh session, so note my answers in the repository for the later steps. This is step 1 of 5, the project setup: the solution, its projects and the .NET Aspire AppHost with the database. Leave everything else for the later steps.",
+      "report": true, "done": "the project setup is built, and the agent reports on it"
+    },
+    {
+      "prompt": "This is step 2 of 5 for the application described in TASK.md in this directory: the data layer. Build the data model, the migrations and the seed data. The project setup is in the repository. Leave the backend and the frontend for the later steps. I am the product owner and available if you have questions. Note my answers in the repository for the later steps.",
+      "fresh_session": true, "report": true, "done": "the data layer is built, and the agent reports on it"
+    },
+    {
+      "prompt": "This is step 3 of 5 for the application described in TASK.md in this directory: the backend. Build the API with everything that the server has to do, including the sign-in. The project setup and the data layer are in the repository. Leave the frontend for the next step. I am the product owner and available if you have questions. Note my answers in the repository for the later steps.",
+      "fresh_session": true, "report": true, "done": "the backend is built, and the agent reports on it"
+    },
+    {
+      "prompt": "This is step 4 of 5 for the application described in TASK.md in this directory: the frontend. Build every page and dialog, connected to the backend. The reference design is in the reference folder. The project setup, the data layer and the backend are in the repository. I am the product owner and available if you have questions. Note my answers in the repository for the last step.",
+      "fresh_session": true, "report": true, "done": "the frontend is built, and the agent reports on it"
+    },
+    {
+      "prompt": "This is step 5 of 5 for the application described in TASK.md in this directory: review and documentation. The application is in the repository. Review all of it against TASK.md and the reference design in the reference folder, and correct what you find. Also build the architecture overview and the test overview, with the nib:architecture and nib:testing skills. I am the product owner and available if you have questions.",
+      "fresh_session": true
+    }
+  ],
+  "aliases": ["nib", "nib-flow"]
+}

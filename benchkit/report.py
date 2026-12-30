@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from .config import RESULTS, SKILLS, BenchError, Benchmark, criteria, identified, model_name, read_json, scoring_config, served_model, write_json
+from .config import RESULTS, SKILLS, BenchError, Benchmark, criteria, identified, is_experiment, model_name, read_json, scoring_config, served_model, write_json
 from .judge import reviewers_of
 from .scoring import leaderboard, measured_scores, overall
 
@@ -42,6 +42,9 @@ ACTIVITY_GROUPS = {
 }
 
 
+EXPERIMENT = "An experiment, not part of the comparison"
+
+
 def group_dir(benchmark_id: str, key: str) -> Path:
     return RESULTS / benchmark_id / "candidates" / re.sub(r"[^a-z0-9]+", "-", key.lower()).strip("-")
 
@@ -58,6 +61,8 @@ def load_runs(benchmark: Benchmark) -> tuple[list[dict[str, Any]], list[dict[str
             reason = f"Made with another version of the test case ({run['benchmark']['version']})"
         elif run["status"] == "error":
             reason = f"The run failed: {run['error']}"
+        elif is_experiment(run["candidate"]["skill"]):
+            reason = EXPERIMENT
         elif not (folder / "judgement.json").exists():
             reason = "Not reviewed yet"
         else:
@@ -88,7 +93,7 @@ def datasets(benchmark: Benchmark) -> dict[str, list[dict[str, Any]]]:
     by_config = {(b["candidate"]["skill"], b["candidate"]["model"], b["candidate"]["requested_effort"]): b for b in board}
 
     rows: dict[str, list[dict[str, Any]]] = {n: [] for n in DATASETS}
-    rows["excluded"] = excluded
+    rows["excluded"] = [e for e in excluded if e["reason"] != EXPERIMENT]
     for b in board:
         c = b["candidate"]
         members = [r for r in runs if r["candidate"]["key"] == b["key"]]

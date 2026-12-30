@@ -50,6 +50,16 @@ def test_report_keeps_only_comparable_runs(results):
     assert rows["deviations"][0]["votes"] == "4 of 5"
 
 
+def test_an_experiment_is_neither_compared_nor_listed(results, tmp_path, monkeypatch):
+    write_json(tmp_path / "skills" / "trial.json", {"id": "trial", "experiment": True})
+    monkeypatch.setattr(config, "CANDIDATES", tmp_path / "skills")
+    add_run(results, 1)
+    add_run(results, 2, skill="trial")
+    rows = report.datasets(Benchmark.load("smoke"))
+    assert [r["skill"] for r in rows["leaderboard"]] == ["Baseline"] and rows["excluded"] == []
+    assert [e["reason"] for e in report.load_runs(Benchmark.load("smoke"))[1]] == [report.EXPERIMENT]
+
+
 def test_repeatability_counts_only_for_the_runs_it_compared(results):
     names = [add_run(results, n)[0] for n in (1, 2, 3)]
     file = results / "smoke" / "candidates" / "baseline-example-4-2-high" / "repeatability.json"

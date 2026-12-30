@@ -7,7 +7,7 @@ import pytest
 from claude_agent_sdk import AssistantMessage, ResultMessage, TextBlock
 
 from benchkit.answers import Reply
-from benchkit.config import Step
+from benchkit.config import Candidate, Step
 from benchkit.driver import EventLog, Run
 
 
@@ -64,6 +64,13 @@ def test_work_during_a_planning_step_is_noticed(tmp_path):
     git("commit", "-m", "work")
     (tmp_path / "Newer.cs").write_text("class Newer;")
     assert sorted(run._changed_source()) == ["New.razor", "Newer.cs", "Old.cs"]
+
+
+def test_a_skill_that_builds_in_every_step_never_hears_that_it_should_not_build_yet():
+    sessions = Candidate.load("nib-minimal-steps", "x", None).sessions("TASK")
+    assert [len(s) for s in sessions] == [1] * 5, "every step has a session of its own"
+    assert not any(step.planning for s in sessions for step in s)
+    assert [step.last for s in sessions for step in s] == [False] * 4 + [True]
 
 
 @pytest.mark.parametrize("remains, commits, commands", [

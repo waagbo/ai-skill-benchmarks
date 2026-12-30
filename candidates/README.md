@@ -17,6 +17,7 @@ One JSON file per skill. The file name is the id.
 | `source` | `null` for the baseline. Otherwise `type` is `skill` (a folder with `SKILL.md`) or `plugin` (a Claude Code plugin). Give a local `path`, or `git`, a fixed `ref` and optionally a `subdir` |
 | `prompt_prefix` | Text in front of the prompt, for example the slash command. Leave it empty to test whether the skill is picked up by itself. For a plugin, the command is `/<plugin>:<skill>` |
 | `steps` | For a workflow with several commands, instead of `prompt_prefix`. See below |
+| `experiment` | `true` for a skill that is run and rated, but not compared with the others yet. The report leaves its runs out |
 | `aliases` | Words that are removed from everything a reviewer sees. The id and the name are always removed, so choose an id that is not a common word in code |
 
 ### Workflows with several commands
