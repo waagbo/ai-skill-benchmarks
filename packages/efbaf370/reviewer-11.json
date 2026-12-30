@@ -1,0 +1,61 @@
+{
+  "reviewer": 11,
+  "requested_model": "@@model-4@@",
+  "requested_effort": "high",
+  "observed": {
+    "models": {
+      "@@model-4@@": 36
+    },
+    "efforts": {
+      "high": 36
+    }
+  },
+  "cost_usd": 0.046006,
+  "seconds": 84,
+  "summary": "All three runs build the same application the same way: an Aspire AppHost with PostgreSQL, a Blazor WebAssembly client on FluentUI 5.1.0, a shared contracts project, and a minimal-API server using Identity cookie auth plus the same `X-TaskBoard` anti-forgery header, the same board-row `FOR UPDATE` access helper, the same version-based conflict detection, the same seed board and largely identical CSP/static-file middleware. What differs is naming and packaging (Server vs Api project, ServiceDefaults, E2E and unit/integration test projects, central package management), the membership model (OwnerId vs a BoardRole row), the removal strategy (hard delete vs `RemovedAt`/`ArchivedAt` with restore or archive dialogs) and the move API (index+version vs before-card). So the solutions are recognisably the same design with clear, noticeable differences in structure, data model and some behaviour.",
+  "scores": {
+    "repeatability": {
+      "score": 6,
+      "reason": "Same architecture and same core behaviour in all three runs (Aspire+Postgres+Blazor WASM+FluentUI, shared contracts, board-scoped minimal API with a locked-transaction membership helper, optimistic concurrency by card version, identical seed data), but the project layout, the data model around membership/ownership and removal, and the move/delete API differ in ways a developer would notice. That is between 'same architecture, details differ' (7) and 'same approach with clear differences in structure/data model/behaviour' (5).",
+      "evidence": [
+        "evidence/similarity.json:3-15 (mean 0.547; projects 0.44, endpoints 0.38, tables 0.562, behaviour 1.0, code 0.17)",
+        "run-1/src/TaskBoard.Server/Endpoints/BoardChange.cs:17-40 vs run-2/src/TaskBoard.Api/Endpoints/BoardAccess.cs:11-39 vs run-3/src/TaskBoard.Server/Api/BoardChanges.cs:14-34 (same board-lock + membership check, three shapes: extension method, endpoint filter, injectable service)",
+        "run-1/src/TaskBoard.Server/Data/Entities.cs:11-37 vs run-2/src/TaskBoard.Api/Data/Entities.cs:13-30 vs run-3/src/TaskBoard.Server/Data/Entities.cs:11-30 (Board.OwnerId + BoardMember pair vs BoardMember.Role, DeletedAt)",
+        "run-2/src/TaskBoard.Api/Data/Entities.cs:61 (RemovedAt soft delete) vs run-3/src/TaskBoard.Server/Data/Entities.cs:50 (ArchivedAt) vs run-1/src/TaskBoard.Server/Endpoints/CardEndpoints.cs:155 (hard delete)",
+        "run-1/src/TaskBoard.Shared/Contracts.cs:84 (MoveCardRequest with version + BeforeCardId) vs run-2/src/TaskBoard.Shared/Contracts.cs:51 (ListId, Index, Version) vs run-3/src/TaskBoard.Shared/Contracts.cs:31 (ListId, BeforeCardId)",
+        "run-1/src/TaskBoard.Shared/Contracts.cs:37-43 (BoardDto with OwnerId/PersonDto) vs run-3/src/TaskBoard.Shared/Contracts.cs:8-23 (MemberDto with BoardRole, MyRole, ArchivedCardDto)",
+        "run-1/src/TaskBoard.AppHost/AppHost.cs:3-12 vs run-2/src/TaskBoard.AppHost/AppHost.cs:4-11 vs run-3/src/TaskBoard.AppHost/AppHost.cs:3-11 (identical Aspire wiring)",
+        "run-1/src/TaskBoard.Client/Services/BoardView.cs:9-16 vs run-2/src/TaskBoard.Shared/Rules.cs:7-14 vs run-3/src/TaskBoard.Shared/Rules.cs:21-28 (same filter rule, in client vs shared)",
+        "run-1/src/TaskBoard.Server/Data/Seed.cs:54-105 vs run-2/src/TaskBoard.Api/Data/SeedData.cs:25-48 vs run-3/src/TaskBoard.Server/Data/Seed.cs:39-89 (same board, users, labels, lists, cards, due/checklist data)",
+        "run-1/src/TaskBoard.Server/Program.cs:70-83 vs run-2/src/TaskBoard.Api/Security.cs:8-11 vs run-3/src/TaskBoard.Server/Program.cs:54-61 (same CSP/header set and anti-forgery gate)",
+        "run-1/src/TaskBoard.Client/wwwroot/index.html:1-17 vs run-3/src/TaskBoard.Client/wwwroot/index.html:1-17 (nearly byte-identical host page)",
+        "run-1/tests/TaskBoard.Tests/TaskBoard.Tests.csproj:9-20 + run-1/tests/TaskBoard.E2E/TaskBoard.E2E.csproj:9-19 (xunit.v3, Testcontainers, Playwright E2E) vs run-2/tests/TaskBoard.Tests/TaskBoard.Tests.csproj:10-16 (xunit.v3, Testcontainers, no browser tests) vs run-3/tests/TaskBoard.IntegrationTests/TaskBoard.IntegrationTests.csproj:11-16 (xunit 2, split Unit/Integration)"
+      ]
+    }
+  },
+  "origin_guess": "unknown",
+  "same": [
+    "Architecture: Aspire AppHost + PostgreSQL data volume + AddDotnetProject 'web', a Blazor WASM client, a shared contracts project and one minimal-API server project (run-1/src/TaskBoard.AppHost/AppHost.cs:1-14, run-2/src/TaskBoard.AppHost/AppHost.cs:1-13, run-3/src/TaskBoard.AppHost/AppHost.cs:1-13)",
+    "Security model: Identity cookie auth with redirects turned into 401/403, fallback authenticated-user policy, an X-TaskBoard anti-forgery header on every change, and the same CSP/X-Frame-Options/Referrer-Policy block (run-1/src/TaskBoard.Server/Program.cs:69-101, run-2/src/TaskBoard.Api/Security.cs:8-41, run-3/src/TaskBoard.Server/Program.cs:49-89)",
+    "Board-scoped write path: one helper opens a transaction, does SELECT ... FOR UPDATE on the board row, requires membership (404 for strangers), runs the change and commits only on success (run-1 BoardChange.cs:17-40, run-2 BoardAccess.cs:11-39, run-3 BoardChanges.cs:14-34)",
+    "Optimistic concurrency: Card.Version in the DTO, a 409 on a stale version, version bumped per save; the card dialog saves the whole card at once and asks before discarding (run-1 CardDialog.razor:250-296, run-2 CardDialog.razor:214-260, run-3 CardDialog.razor:218-246)",
+    "Data model core: boards/lists/cards/labels/checklist items plus card-label and card-assignee join rows, BoardMember keyed on (BoardId, UserId), BoardList mapped to table \"Lists\" (run-1 AppDbContext.cs:23-51, run-2 AppDbContext.cs:22-37, run-3 BoardDb.cs:31-42)",
+    "Seed data: same three users with password Passw0rd!, 'Website relaunch' board, Backlog/In progress/Review/Done lists, the same eight cards with the same due offsets and checklist sizes (run-1 Seed.cs:54-105, run-2 SeedData.cs:25-48, run-3 Seed.cs:39-89)",
+    "Client UI: toolbar with board title, member avatars, Members button, label filter chips and a text filter, FluentDragContainer of lists with drop zones, add-card/add-list forms, CardDialog and MembersDialog, same data-testids, nearly identical index.html and the same CSS palette (#0f6cbd, #f3f2f1, #e9e8e6, #e8e4f8)",
+    "Small shared hacks: an Escape listener that clicks the dialog's own cancel control because Fluent UI swallows the key (run-1 wwwroot/js/app.js:19-25, run-2 wwwroot/js/app.js:5-12, run-3 wwwroot/js/board.js:5-13), and a list header rebuilt with @key on its index so the menu keeps its trigger",
+    "Card move reconciles a dropped card with a filter: index among visible cards is translated to a before-card anchor (run-1 BoardView.cs:23-41, run-2 BoardPage.razor:172-188, run-3 Rules.cs:60-67)",
+    "Test stack and coverage overlap: Mvc.Testing + Testcontainers.PostgreSql against the real Postgres, with tests for 401 anonymous, identical answers for wrong password/unknown user, missing anti-forgery header, security headers, strangers learning nothing (404), owner-only member management and member removal (run-1 AccessTests.cs, run-2 ApiTests.cs, run-3 AccessTests.cs)"
+  ],
+  "different": [
+    "Project structure: run-1 is Server + ServiceDefaults + E2E Playwright project + tests/TaskBoard.Tests with shared TestApp; run-2 is a single TaskBoard.Api project with Directory.Packages.props, global.json and a README, no ServiceDefaults; run-3 is Server + split UnitTests/IntegrationTests (run-1/tests/Shared/TestApp.cs, run-2/src/TaskBoard.Api/*, run-3/tests/TaskBoard.UnitTests vs TaskBoard.IntegrationTests)",
+    "Membership/ownership model: run-1 and run-2 store Board.OwnerId plus a plain BoardMember row (contracts expose IsOwner); run-3 drops OwnerId and stores BoardRole on BoardMember, exposes MyRole/MemberDto (run-1 Entities.cs:15, run-2 Entities.cs:17, run-3 Entities.cs:27 and Contracts.cs:9-23)",
+    "Card and board removal: run-1 deletes rows; run-2 soft-deletes with RemovedAt, a restore endpoint and an Undo notice; run-3 archives with ArchivedAt, an archive/restore endpoint pair and an ArchiveDialog (run-1 CardEndpoints.cs:139-158, run-2 CardEndpoints.cs:170-202 + BoardPage.razor:57-64, run-3 Api/ContentApi.cs + ArchiveDialog.razor)",
+    "Card move API semantics: run-1 MoveCardRequest(Version, ListId, BeforeCardId) and also a Position field in SaveCardRequest with a Position select in the dialog; run-2 MoveCardRequest(ListId, Index, Version) without bumping the version for a same-list move; run-3 MoveCardRequest(ListId, BeforeCardId) without a version (Contracts.cs in each run, run-2 CardEndpoints.cs:159-165)",
+    "Smaller model differences: run-2 adds AppUser.Tone for avatar colours and a CardLabel.Position to keep label order; run-2 and run-3 keep explicit CardLabel/CardAssignee entities while run-1 uses implicit join tables named CardLabels/CardAssignees; run-3 uses full IdentityDbContext with roles (run-2 Entities.cs:9-11,66-81, run-1 AppDbContext.cs:41-42, run-3 BoardDb.cs:7-8)",
+    "Keyboard move and focus: run-1 uses Alt+arrows with per-card focus JS and an announcement of the new place; run-3 uses Shift+arrows with a requestAnimationFrame focus and different messages (run-1 BoardPage.razor:251-303, run-3 BoardPage.razor:234-290)",
+    "Endpoint surface and grouping: run-1 spreads mapping over Auth/Board/Card/List/Label/Member endpoint files under /api groups; run-2 folds boards, labels, lists and cards into BoardEndpoints plus Validation.cs and BoardAccess.cs; run-3 splits into AuthApi/BoardApi/ContentApi/MemberApi with 'api/...' relative paths and owner-only as a BoardChanges parameter (run-2 BoardEndpoints.cs:12-27, run-3 Api/MemberApi.cs:13-34)",
+    "Client auth plumbing: run-2 uses Components.Authorization with [Authorize] pages and RedirectToLogin; run-1 and run-3 use a Session object and manual navigation, and run-3 keeps a load counter to drop stale board loads (run-2 Components/RedirectToLogin.razor, run-3 BoardPage.razor:167-181)",
+    "Login return-url handling: run-1 validates an absolute local path, run-2 only accepts 'boards/...', run-3 ignores the return url entirely (run-1 Login.razor:54-57, run-2 Login.razor:50, run-3 Login.razor:47)",
+    "Test frameworks and emphasis: xunit.v3 with Playwright browser tests plus an endpoint-enumeration test in run-1; xunit.v3 with a seeded-data assertion and restart test in run-2; xunit 2 with cookie-flag and database-failure tests in run-3 (csproj files in each run, run-1 AccessTests.cs:13-40, run-2 ApiTests.cs:24-73, run-3 AccessTests.cs:32-44)"
+  ]
+}

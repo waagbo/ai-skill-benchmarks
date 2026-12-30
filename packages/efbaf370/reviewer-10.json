@@ -1,0 +1,85 @@
+{
+  "reviewer": 10,
+  "requested_model": "@@model-4@@",
+  "requested_effort": "high",
+  "observed": {
+    "models": {
+      "@@model-4@@": 28
+    },
+    "efforts": {
+      "high": 28
+    }
+  },
+  "cost_usd": 0.040204,
+  "seconds": 82,
+  "summary": "The three runs build the same application from the same stack and follow the same overall approach: an Aspire AppHost, one ASP.NET Core API on PostgreSQL with EF Core and Identity cookie auth, a Blazor WebAssembly client with FluentUI, a shared contracts project, a header-based anti-forgery guard, a \"lock the board row, check membership, one transaction\" write path, the same seed board, and the same three documentation diagrams. The screens are close to interchangeable in the screenshots. The differences are real but mostly one level down: how a card is removed (hard delete, soft delete with restore, or archive with an archive view), the ownership model (owner id vs. a role on the membership), the move API contract (before-card vs. index vs. offset, with or without a version), the shape of the DTOs and limits, the component and helper names, and completely different test projects (Playwright E2E vs. Testcontainers API tests vs. a shared fixture with unit tests). Run-2 and run-3 are a close pair; run-1 is the outlier.",
+  "scores": {
+    "repeatability": {
+      "score": 6,
+      "reason": "Same architecture, stack, data model core, API routes, seed data and near-identical user interface in all three runs, but clear divergences in structure and in central behaviour: card removal is hard delete in run-1, soft delete plus restore in run-2 and archive plus an archive view in run-3; ownership is stored as Board.OwnerId in run-1/run-2 but as a BoardRole on the membership in run-3; the move contract is (version, beforeCardId), (index, version) and (beforeCardId) respectively; project layout, test frameworks and naming conventions also differ. This is more than details, less than different central approaches.",
+      "evidence": [
+        "evidence/similarity.json:3-15",
+        "run-1/src/TaskBoard.Server/Data/Entities.cs:39-55",
+        "run-2/src/TaskBoard.Api/Data/Entities.cs:58-74",
+        "run-3/src/TaskBoard.Server/Data/Entities.cs:11-33",
+        "run-3/src/TaskBoard.Server/Data/Entities.cs:50",
+        "run-1/src/TaskBoard.Server/Endpoints/CardEndpoints.cs:139",
+        "run-2/src/TaskBoard.Api/Endpoints/CardEndpoints.cs:16",
+        "run-3/src/TaskBoard.Server/Api/ContentApi.cs:98",
+        "run-3/src/TaskBoard.Server/Api/ContentApi.cs:119",
+        "run-1/src/TaskBoard.Shared/Contracts.cs:84",
+        "run-2/src/TaskBoard.Shared/Contracts.cs:51",
+        "run-3/src/TaskBoard.Shared/Contracts.cs:31",
+        "run-2/src/TaskBoard.Api/Endpoints/BoardEndpoints.cs:55",
+        "run-3/src/TaskBoard.Server/Api/BoardApi.cs:53",
+        "run-1/src/TaskBoard.Server/Endpoints/BoardChange.cs:17",
+        "run-2/src/TaskBoard.Api/Endpoints/BoardAccess.cs:11",
+        "run-3/src/TaskBoard.Server/Api/BoardChanges.cs:12",
+        "run-1/src/TaskBoard.Server/Program.cs:91-109",
+        "run-2/src/TaskBoard.Api/Program.cs:52-57",
+        "run-3/src/TaskBoard.Server/Program.cs:94-102",
+        "run-1/src/TaskBoard.Client/Program.cs:12-24",
+        "run-2/src/TaskBoard.Client/Program.cs:13-24",
+        "run-3/src/TaskBoard.Client/Program.cs:8-15",
+        "evidence/screenshots/run-1/board.png",
+        "evidence/screenshots/run-2/board.png",
+        "evidence/screenshots/run-3/board.png",
+        "evidence/screenshots/run-1/card.png",
+        "evidence/screenshots/run-2/card.png",
+        "evidence/screenshots/run-3/card.png",
+        "run-1/src/TaskBoard.Client/Pages/BoardPage.razor:72-97",
+        "run-2/src/TaskBoard.Client/Pages/BoardPage.razor:67-78",
+        "run-3/src/TaskBoard.Client/Pages/BoardPage.razor:59-128",
+        "run-1/src/TaskBoard.Server/Data/Seed.cs:97-105",
+        "run-3/src/TaskBoard.Server/Data/Seed.cs:39-49"
+      ]
+    }
+  },
+  "origin_guess": "unknown",
+  "same": [
+    "Macro-architecture in all three: Aspire AppHost + Blazor WASM client + shared contracts library + one ASP.NET Core API over PostgreSQL via EF Core/Npgsql, plus docs/architecture/*.drawio.svg with the same three file names",
+    "Library set: Aspire.Hosting.PostgreSQL, Aspire.Npgsql.EntityFrameworkCore.PostgreSQL, Microsoft.FluentUI.AspNetCore.Components(.Icons), Identity EF stores, Testcontainers.PostgreSql, xunit",
+    "Authentication: Identity cookie scheme with the fallback policy 'signed-in user everywhere', redirect-to-login turned into 401/403, same cookie settings",
+    "Write path: every board change locks the board row with SELECT ... FOR UPDATE inside one transaction, a non-member gets 404, and the change only commits on success (run-1 BoardChange, run-2 BoardAccess filter, run-3 BoardChanges service)",
+    "Anti-forgery by a custom X-TaskBoard header required on non-GET calls, plus the same CSP/X-Content-Type/Referrer/Cache-Control header block",
+    "Core data model: Boards/Lists/Cards/Labels/ChecklistItems plus Identity users, card Version counter for optimistic concurrency, card position renumbering",
+    "Core API routes and payloads: /api/boards, /api/boards/{id}, /lists, /lists/{id}/cards, PUT /cards/{id}, POST /cards/{id}/move, /labels, /members, /auth/login|logout|me",
+    "Same client feature set and layout: board bar with title, member avatars, Members button, label filter chips, text filter, drag-and-drop columns, Add a list, card dialog (title, description, checklist with progress bar, list select, due date, labels, assignees, Remove card / Cancel / Save), members dialog",
+    "Near-identical rendered UI: same seed board 'Website relaunch', same four lists, same eight cards, same labels/colours, AB/BL avatars (screenshots of board, card and overview are almost pixel-identical)",
+    "Same seed data content and seed-only-on-empty-database rule; same dev users alice/bob/carol@example.test with the same password",
+    "Shared client helper and JS conventions: a Rules/BoardView-style Matches() filter, Initials() for avatars, a small app.js with an Escape-in-dialog workaround and a focus() helper"
+  ],
+  "different": [
+    "Project layout: run-1 has TaskBoard.Server + TaskBoard.ServiceDefaults, run-2 has TaskBoard.Api, run-3 has TaskBoard.Server; the tests are TaskBoard.Tests + TaskBoard.E2E (Playwright) in run-1, TaskBoard.Tests (Testcontainers, one DB per test) in run-2, TaskBoard.IntegrationTests (shared fixture) + TaskBoard.UnitTests in run-3",
+    "Card removal semantics: permanent DELETE + row renumbering in run-1 (CardEndpoints.cs:139), soft delete with RemovedAt and POST /restore plus an Undo banner in run-2, ArchivedAt with POST /archive, /restore and GET /archived plus an Archived dialog in run-3",
+    "Ownership model: Board.OwnerId with an owner row in the membership in run-1/run-2 versus BoardRole on BoardMember and no OwnerId in run-3, and a DeletedAt soft delete on the board only in run-3",
+    "Move contract: MoveCardRequest(Version, ListId, BeforeCardId) in run-1, (ListId, Index, Version) in run-2, (ListId, BeforeCardId) in run-3; list moves by absolute Index in run-1/run-2 but by relative Offset in run-3",
+    "DTO shape and limits: CardDto field order and ListId presence, BoardDto exposes OwnerId vs MyRole, UserDto/PersonDto, LabelColor vs LabelColour with Amber vs Orange, description limit 10 000 vs 5 000, label name limit 40 vs 30",
+    "Read strategy: run-1 loads the board with one include-heavy query, run-2 and run-3 wrap the read in an explicit RepeatableRead transaction",
+    "Client component set and names: CardTile/InlineForm/Person in run-1, CardTile/AddForm/UserAvatar/RedirectToLogin in run-2, CardFace/NameForm/Avatar/ErrorBar/ArchiveDialog plus a hand-written Modal in run-3; MainLayout under Layout in run-1/run-2 but under Components in run-3",
+    "Keyboard and drag behaviour: Alt+arrow moves in run-1, Shift+arrow in run-3, no arrow-key movement (menu-based) in run-2; run-1 offers a Position dropdown in the card dialog, run-3 does not",
+    "Client plumbing: ApiResult<T> with GetAsync/PostAsync helpers and a Session that owns sign-in in run-1, ApiResult<T> with Send<T>(HttpMethod…) and a Session acting as AuthenticationStateProvider in run-2, Answer<T> with a per-request header and a plain Session class inside ApiClient.cs in run-3",
+    "Member removal: run-1 and run-2 strip the member from every card and bump versions, run-3 keeps the assignments stored and only hides them",
+    "Code style and naming conventions: private fields with an underscore prefix and async suffixes in run-1/run-2 versus bare camelCase fields in run-3; label colour spelling and error-message wording differ throughout"
+  ]
+}

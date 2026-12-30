@@ -1,0 +1,58 @@
+{
+  "reviewer": 8,
+  "requested_model": "@@model-3@@",
+  "requested_effort": "high",
+  "observed": {
+    "models": {
+      "@@model-3@@": 14
+    },
+    "efforts": {
+      "high": 14
+    }
+  },
+  "cost_usd": 0.031436,
+  "seconds": 68,
+  "summary": "All three runs share the same overall Aspire/.NET architecture, PostgreSQL/EF Core data access, Blazor WebAssembly/FluentUI client, core board-list-card model, seeded board, and very similar board UI. They are not interchangeable, however: project/test layout, ownership and deletion models, API contracts, and removal/recovery behaviour differ substantially, placing the submission between clear structural differences and differences limited to details.",
+  "scores": {
+    "repeatability": {
+      "score": 6,
+      "reason": "The central approach and user-facing board are highly consistent, which is stronger than the low raw code/file similarity suggests. Nevertheless, the runs make different central modelling and behaviour choices—OwnerId versus membership roles, hard deletion versus soft deletion/archive, and incompatible move/update DTOs—alongside different project and test structures, so they fall short of the 'same architecture and data model, differences in details' anchor.",
+      "evidence": [
+        "run-1/src/TaskBoard.AppHost/AppHost.cs:3-12",
+        "run-2/src/TaskBoard.AppHost/AppHost.cs:4-11",
+        "run-3/src/TaskBoard.AppHost/AppHost.cs:3-11",
+        "run-1/src/TaskBoard.Server/Data/Entities.cs:11-72",
+        "run-2/src/TaskBoard.Api/Data/Entities.cs:13-90",
+        "run-3/src/TaskBoard.Server/Data/Entities.cs:11-86",
+        "run-1/src/TaskBoard.Shared/Contracts.cs:35-88",
+        "run-2/src/TaskBoard.Shared/Contracts.cs:24-52",
+        "run-3/src/TaskBoard.Shared/Contracts.cs:19-44",
+        "run-1/src/TaskBoard.Server/Endpoints/CardEndpoints.cs:139-158",
+        "run-2/src/TaskBoard.Api/Endpoints/CardEndpoints.cs:170-201",
+        "run-3/src/TaskBoard.Server/Api/ContentApi.cs:98-124",
+        "run-1/src/TaskBoard.Client/Pages/BoardPage.razor:28-107",
+        "run-2/src/TaskBoard.Client/Pages/BoardPage.razor:24-88",
+        "run-3/src/TaskBoard.Client/Pages/BoardPage.razor:28-141",
+        "evidence/similarity.json:2-15"
+      ]
+    }
+  },
+  "origin_guess": "unknown",
+  "same": [
+    "All runs use an Aspire AppHost with a persistent PostgreSQL database and one web project, and the server combines EF Core/Npgsql, Identity cookie authentication, minimal APIs, and a hosted Blazor WebAssembly client (run-1/src/TaskBoard.Server/Program.cs:12-14,19-53,88-111; run-2/src/TaskBoard.Api/Program.cs:10-18,31-58; run-3/src/TaskBoard.Server/Program.cs:13-45,91-105).",
+    "The core schema is recognisably the same: boards, members, lists, cards, labels and checklist items, with Guid IDs, ordering positions, card descriptions/due dates, assignees and optimistic-concurrency versions.",
+    "The main API surface is shared: /api/auth/login/logout/me, board list/create/read/delete, list create/rename/move, card create/update/move/remove, and member/label operations under /api/boards/{boardId}.",
+    "The client has the same overall pages and interactions: board overview, sign-in, member avatars/dialog, text and label filters, drag-and-drop lists/cards, list menus, and a card dialog with checklist, labels, assignees, list and due date (run-1/src/TaskBoard.Client/Pages/BoardPage.razor:28-107; run-2/src/TaskBoard.Client/Pages/BoardPage.razor:24-88; run-3/src/TaskBoard.Client/Pages/BoardPage.razor:28-141).",
+    "Core libraries and the visible board design are very close: Aspire PostgreSQL, EF Core Identity, FluentUI components, Testcontainers, the same 'Website relaunch' seed board, and nearly identical board/card screenshots.",
+    "All implementations reload board state after mutations, filter cards by text and any selected label, and use card version checks for concurrent edits."
+  ],
+  "different": [
+    "Project organisation differs: run 1 has TaskBoard.Server plus ServiceDefaults and separate integration/E2E test projects; run 2 names the server TaskBoard.Api and has one test project; run 3 splits IntegrationTests and UnitTests (run-1/src/TaskBoard.Server/TaskBoard.Server.csproj:8-12; run-2/src/TaskBoard.Api/TaskBoard.Api.csproj:11-14; run-3/tests/TaskBoard.UnitTests/TaskBoard.UnitTests.csproj:17-23).",
+    "Ownership is modelled with Board.OwnerId in runs 1 and 2 but BoardMember.Role/MyRole in run 3; run 3 also uses full IdentityDbContext role tables (run-1/src/TaskBoard.Server/Data/Entities.cs:11-28; run-2/src/TaskBoard.Api/Data/Entities.cs:13-30; run-3/src/TaskBoard.Server/Data/Entities.cs:11-30; run-3/src/TaskBoard.Server/Data/BoardDb.cs:7-17).",
+    "Run 1 uses shadow many-to-many card label/assignee joins, whereas runs 2 and 3 define explicit CardLabel and CardAssignee entities; run 2 additionally stores label position (run-1/src/TaskBoard.Server/Data/AppDbContext.cs:37-43; run-2/src/TaskBoard.Api/Data/Entities.cs:62-81; run-3/src/TaskBoard.Server/Data/Entities.cs:54-56,76-86).",
+    "Deletion behaviour is a central difference: run 1 physically deletes boards/cards, run 2 soft-removes cards with RemovedAt and offers restore/undo, and run 3 archives cards with an Archived dialog/list and soft-deletes boards with DeletedAt (run-1/src/TaskBoard.Server/Endpoints/CardEndpoints.cs:139-158; run-2/src/TaskBoard.Client/Pages/BoardPage.razor:57-63,214-228; run-3/src/TaskBoard.Server/Api/ContentApi.cs:98-124; run-3/src/TaskBoard.Server/Api/BoardApi.cs:42-47).",
+    "API contracts are not interchangeable: card move uses BeforeCardId plus Version in run 1, numeric Index plus Version in run 2, and BeforeCardId without Version in run 3; list move uses an absolute Index in runs 1/2 but a relative Offset in run 3 (run-1/src/TaskBoard.Shared/Contracts.cs:65-84; run-2/src/TaskBoard.Shared/Contracts.cs:42-51; run-3/src/TaskBoard.Shared/Contracts.cs:29-36).",
+    "UI details and interaction behaviour vary: only run 1 has a card Position selector; run 2 uses menu-based card movement and undo removal; run 3 adds an Archived button/dialog and Shift-arrow movement; overview create-board placement and sign-in layout also differ (run-1/src/TaskBoard.Client/Components/CardDialog.razor:52-61; run-2/src/TaskBoard.Client/Pages/BoardPage.razor:57-63,190-228; run-3/src/TaskBoard.Client/Pages/BoardPage.razor:36-38,56,234-256).",
+    "Test technology and coverage structure differ: run 1 alone includes Playwright E2E tests, runs 1/2 use xunit.v3, and run 3 uses xunit 2 with separate unit/integration projects (run-1/tests/TaskBoard.E2E/TaskBoard.E2E.csproj:8-20; run-2/tests/TaskBoard.Tests/TaskBoard.Tests.csproj:9-16; run-3/tests/TaskBoard.IntegrationTests/TaskBoard.IntegrationTests.csproj:10-25)."
+  ]
+}

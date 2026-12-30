@@ -1,0 +1,58 @@
+{
+  "reviewer": 9,
+  "requested_model": "@@model-3@@",
+  "requested_effort": "high",
+  "observed": {
+    "models": {
+      "@@model-3@@": 13
+    },
+    "efforts": {
+      "high": 13
+    }
+  },
+  "cost_usd": 0.028144,
+  "seconds": 48,
+  "summary": "The three runs share the same overall .NET Aspire, Blazor WebAssembly, FluentUI, EF Core/Identity and PostgreSQL approach, with very similar core board and card-dialog screens. Repeatability is only moderate because project/test structure, ownership and join modeling, move contracts, and card removal/archive behaviour differ materially, so the solutions are not interchangeable.",
+  "scores": {
+    "repeatability": {
+      "score": 5.5,
+      "reason": "This falls between the anchors for 5 and 7. The architecture, core domain entities, security pattern and primary UI are recognizably shared, and the reported component/column/behaviour similarity is high. However, there are clear differences in project structure, data modeling and API/behaviour—especially hard deletion versus soft removal/archive—not merely naming or formatting differences.",
+      "evidence": [
+        "evidence/similarity.json:2-15",
+        "evidence/similarity.json:18-38",
+        "run-1/src/TaskBoard.AppHost/AppHost.cs:3-12",
+        "run-2/src/TaskBoard.AppHost/AppHost.cs:4-11",
+        "run-3/src/TaskBoard.AppHost/AppHost.cs:3-11",
+        "run-1/src/TaskBoard.Server/Data/Entities.cs:11-72",
+        "run-2/src/TaskBoard.Api/Data/Entities.cs:13-90",
+        "run-3/src/TaskBoard.Server/Data/Entities.cs:11-86",
+        "run-1/src/TaskBoard.Shared/Contracts.cs:65-84",
+        "run-2/src/TaskBoard.Shared/Contracts.cs:42-51",
+        "run-3/src/TaskBoard.Shared/Contracts.cs:29-36",
+        "run-1/src/TaskBoard.Server/Endpoints/CardEndpoints.cs:139-158",
+        "run-2/src/TaskBoard.Api/Endpoints/CardEndpoints.cs:170-201",
+        "run-3/src/TaskBoard.Server/Api/ContentApi.cs:98-124",
+        "run-1/src/TaskBoard.Client/Pages/BoardPage.razor:28-107",
+        "run-2/src/TaskBoard.Client/Pages/BoardPage.razor:24-88",
+        "run-3/src/TaskBoard.Client/Pages/BoardPage.razor:28-141"
+      ]
+    }
+  },
+  "origin_guess": "unknown",
+  "same": [
+    "All three runs use an Aspire AppHost with PostgreSQL and one web backend, a Blazor WebAssembly client using FluentUI, a shared contracts project, and an EF Core backend with ASP.NET Identity.",
+    "The core model is consistently boards, board members, ordered lists, ordered cards, labels, assignees and checklist items; cards also carry descriptions, due dates, positions and optimistic-concurrency versions.",
+    "The main board UI is very similar: title and member avatars, Members button, label and text filters, ordered list columns, list action menus, add-list/add-card controls, drag-and-drop cards and keyboard movement.",
+    "The card dialog is consistently a two-column editor for title, description, checklist, list, due date, labels and assignees, with Remove/Cancel/Save actions and stale-edit handling.",
+    "All three use cookie authentication, an X-TaskBoard header on changes, board-membership authorization and transactions that lock the board row for writes.",
+    "Text/label filtering and initials/overdue rules are functionally alike across the runs."
+  ],
+  "different": [
+    "Run 2 names the backend TaskBoard.Api rather than TaskBoard.Server; run 1 alone has ServiceDefaults and a Playwright E2E project, while run 3 separates unit and integration test projects.",
+    "Runs 1 and 2 store ownership in Board.OwnerId, whereas run 3 stores Owner/Member in BoardMember.Role and exposes that role in its DTOs.",
+    "Run 1 configures implicit many-to-many card-label and card-assignee joins; runs 2 and 3 define explicit CardLabel and CardAssignee entities, with run 2 additionally ordering card labels by a Position column.",
+    "Card moves use Version plus BeforeCardId in run 1, Index plus Version in run 2, and BeforeCardId without a version in run 3. List moves use an absolute index in runs 1/2 but a relative offset in run 3.",
+    "Run 1 physically deletes cards; run 2 soft-removes them and offers restore/undo; run 3 archives/restores them and adds an Archived button and archive dialog. Run 3 also soft-deletes boards.",
+    "The overview and sign-in screens vary: runs 2/3 show board roles on tiles, run 3 uses a New board button rather than run 1's create tile, and run 1's sign-in page omits the standard header shown in the other runs."
+  ]
+}
