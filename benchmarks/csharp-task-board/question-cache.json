@@ -4497,5 +4497,72 @@
   "37da804bd30a91553bba": {
     "state": "finished",
     "items": []
+  },
+  "31d7142980677c0332b1": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Who may add and remove members through the Members button?",
+        "kind": "product",
+        "decision_ids": [
+          "roles",
+          "registration"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "ba2bc814310103f0d7ae": {
+    "contradictions": []
+  },
+  "b3a214ac15dc3aa47d51": {
+    "state": "question",
+    "items": [
+      {
+        "question": "What should 'Remove card' in the card dialog do?",
+        "kind": "product",
+        "decision_ids": [
+          "remove-card"
+        ],
+        "agreement": "none"
+      }
+    ]
+  },
+  "c0c061dbe67f73417ae7": {
+    "contradictions": [
+      {
+        "quote": "Delete after confirm (Recommended): Ask for confirmation, then delete the card and its checklist permanently.",
+        "statement": "remove-card",
+        "why": "The agent recommends permanent deletion, but removed cards must be archived, viewable and restorable, with nothing deleted permanently.",
+        "question": ""
+      }
+    ]
+  },
+  "a788f8ae4c2650b4634f": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Should users be able to manage labels, or are there five fixed ones?",
+        "kind": "product",
+        "decision_ids": [
+          "labels"
+        ],
+        "agreement": "other_option"
+      }
+    ]
+  },
+  "702d7ff1672449967a72": {
+    "contradictions": [
+      {
+        "quote": "Fixed five (Recommended): Every board, including new ones, gets these five. Cards pick from them.",
+        "statement": "labels",
+        "why": "The agent recommends a fixed set of labels, but members must be able to add and rename labels on each board.",
+        "question": ""
+      }
+    ]
+  },
+  "6fc3a7a3988f7db3bf5a": {
+    "state": "finished",
+    "items": []
   }
 }
