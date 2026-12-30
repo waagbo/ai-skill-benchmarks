@@ -165,7 +165,7 @@ def cmd_judge(args: argparse.Namespace) -> None:
         facts = {"build_failed": not read_json(folder / "static-analysis.json")["build"]["succeeded"], "app_did_not_start": not read_json(folder / "acceptance.json")["started"]}
         result = judgement(reviews, "run", criteria(benchmark), facts)
         write_json(folder / "judgement.json", {"basis": benchmark.review_basis(result["reviewers"]), **result})
-        _print_panel(benchmark, reviews, len(kept))
+        _print_panel(benchmark, reviews, sum(r in kept for r in reviews))
         _print_scores(result)
 
 
@@ -200,7 +200,7 @@ def cmd_repeatability(args: argparse.Namespace) -> None:
         reviews = asyncio.run(panel(bundle, "candidate", panel_config(benchmark), criteria(benchmark), kept))
         result = judgement(reviews, "candidate", criteria(benchmark))
         write_json(target, {"key": key, "basis": benchmark.review_basis(result["reviewers"]), "run_ids": ids, "similarity": similarity, **result, "reviews": reviews, "paused_reviews": [r for r in kept if r not in reviews]})
-        _print_panel(benchmark, reviews, len(kept))
+        _print_panel(benchmark, reviews, sum(r in kept for r in reviews))
         _print_scores(result)
 
 
