@@ -65,6 +65,16 @@
 .sb figure { margin: 10px 0 12px; }
 .sb figure img { display: block; max-width: 100%; height: auto; border: 1px solid var(--color-border-line); border-radius: 6px; }
 .sb figcaption { font-size: 13px; color: var(--color-fg-muted); margin-top: 6px; }
+.sb #screens-table th { white-space: nowrap; }
+.sb #screens-table td.sb-name { white-space: normal; min-width: 130px; }
+.sb .sb-heatmaps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 26px 28px; margin-top: 14px; }
+.sb .sb-heatmaps[hidden] { display: none; }
+.sb .sb-heatmaps figure { margin: 0; display: flex; flex-direction: column; border-top: 1px solid var(--color-border-line); padding-top: 10px; }
+.sb .sb-heatmaps figcaption { margin: 0 0 10px; flex: 1; }
+.sb .sb-heatmaps figcaption strong { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; font-weight: 600; color: var(--color-fg); }
+.sb .sb-heatmaps figcaption strong span { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sb .sb-ramp { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--color-fg-muted); margin: 12px 0 14px; white-space: nowrap; }
+.sb .sb-ramp i { flex: 0 1 180px; height: 12px; border-radius: 3px; border: 1px solid var(--color-border-line); background: linear-gradient(90deg, #f4f4f4, #da5a31); }
 .sb .sb-matrix th:not(.sb-l) { white-space: normal; width: 9%; min-width: 72px; }
 .sb .sb-matrix td.sb-score span { white-space: nowrap; font-weight: 400; }
 .sb .sb-matrix td.sb-score span.sb-again { font-weight: 700; }
@@ -163,6 +173,16 @@
       <summary>Evidence for every mistake</summary>
       <div class="sb-scroll"><table data-source="findings"><thead><tr><th class="sb-l" data-field="finding">Mistake</th><th class="sb-l" data-field="skill">Skill</th><th class="sb-l" data-field="evidence">Run and evidence</th></tr></thead><tbody data-draw="evidence"></tbody></table></div>
     </details>
+  </section>
+
+  <section id="screens"{{NO_PICTURES}}>
+    <h2>How close the screens are to the design</h2>
+    <p class="sb-muted">Share of the content that looks the same, out of 100: compared with the reference design, and between the runs of one skill. Dates are left out, and a part that moved a little counts as the same. No score uses these numbers, and a high number is not always better: a screen that copies the design can lack something that the product owner asked for.</p>
+    <div class="sb-findings">{{PICTURES}}</div>
+    <div class="sb-scroll" id="screens-table" data-embeddable><table data-source="pictures"><thead data-draw="pictures-head"></thead><tbody data-draw="pictures"></tbody></table></div>
+    <h3 class="sb-sub">Where they differ</h3>
+    <div class="sb-ramp" role="img" aria-label="Scale: light grey is the same, red is different in every run"><span>the same</span><i></i><span>different in every run</span></div>
+    {{HEATMAPS}}
   </section>
 
   <section id="method">
@@ -323,6 +343,15 @@
     box.replaceChildren(...group('Most skills make these', all.filter(m => m.spread > 0.5)), ...group('Only some skills make these', all.filter(m => m.spread <= 0.5)));
   });
   draw('evidence', 'findings', (box, data) => box.replaceChildren(...data.filter(r => r.seen).map(r => el('tr', {}, el('td', { class: 'sb-l sb-wrap' }, r.finding), el('td', { class: 'sb-l' }, r.skill), el('td', { class: 'sb-l sb-wrap' }, ...r.evidence.split(' | ').flatMap((e, n) => [n ? el('br') : null, e]))))));
+
+  const screens = data => [...new Set(data.map(r => r.picture))];
+  draw('pictures-head', 'pictures', (box, data) => box.replaceChildren(...(data.length ? [el('tr', {}, el('th', { class: 'sb-l' }, 'Skill'), ...screens(data).flatMap(p => [el('th', {}, p, el('br'), 'and the design'), el('th', {}, p, el('br'), 'between own runs')]))] : [])));
+  draw('pictures', 'pictures', (box, data) => box.replaceChildren(...[...new Set(data.map(r => r.key))].map(k => {
+    const mine = data.filter(r => r.key === k);
+    return el('tr', {}, name(mine[0]), ...screens(data).flatMap(p => { const r = mine.find(x => x.picture === p); return [r?.design, r?.own].map(v => el('td', {}, v === null || v === undefined ? '–' : String(Math.floor(v + 0.5)))); }));
+  })));
+  const view = document.getElementById('heatmap-view');
+  if (view) view.onchange = () => { for (const g of document.querySelectorAll('.sb-heatmaps')) g.hidden = g.dataset.view !== view.value; };
 
   draw('runs', 'runs', (box, data) => box.replaceChildren(...data.map(r => el('tr', {}, el('td', { class: 'sb-l' }, r.run_id), el('td', {}, num(r.overall)), el('td', { class: 'sb-l' }, r.ended), el('td', {}, `${r.checks_passed} of ${r.checks}`), el('td', { class: 'sb-l' }, r.served_model), el('td', { class: 'sb-l' }, r.served_effort), el('td', { class: 'sb-l' }, r.reviewer)))));
   draw('excluded', 'excluded', (box, data) => box.replaceChildren(...(data.length ? data.map(r => el('tr', {}, el('td', { class: 'sb-l' }, r.run_id), el('td', { class: 'sb-l sb-wrap' }, r.reason))) : [el('tr', {}, el('td', { class: 'sb-l' }, 'None'), el('td'))])));

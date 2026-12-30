@@ -30,6 +30,7 @@ DATASETS = {
     "requirements": ("Unmet requirements", "Requirements that most reviewers judged partial or missing."),
     "deviations": ("Deviations from instructions", "Explicit instructions that most reviewers judged not followed."),
     "findings": ("Common and repeated mistakes", "What was checked in the code and in the running application of every run, and in how many runs of each skill it was found."),
+    "pictures": ("Closeness of the screens", "How much of the content of a screenshot is also in the reference design, and in the other runs of the same skill, out of 100."),
     "similarity": ("Similarity between runs", "Measured overlap between repeated runs, in percent."),
     "runs": ("Runs", "Every run with its total, acceptance checks, and the model and effort that served it."),
     "excluded": ("Runs left out", "Runs that are not comparable, with the reason."),
@@ -182,6 +183,32 @@ def _images(findings: dict[str, Any]) -> list[str]:
     return list(dict.fromkeys(e["image"]["file"] for e in findings.get("skills", {}).values() if e.get("image")))
 
 
+def picture_rows(pictures: dict[str, Any], rows: dict[str, list[dict[str, Any]]]) -> list[dict[str, Any]]:
+    """The measured closeness of the screens. It must cover exactly the runs of the report, or the averages would mean something else."""
+    if pictures["skills"] and set(pictures["runs"]) != (wanted := {r["run_id"] for r in rows["runs"]}):
+        raise BenchError(f"The pictures were compared for other runs than the report has: {', '.join(sorted(set(pictures['runs']) ^ wanted))}. Run bench pictures again")
+    return [{**{k: b[k] for k in ("key", "skill", "model", "effort")}, "picture": p["title"], "runs": s["runs"], "design": s["design"], "own": s["own"]}
+            for b in rows["leaderboard"] for p in pictures["pictures"] for s in pictures["skills"] if (s["key"], s["picture"]) == (b["key"], p["name"])]
+
+
+def _heatmaps(pictures: dict[str, Any], board: list[dict[str, Any]]) -> str:
+    """One group of heatmaps for every screen and comparison. The page shows one group at a time."""
+    views, groups = [], []
+    for against, compared in (("design", "compared with the design"), ("own", "compared with the skill’s other runs")):
+        for p in pictures["pictures"]:
+            shown = [(b, s) for b in board for s in pictures["skills"] if (s["key"], s["picture"]) == (b["key"], p["name"]) and s[against] is not None]
+            if not shown:
+                continue
+            title = f"{html.escape(p['title'], quote=False)}, {compared}"
+            figures = "".join(
+                f'<figure><figcaption><strong>{html.escape(b["skill"], quote=False)}<span>{int(s[against] + 0.5)} of 100</span></strong>'
+                + (f'{html.escape(s["note"], quote=False)} ' if against == "design" and s["note"] else "") + ("One run only." if s["runs"] == 1 else "")
+                + f'</figcaption><img src="{{{{IMAGE:{s[f"{against}_image"]}}}}}" alt="{html.escape(p["title"])} of {html.escape(b["skill"])}, with red where it differs" loading="lazy"></figure>' for b, s in shown)
+            groups.append(f'<div class="sb-heatmaps" data-view="{len(views)}"{" hidden" if views else ""}>{figures}</div>')
+            views.append(f'<option value="{len(views)}">{title}</option>')
+    return f'<p><select class="dash-select" id="heatmap-view" aria-label="Heatmaps">{"".join(views)}</select></p>{"".join(groups)}' if views else ""
+
+
 def draft_summary(rows: dict[str, list[dict[str, Any]]]) -> str:
     """Used until someone writes a summary. States only what follows directly from the numbers."""
     board = rows["leaderboard"]
@@ -214,24 +241,27 @@ def markdown(text: str) -> str:
     return "\n".join(blocks)
 
 
-def build(benchmark: Benchmark, summary: Path | None = None, findings: Path | None = None, out: Path | None = None) -> tuple[Path, Path]:
+def build(benchmark: Benchmark, summary: Path | None = None, findings: Path | None = None, pictures: Path | None = None, out: Path | None = None) -> tuple[Path, Path]:
     rows = datasets(benchmark)
     text = summary.read_text(encoding="utf-8") if summary else draft_summary(rows)
-    return write_report(benchmark, rows, text, out or RESULTS / benchmark.id / "report", findings=read_json(findings) if findings else None, images=findings.parent if findings else None)
+    return write_report(benchmark, rows, text, out or RESULTS / benchmark.id / "report", findings=read_json(findings) if findings else None,
+                        pictures=read_json(pictures) if pictures else None, images=[p.parent for p in (findings, pictures) if p])
 
 
 def write_report(benchmark: Benchmark, rows: dict[str, list[dict[str, Any]]], summary: str, out: Path, sample: bool = False,
-                 findings: dict[str, Any] | None = None, images: Path | None = None) -> tuple[Path, Path]:
-    """'findings' is described in the benchmark-report skill. 'images' is the folder that its pictures are in."""
+                 findings: dict[str, Any] | None = None, pictures: dict[str, Any] | None = None, images: list[Path] = ()) -> tuple[Path, Path]:
+    """'findings' and 'pictures' are described in the benchmark-report skill. 'images' are the folders that their pictures are in."""
     findings = findings or {"checked": [], "findings": [], "text": "Nobody has looked for common and repeated mistakes in these runs yet."}
-    rows = {**rows, "findings": finding_rows(findings, rows)}
-    pictures = _images(findings)
-    for name in pictures:
-        if not images or not (images / name).is_file():
-            raise BenchError(f"The picture {name} is missing in {images}")
+    pictures = pictures or {"runs": [], "text": "", "pictures": [], "skills": []}
+    rows = {**rows, "findings": finding_rows(findings, rows), "pictures": picture_rows(pictures, rows)}
+    heatmaps = _heatmaps(pictures, rows["leaderboard"])
+    files = _images(findings) + re.findall(r"\{\{IMAGE:([^}]+)\}\}", heatmaps)
+    for name in files:
+        if not (source := next((f / name for f in images if (f / name).is_file()), None)):
+            raise BenchError(f"The picture {name} is missing in {', '.join(map(str, images)) or 'the report, which got no folder with pictures'}")
         (out / "images" / name).parent.mkdir(parents=True, exist_ok=True)
-        if (images / name).resolve() != (out / "images" / name).resolve():
-            shutil.copyfile(images / name, out / "images" / name)
+        if source.resolve() != (out / "images" / name).resolve():
+            shutil.copyfile(source, out / "images" / name)
     weights = scoring_config()["weights"]
     names = {c["id"]: c["name"] for c in criteria(benchmark)["criteria"]} | MEASURED
     curves = benchmark.manifest["curves"]
@@ -241,6 +271,9 @@ def write_report(benchmark: Benchmark, rows: dict[str, list[dict[str, Any]]], su
         "SAMPLE": '<p class="sb-sample">Sample data. The skills and all numbers on this page are invented to show the layout.</p>' if sample else "",
         "SUMMARY": markdown(summary),
         "FINDINGS": markdown(findings["text"]) + _by_skill(findings, rows["leaderboard"]),
+        "PICTURES": markdown(pictures["text"]) if pictures["text"].strip() else "",
+        "HEATMAPS": heatmaps,
+        "NO_PICTURES": "" if heatmaps else " hidden",
         "REVIEWER": " or ".join(sorted({r["reviewer"] for r in rows["runs"]})),
         "WEIGHTS": "".join(f"<li>{names[k]} {v:g}%</li>" for k, v in weights.items() if k in names),
         "CURVES": "".join(f"<li>{names[k]}: 10 at {curves[k]['target']:g} {u} or less, 1 at {curves[k]['ceiling']:g} {u} or more</li>" for k, u in {"agent_time": "minutes", "developer_time": "minutes", "interruptions": "interruptions", "cost": "US dollars"}.items()),
@@ -254,11 +287,11 @@ def write_report(benchmark: Benchmark, rows: dict[str, list[dict[str, Any]]], su
     write_json(out / "artifact.json", {
         "title": values["TITLE"],
         "datasets": {n: {"title": label + title, "description": text, "source": {"kind": "file", "url": "", "name": f"{n}.json", "format": "json"}, "fixed": True} for n, (title, text) in DATASETS.items()},
-        "images": pictures,
+        "images": files,
     })
     write_json(out / "page.json", {"text": page})
     embedded = json.dumps(rows, ensure_ascii=False).replace("<", "\\u003c")
-    page = _with_images(page, {n: f"data:image/{Path(n).suffix[1:]};base64,{base64.b64encode((out / 'images' / n).read_bytes()).decode()}" for n in pictures})
+    page = _with_images(page, {n: f"data:image/{Path(n).suffix[1:]};base64,{base64.b64encode((out / 'images' / n).read_bytes()).decode()}" for n in files})
     (out / "report.html").write_text(_fill((ASSETS / "standalone.html").read_text(encoding="utf-8"), {"TITLE": values["TITLE"], "PAGE": page, "DATA": embedded}), encoding="utf-8")
     return out / "data", out / "report.html"
 

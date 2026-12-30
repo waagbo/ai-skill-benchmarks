@@ -228,10 +228,24 @@ def _print_scores(result: dict[str, Any]) -> None:
 def cmd_report(args: argparse.Namespace) -> None:
     from .report import build, uploads
     benchmark = Benchmark.load(args.benchmark)
-    _, page = build(benchmark, args.summary, args.findings)
+    _, page = build(benchmark, args.summary, args.findings, args.pictures)
     print(f"Page: {page}\nFiles to upload, in the order for the data artifact:")
     for file in uploads(page.parent):
         print(f"  {file}")
+
+
+def cmd_pictures(args: argparse.Namespace) -> None:
+    try:
+        from .pictures import make
+    except ImportError as e:
+        raise BenchError("This needs two more packages. Start it with: uv run --group pictures bench pictures") from e
+    from .report import load_runs
+    benchmark = Benchmark.load(args.benchmark)
+    out = RESULTS / benchmark.id / "pictures"
+    result = make(benchmark, load_runs(benchmark)[0], out)
+    for s in result["skills"]:
+        print(f"{s['picture']:12} {s['key']:55} like the design {s['design']:5}  like its own runs {s['own'] if s['own'] is not None else '-':>5}" + ("" if s["note"] else "  no note yet"))
+    print(f"Write the text and the notes in {out / 'pictures.json'}")
 
 
 def cmd_documents(args: argparse.Namespace) -> None:
@@ -279,6 +293,7 @@ def cmd_check(_args: argparse.Namespace) -> None:
                 problems.append(f"{b.id}: {r['id']} refers to the unknown decision {r['decision']}")
         verified = {r.get("decision") for r in b.requirements()}
         problems += [f"{b.id}: deliberate gap {d['id']} is never verified" for d in b.answers()["decisions"] if d.get("deliberate_gap") and d["id"] not in verified]
+        problems += [f"{b.id}: the picture {p['name']} has no reference/{p['name']}.png" for p in b.manifest.get("pictures", []) if not (b.dir / "reference" / f"{p['name']}.png").exists()]
         problems += [f"{b.id}: no curve for {m}" for m in ("agent_time", "developer_time", "interruptions", "cost") if m not in b.manifest["curves"]]
     if problems:
         raise BenchError("\n".join(problems))
@@ -348,9 +363,11 @@ def main(argv: list[str] | None = None) -> int:
     add("evaluate", cmd_evaluate, "build, analyse and test the submissions", runs=True)
     add("judge", cmd_judge, "blind reviews of each run, with Olympic scoring", runs=True)
     add("repeatability", cmd_repeatability, "rate how similar repeated runs are")
+    add("pictures", cmd_pictures, "measure how close the screens are to the design and to each other, and draw heatmaps")
     page = add("report", cmd_report, "create the leaderboard and the report page")
     page.add_argument("--summary", type=Path, help="Markdown file with the executive summary")
     page.add_argument("--findings", type=Path, help="JSON file with the common and repeated mistakes. Its pictures are in the same folder")
+    page.add_argument("--pictures", type=Path, help="the pictures.json that bench pictures wrote")
     add("documents", cmd_documents, "prepare the documents of the data artifact").add_argument("url", nargs="+", help="addresses of the uploaded files, in the order in which bench report lists them")
     for name, handler, help in (("pack", cmd_pack, "copy results without the names of the models, to move them to another machine through the repository"),
                                 ("unpack", cmd_unpack, "add packed results from another machine")):

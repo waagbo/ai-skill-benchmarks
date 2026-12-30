@@ -22,6 +22,10 @@
     "interruptions": { "target": 1, "ceiling": 40 },
     "cost": { "target": 2, "ceiling": 60 }
   },
+  "pictures": [
+    { "name": "card", "title": "Card dialog", "crop": "dialog", "reach": 64, "ignore": [[510, 106, 650, 156]] },
+    { "name": "board", "title": "Board", "ignore": [[335, 236, 372, 274], [617, 236, 654, 274], [52, 315, 90, 353], [340, 351, 378, 389]] }
+  ],
   "analysis": {
     "profile": "dotnet",
     "comment": "Advisories that the mandated stack brings in by itself. Observed with Aspire 17.0.2.",

@@ -59,12 +59,27 @@ The scores say how good a solution is. This section says what goes wrong again a
    uv run bench report -b <benchmark> --summary <...>/summary.md --findings <...>/findings.json
    ```
 
-## 4. Publish as a data artifact
+## 4. Show how close the screens are to the design
+
+This works for test cases with `pictures` in `benchmark.json`. It measures the screenshots and draws heatmaps, one per skill, so that nobody has to compare screens by eye:
+
+```bash
+uv run --group pictures bench pictures -b <benchmark>
+```
+
+Then edit `results/<benchmark>/pictures/pictures.json`. A later run of the command keeps what you wrote:
+
+- `text`: Markdown, two to four bullets. What stands out, and why.
+- `note` of each skill and picture: one or two short sentences that name the red areas, such as "Two runs have a wider dialog". Look at the screenshots of every run before you write one. The grey picture is only one of the runs.
+
+Add `--pictures results/<benchmark>/pictures/pictures.json` to `bench report`.
+
+## 5. Publish as a data artifact
 
 Use the artifacts tools. The artifact is private until the user shares it. The report contains skill names, questions and excerpts from reviews, so ask first if a skill in the comparison is confidential.
 
 1. Find the type called **Data** with `list_types`, read its instructions, and create an artifact from it with `create_from_type`. To update an earlier report, use its slug and skip this step.
-2. Upload the files with `upload_asset`, all in one call and in the order that `bench report` printed. The pictures come last.
+2. Upload the files with `upload_asset` in the order that `bench report` printed, at most 25 in one call. The pictures come last.
 3. Give the returned addresses to the program in the same order. It writes one file per document and prints where each belongs:
 
    ```bash
@@ -76,7 +91,7 @@ Use the artifacts tools. The artifact is private until the user shares it. The r
 
 If these tools are not available, publish `results/<benchmark>/report/report.html` as an ordinary page, or send it as a file. It contains the same page with the data built in.
 
-## 5. Hand over
+## 6. Hand over
 
 Give the link, the winner, and the one caveat that matters most. Do not repeat the report in the chat.
 

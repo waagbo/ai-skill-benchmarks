@@ -7,6 +7,7 @@ dependencies = ["claude-agent-sdk>=0.2.205", "jsonschema>=4.23"]
 
 [dependency-groups]
 dev = ["pytest>=8"]
+pictures = ["numpy>=2", "opencv-python-headless>=4.10"]  # only for bench pictures: uv run --group pictures bench pictures
 
 [project.scripts]
 bench = "benchkit.cli:main"

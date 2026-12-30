@@ -88,6 +88,8 @@ The criteria and their anchors are in `.claude/skills/benchmark-review/criteria.
 
 **Repeatability** compares the runs of the same skill, model and effort. 10 means almost no differences, 1 means completely different solutions. The harness measures the overlap of projects, packages, files, types, endpoints, tables, columns, components, code and behaviour. The reviewers weigh it, because a renamed file matters less than another data model. It says nothing about quality: three equally bad solutions are very repeatable.
 
+**Closeness of the screens** is evidence for the reader, and no score uses it. `bench pictures` cuts the screenshots into small blocks and looks for each block near the same place in the reference design, and in the other runs of the same skill. 100 means that all content was found. A part that moved a little still counts as the same. A screen without a feature that the product owner asked for can be closer to the design than one with it.
+
 ## Model and effort
 
 Every combination of skill, model and effort level is a row of its own. The name of the model carries the version that served the run. A short name such as an alias points to a newer version sooner or later, and runs of two versions must not end up in one row. `run.json` stores what was requested **and** what was observed: the model that served each message, and the effort level in effect at each tool call. They can differ, for example when a service falls back to another model. The report shows both. Models and effort levels of sub-agents are stored separately, because a sub-agent may use another one on purpose. The same is stored for every reviewer. If the reviews in a report come from different models or versions, the summary says so.

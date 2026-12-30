@@ -162,6 +162,29 @@ def test_pictures_of_mistakes_are_uploaded_after_the_data(results, tmp_path):
     assert f'src="/_blob/{len(files) - 1}" alt="A &quot;lost&quot; focus"' in text and "After &lt;b&gt;removing&lt;/b&gt;" in text and "<strong>three</strong>" in text
 
 
+def compared(**changes):
+    skill = {"key": "baseline@example-4.2/high", "picture": "board", "runs": 2, "design": 92.5, "own": 80.0, "design_image": "board-design.png", "own_image": "board-own.png", "note": "Wider <b>lists</b>."}
+    return {"runs": ["run-1", "run-2"], "text": "- One **lead**", "pictures": [{"name": "board", "title": "Board"}], "skills": [skill], **changes}
+
+
+def test_heatmaps_show_one_comparison_at_a_time(results, tmp_path):
+    for n in (1, 2):
+        add_run(results, n)
+    benchmark, out, file = Benchmark.load("smoke"), tmp_path / "out", tmp_path / "pictures" / "pictures.json"
+    assert '<section id="screens" hidden>' in report.build(benchmark, out=out)[1].read_text()
+    write_json(file, compared(runs=["run-1"]))
+    with pytest.raises(BenchError, match="other runs than the report has: run-2"):
+        report.build(benchmark, pictures=file, out=out)
+    write_json(file, compared())
+    for name in ("board-design.png", "board-own.png"):
+        (file.parent / name).write_bytes(b"picture")
+    page = report.build(benchmark, pictures=file, out=out)[1].read_text()
+    assert '<section id="screens">' in page and "Wider &lt;b&gt;lists&lt;/b&gt;." in page and "<strong>lead</strong>" in page and "{{" not in page
+    assert '<div class="sb-heatmaps" data-view="0"><figure>' in page and '<div class="sb-heatmaps" data-view="1" hidden><figure>' in page
+    assert [f.name for f in report.uploads(out)][-2:] == ["board-design.png", "board-own.png"]
+    assert json.loads((out / "data" / "pictures.json").read_text())["rows"][0]["design"] == 92.5 and "93 of 100" in page
+
+
 def test_no_reviewed_runs_is_an_error(results):
     add_run(results, 1, basis="old")
     with pytest.raises(BenchError, match="No reviewed runs"):
