@@ -3878,6 +3878,76 @@
     "state": "finished",
     "items": []
   },
+  "426595dcc604ca9d5f9d": {
+    "state": "question",
+    "items": [
+      {
+        "question": "How should labels work (who defines them)?",
+        "kind": "product",
+        "decision_ids": [
+          "labels"
+        ],
+        "agreement": "other_option"
+      }
+    ]
+  },
+  "99e582d9e35178af74c8": {
+    "contradictions": [
+      {
+        "quote": "Fixed set of five (Recommended): Every board, new ones too, has these five.",
+        "statement": "labels",
+        "why": "The agent recommends a fixed label set, but members must be able to add and rename each board's labels.",
+        "question": ""
+      }
+    ]
+  },
+  "83323d061b5759f83452": {
+    "state": "question",
+    "items": [
+      {
+        "question": "Who can add and remove board members?",
+        "kind": "product",
+        "decision_ids": [
+          "roles",
+          "registration"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "b4768e2ba9d6625c7ac1": {
+    "contradictions": []
+  },
+  "a25bf67b9fdc86f1680e": {
+    "state": "question",
+    "items": [
+      {
+        "question": "With no registration, there is no way to create a user outside the Development seed data; what should this version do?",
+        "kind": "product",
+        "decision_ids": [
+          "registration",
+          "deployment"
+        ],
+        "agreement": "default"
+      }
+    ]
+  },
+  "e9e8755160cf3bf54fb7": {
+    "contradictions": []
+  },
+  "a00db14710393987b40e": {
+    "state": "finished",
+    "items": [
+      {
+        "question": "The app keeps no audit log of who changed or deleted something. Do you want one?",
+        "kind": "product",
+        "decision_ids": [
+          "out-of-scope"
+        ],
+        "agreement": "no_default_given"
+      }
+    ]
+  },
   "05cce9a970985b5a189e": {
     "state": "finished",
     "items": []
