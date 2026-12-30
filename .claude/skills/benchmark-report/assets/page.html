@@ -19,6 +19,8 @@
 .sb table:has(tbody:empty) { display: none; }
 .sb th.sb-l, .sb td.sb-l { text-align: start; }
 .sb td.sb-wrap { white-space: normal; min-width: 220px; }
+.sb td.sb-wrap > div { white-space: nowrap; }
+.sb td.sb-wrap > div + div { margin-top: 4px; }
 .sb td.sb-name strong { display: block; font-weight: 600; }
 .sb td.sb-name span, .sb td.sb-total span { font-size: 13px; color: var(--color-fg-muted); }
 .sb td.sb-total strong { font-size: 19px; }
@@ -313,7 +315,7 @@
     box.replaceChildren(...[...groups].sort((a, b) => b[1].length - a[1].length).map(([text, list]) => {
       const count = {};
       for (const r of list) count[`${r.skill}, ${config(r)}`] = (count[`${r.skill}, ${config(r)}`] ?? 0) + 1;
-      return el('tr', {}, el('td', { class: 'sb-l sb-wrap' }, text), el('td', { class: 'sb-l sb-wrap' }, Object.entries(count).map(([k, n]) => `${k}: ${n}`).join('; ')));
+      return el('tr', {}, el('td', { class: 'sb-l sb-wrap' }, text), el('td', { class: 'sb-l sb-wrap' }, ...Object.entries(count).map(([k, n]) => el('div', {}, `${k}: ${n}`))));
     }));
   });
 
