@@ -146,7 +146,7 @@ class Benchmark:
         """Hash of everything that a review depends on besides the submission. Scores with different bases are not comparable.
 
         With 'reviewers', the basis that these would have had under the present criteria and checks."""
-        groups = [[r["model"], r["effort"], r["count"]] for r in reviewers or harness_config(self)["reviewers"]]
+        groups = [[r["model"], r["effort"], r["count"]] for r in reviewers or panel_config(self)]
         settings = [*(groups[0] if len(groups) == 1 else groups), self.manifest.get("skip_criteria", [])]
         parts = [tree_hash(self.dir, ["requirements.json", "instructions.json", "acceptance"]), tree_hash(SKILLS / "benchmark-review"), json.dumps(settings)]
         return hashlib.sha256("\0".join(parts).encode()).hexdigest()[:16]
@@ -289,6 +289,11 @@ def harness_config(benchmark: Benchmark | None = None) -> dict[str, Any]:
     for section, values in (benchmark.manifest.get("harness", {}) if benchmark else {}).items():
         config[section] = {**config[section], **values} if isinstance(values, dict) else values
     return config
+
+
+def panel_config(benchmark: Benchmark | None = None) -> list[dict[str, Any]]:
+    """The reviewers that count. The reviews of a paused one stay where they are, and count again when the pause is over."""
+    return [r for r in harness_config(benchmark)["reviewers"] if not r.get("paused")]
 
 
 def scoring_config() -> dict[str, Any]:

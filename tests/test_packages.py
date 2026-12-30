@@ -145,8 +145,7 @@ def test_a_package_goes_there_and_back(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(packages, "WORK", tmp_path / "work")
     monkeypatch.setattr(blind.tempfile, "gettempdir", lambda: str(tmp_path / "tmp"))
     settings = {**config.harness_config(), "reviewers": [FIRST, SEAT]}
-    for module in (cli, packages, config):
-        monkeypatch.setattr(module, "harness_config", lambda *_: settings)
+    monkeypatch.setattr(config, "harness_config", lambda *_: settings)
     app, run = tmp_path / "app", results / smoke.id / "2027-helper-other"
     app.mkdir()
     (app / "table.ts").write_text("// Made by Kari\nexport const rows = 1;")
@@ -180,4 +179,13 @@ def test_a_package_goes_there_and_back(tmp_path, monkeypatch, capsys):
     assert [(g["model"], g["count"]) for g in result["reviewers"]] == [("m", 3), ("other", 2)]
     assert sorted(f.name for f in (run / "reviews").iterdir()) == [f"reviewer-{n}.json" for n in range(1, 6)]
     assert packages.collect(smoke, out) == []  # a second time adds nothing
+
+    settings["reviewers"] = [FIRST, {**SEAT, "paused": True}]
+    assert cli.main(["judge", "-b", smoke.id]) == 0
+    paused = read_json(run / "judgement.json")
+    assert (paused["basis"], paused["scores"]["security"]["scores"]) == (smoke.review_basis(), [9, 9, 9]) and paused["basis"] != result["basis"]
+    assert len(list((run / "reviews").iterdir())) == 5 and cli.main(["export-reviews", "-b", smoke.id, "--folder", str(tmp_path / "none")]) == 0
+    assert not list((tmp_path / "none").glob("*")), "a paused reviewer gets nothing to do"
+    settings["reviewers"] = [FIRST, SEAT]
+    assert cli.main(["judge", "-b", smoke.id]) == 0 and read_json(run / "judgement.json") == result  # nothing is lost, and nothing was made again
     assert mistral.invalid(content(6), judge.review_schema("run", criteria())) == "" and packages.make(out) == []

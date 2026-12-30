@@ -21,6 +21,7 @@
     },
     {
       "comment": "From other companies. The reviews are made in an environment of their own, see docs/metrics.md.",
+      "paused": true,
       "service": "mistral",
       "model": "mistral-5-flash",
       "effort": "high",
@@ -29,6 +30,7 @@
       "price_per_million": { "input": 0.21, "cached_input": 0.025, "output": 0.6 }
     },
     {
+      "paused": true,
       "service": "mistral",
       "model": "deepseek-v4-1-flash-1017",
       "effort": "high",

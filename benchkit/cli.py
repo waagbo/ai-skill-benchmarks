@@ -16,7 +16,7 @@ from itertools import product
 from pathlib import Path
 from typing import Any, Iterator
 
-from .config import BENCHMARKS, CANDIDATES, RESULTS, BenchError, Benchmark, Candidate, criteria, finished_runs, harness_config, identified, model_name, read_json, scoring_config, started_from, submission, write_json
+from .config import BENCHMARKS, CANDIDATES, RESULTS, BenchError, Benchmark, Candidate, criteria, finished_runs, harness_config, identified, model_name, panel_config, read_json, scoring_config, started_from, submission, write_json
 
 DEFAULT_RUNS = 3
 LOCK = Path(tempfile.gettempdir()) / "bench.lock"
@@ -159,7 +159,7 @@ def cmd_judge(args: argparse.Namespace) -> None:
         ident, bundle = bundle_run(benchmark, folder)
         print(f"{folder.name} is reviewed as {ident}", flush=True)
         kept = [] if args.force or not (folder / "judgement.json").exists() else reusable(read_json(folder / "judgement.json"), [read_json(f) for f in sorted((folder / "reviews").glob("reviewer-*.json"))], benchmark)
-        reviews = asyncio.run(panel(bundle, "run", harness_config(benchmark)["reviewers"], criteria(benchmark), kept))
+        reviews = asyncio.run(panel(bundle, "run", panel_config(benchmark), criteria(benchmark), kept))
         for r in reviews:
             write_json(folder / "reviews" / f"reviewer-{r['reviewer']}.json", r)
         facts = {"build_failed": not read_json(folder / "static-analysis.json")["build"]["succeeded"], "app_did_not_start": not read_json(folder / "acceptance.json")["started"]}
@@ -196,10 +196,10 @@ def cmd_repeatability(args: argparse.Namespace) -> None:
             [_decisions(f) for f in folders])
         ident, bundle = bundle_candidate(benchmark, folders, similarity)
         print(f"{key}: {len(folders)} runs are compared as {ident}", flush=True)
-        kept = reusable(before, before["reviews"], benchmark) if same_runs else []
-        reviews = asyncio.run(panel(bundle, "candidate", harness_config(benchmark)["reviewers"], criteria(benchmark), kept))
+        kept = reusable(before, before["reviews"] + before.get("paused_reviews", []), benchmark) if same_runs else []
+        reviews = asyncio.run(panel(bundle, "candidate", panel_config(benchmark), criteria(benchmark), kept))
         result = judgement(reviews, "candidate", criteria(benchmark))
-        write_json(target, {"key": key, "basis": benchmark.review_basis(result["reviewers"]), "run_ids": ids, "similarity": similarity, **result, "reviews": reviews})
+        write_json(target, {"key": key, "basis": benchmark.review_basis(result["reviewers"]), "run_ids": ids, "similarity": similarity, **result, "reviews": reviews, "paused_reviews": [r for r in kept if r not in reviews]})
         _print_panel(benchmark, reviews, len(kept))
         _print_scores(result)
 
@@ -207,7 +207,7 @@ def cmd_repeatability(args: argparse.Namespace) -> None:
 def _print_panel(benchmark: Benchmark, reviews: list[dict[str, Any]], kept: int) -> None:
     from .judge import missing_seats, served_by_others
     print(f"  {len(reviews)} reviews, {kept} of them from before", *served_by_others(reviews), sep="\n  ", flush=True)
-    if missing := missing_seats(harness_config(benchmark)["reviewers"], reviews):
+    if missing := missing_seats(panel_config(benchmark), reviews):
         print(f"  {len(missing)} more are made in another environment: bench export-reviews", flush=True)
 
 
@@ -280,8 +280,10 @@ def cmd_check(_args: argparse.Namespace) -> None:
         problems.append(f"The weights sum to {sum(weights.values())}, not 100")
     if missing := {c["id"] for c in criteria()["criteria"]} - weights.keys():
         problems.append(f"Criteria without a weight: {sorted(missing)}")
-    if sum(r["count"] for r in harness_config()["reviewers"]) < 3:
+    if sum(r["count"] for r in panel_config()) < 3:
         problems.append("Olympic scoring needs at least three reviewers")
+    if (paused := [bool(r.get("paused")) for r in harness_config()["reviewers"]]) != sorted(paused):
+        problems.append("Paused reviewers must come last. Otherwise the others get their numbers, and overwrite their reviews")
     for file in sorted(CANDIDATES.glob("*.json")):
         Candidate.load(file.stem, "any", None)
     for file in sorted(BENCHMARKS.glob("*/benchmark.json")):

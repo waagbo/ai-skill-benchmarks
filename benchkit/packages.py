@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from .blind import TEXT, bundle_candidate, bundle_run
-from .config import RESULTS, WORK, BenchError, Benchmark, criteria, harness_config, read_json, write_json
+from .config import RESULTS, WORK, BenchError, Benchmark, criteria, panel_config, read_json, write_json
 from .judge import TASKS, missing_seats, review_schema, reviewer_prompt
 from .mistral import invalid, review
 
@@ -35,7 +35,7 @@ def export(benchmark: Benchmark, folders: list[Path], target: Path, private: lis
 
 
 def _elsewhere(benchmark: Benchmark, reviews: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    return [s for s in missing_seats(harness_config(benchmark)["reviewers"], reviews) if s.get("service")]
+    return [s for s in missing_seats(panel_config(benchmark), reviews) if s.get("service")]
 
 
 def _package(benchmark: Benchmark, scope: str, ident: str, bundle: Path, seats: list[dict[str, Any]], target: Path, private: list[str]) -> str:
@@ -74,7 +74,7 @@ def make(folder: Path) -> list[Path]:
 
 def collect(benchmark: Benchmark, folder: Path) -> list[str]:
     """Puts each review in the empty seat it was made for. 'bench judge' and 'bench repeatability' then count them."""
-    done, panel = [], harness_config(benchmark)["reviewers"]
+    done, panel = [], panel_config(benchmark)
     for file in sorted(folder.glob("*/reviewer-*.json")):
         result, sealed = read_json(file), read_json(WORK / "sealed" / f"{file.parent.name}.json")
         scope = "run" if "run_id" in sealed else "candidate"

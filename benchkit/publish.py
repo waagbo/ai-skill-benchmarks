@@ -21,6 +21,7 @@ from .report import EFFORT, load_runs, parts
 from .scoring import measured_scores
 from .transfer import BLOB, SECRET, TEXT, TRANSCRIPT, _convert, _Names, clean_log, transcript
 
+NOT_COUNTED = ". The last {} do not count at the moment, because not every run has them"
 FILES = {
     "judgement.json": "The scores with the reasons of every reviewer, combined",
     "metrics.json": "Time by activity, questions, interruptions, tokens and cost",
@@ -76,8 +77,9 @@ def _facts(benchmark: Benchmark, run: dict[str, Any], folder: Path) -> dict[str,
     scores = {k: s["score"] for k, s in judged["scores"].items()}
     accuracy = metrics["interaction"]["question_accuracy"]
     effort = run["candidate"]["requested_effort"] or "default"
+    waiting = len(list((folder / "reviews").glob("reviewer-*.json"))) - max(len(s["scores"]) for s in judged["scores"].values())
     return {
-        "scores": judged["scores"], **parts({**scores, **measured_scores(metrics, benchmark.manifest["curves"])}), "effort": EFFORT.get(effort, effort.title()),
+        "waiting_reviews": max(0, waiting), "scores": judged["scores"], **parts({**scores, **measured_scores(metrics, benchmark.manifest["curves"])}), "effort": EFFORT.get(effort, effort.title()),
         "agent": metrics["time"]["agent_seconds"] / 60, "developer": metrics["interaction"]["developer_seconds"] / 60, "interruptions": metrics["interaction"]["interruptions"],
         "questions": metrics["interaction"]["questions"], "accuracy": "–" if accuracy is None else f"{accuracy * 100:.0f}%", "cost": metrics["cost"]["cost_usd"], "checks": f"{acceptance['passed']} of {acceptance['total']}",
     }
@@ -99,7 +101,7 @@ def _readme(benchmark: Benchmark, run: dict[str, Any], facts: dict[str, Any], pi
         f"| Agent time | {facts['agent']:.0f} minutes |", f"| Developer time | {facts['developer']:.1f} minutes |", f"| Interruptions | {facts['interruptions']} |", f"| Questions | {facts['questions']}, the suggestion was right in {facts['accuracy']} |", f"| Cost | {facts['cost']:.2f} US dollars |", "",
         "| Criterion | Score | Lowest and highest review |", "| --- | --- | --- |",
         *(f"| {names.get(k, k)} | {s['score']:.1f} | {min(s['scores']):g} to {max(s['scores']):g} |" for k, s in facts["scores"].items()), "",
-        "## What is here", "", "| | |", "| --- | --- |", "| [`app/`](app) | The code as the agent left it |", "| [`screenshots/`](screenshots) | Pictures from the automatic checks |", "| [`reviews/`](reviews) | Every blind review |",
+        "## What is here", "", "| | |", "| --- | --- |", "| [`app/`](app) | The code as the agent left it |", "| [`screenshots/`](screenshots) | Pictures from the automatic checks |", f"| [`reviews/`](reviews) | Every blind review{NOT_COUNTED.format(facts['waiting_reviews']) if facts['waiting_reviews'] else ''} |",
         "| [`questions.md`](questions.md) | What the agent asked, and the answers |", *(f"| [`{f}`]({f}) | {text} |" for f, text in (FILES | {f: t for f, t in LOGS.items() if f in logs}).items()), "",
         "Texts such as `@@model-1@@` stand for the names of models, and `[private]` for a personal detail.", "",
     ]
